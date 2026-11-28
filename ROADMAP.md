@@ -9,6 +9,8 @@
 - Organizar a edição em abas e reunir os modelos em um catálogo com seletor de categorias.
 - Adicionar a aba Arquitetura com anexos, balanços, comércio, revestimentos por andar, aberturas, coberturas e acessos externos.
 
+- Configurar a publicação do build da main no GitHub Pages por GitHub Actions.
+
 ## Próximos pontos de manutenção
 
 - Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.

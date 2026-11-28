@@ -15,6 +15,14 @@ Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou
 
 `npm test` roda as regressões da geração e dos formatos de exportação. `npm run build` confere os tipos e gera o site estático em `dist/`. Use `npm run preview` para verificar esse build pelo navegador. A aplicação carrega Three.js, estilos, fontes e ícones do próprio build.
 
+## Publicação no GitHub Pages
+
+O [workflow de publicação](.github/workflows/pages.yml) executa os testes,
+compila o projeto e publica somente `dist/` a cada push na `main`. Também
+pode ser executado manualmente na aba Actions. Em Settings → Pages, a fonte
+de publicação deve ser GitHub Actions. O Vite mantém caminhos relativos,
+compatíveis com a publicação em um subdiretório.
+
 ## Ajustar um modelo
 
 - Em **Modelos**, abra o menu **Categoria** e escolha um modelo pelas miniaturas. As categorias planejadas aparecem como indisponíveis.

@@ -2,9 +2,11 @@
 
 ## Não publicado
 
+- Configurado workflow de publicação no GitHub Pages, com testes e build obrigatórios antes do deploy do diretório `dist/`.
+
 - Expandido o Realistic Low Poly com normal tangente e ORM (oclusão ambiente, rugosidade e metalicidade), UV secundária quando necessária, controle de intensidade e carregamento opcional de mapas locais com fallback procedural. Height não altera a malha. Os binários e a validação em WebGL ainda estão pendentes no repositório.
 
-- Adicionado o modo **Realistic Low Poly** como alternativa PBR com microdetalhes de superfície e relevo reforçado. Preservados o modo padrão, as texturas originais e os contratos de exportação. A validação visual e os testes de execução ainda estão pendentes.
+- Adicionado o modo **Realistic Low Poly** como alternativa PBR com microdetalhes de superfície e relevo reforçado. Preservados o modo padrão, as texturas originais e os contratos de exportação. Testes automatizados e build passaram no GitHub Actions; a validação visual permanece pendente.
 
 - Documentado o plano de expansão procedural com 138 famílias e composições P0–P4, fichas de implementação, motores compartilhados, ranking, orçamentos LOD e diagramas originais. Integrado ao README e ao roadmap; nenhum gerador novo foi implementado nesta entrega.
 
