@@ -5,6 +5,7 @@ import type { BuildingParameters } from '../model/parameters';
 import type { Coordinates } from './geometry';
 import type { FloorPlacement } from './parts';
 import { getExternalStairLanding } from './wall-layout';
+import { balconyDeckCenter, balconyDeckThickness, balconySlabHeight, getBalconyWings } from './placement';
 
 export function buildRailingSegment(
   context: BuildingContext,
@@ -52,9 +53,9 @@ export function buildRailingSegment(
 
 export function buildBalcony(context: BuildingContext, floor: FloorPlacement, connectsToStair = false) {
   const { parameters, materials, addPart, buildingGroup } = context;
-  const { index: floorIndex, width, depth, baseY } = floor;
+  const { index: floorIndex, baseY } = floor;
   const balconyDepth = parameters.balconyDepth;
-  const slabHeight = 0.2;
+  const slabHeight = balconySlabHeight;
   const railingHeight = 0.88;
 
   const makeBalconyWing = (wingWidth: number, wingDepth: number, position: Coordinates, rotationY: number, sideFlags: { left: boolean; right: boolean }) => {
@@ -64,7 +65,7 @@ export function buildBalcony(context: BuildingContext, floor: FloorPlacement, co
     buildingGroup.add(wingGroup);
 
     addPart(wingGroup, createBeveledBox(wingWidth, slabHeight, wingDepth, 0.02), materials.accent, [0, slabHeight / 2, wingDepth / 2], [0, 0, 0], `BalconySlab_${floorIndex}`);
-    addPart(wingGroup, new Three.BoxGeometry(wingWidth - 0.14, 0.03, wingDepth - 0.14), materials.woodAccent, [0, slabHeight + 0.012, wingDepth / 2], [0, 0, 0], `BalconyDeck_${floorIndex}`, false, 1.1);
+    addPart(wingGroup, new Three.BoxGeometry(wingWidth - 0.14, balconyDeckThickness, wingDepth - 0.14), materials.woodAccent, [0, balconyDeckCenter, wingDepth / 2], [0, 0, 0], `BalconyDeck_${floorIndex}`, false, 1.1);
 
     if (connectsToStair && rotationY === Math.PI / 2) {
       const landingCenter = getExternalStairLanding(floor, parameters.floorHeight, 'right') + position[2];
@@ -95,19 +96,9 @@ export function buildBalcony(context: BuildingContext, floor: FloorPlacement, co
     }
   };
 
-  if (parameters.balconyType === 'front') {
-    const wingWidth = Math.min(width * 0.72, width - 0.6);
-    makeBalconyWing(wingWidth, balconyDepth, [0, 0, depth / 2], 0, { left: true, right: true });
-  } else if (parameters.balconyType === 'side') {
-    const wingWidth = Math.min(depth * 0.68, depth - 0.6);
-    makeBalconyWing(wingWidth, balconyDepth, [width / 2, 0, 0], Math.PI / 2, { left: true, right: true });
-  } else if (parameters.balconyType === 'wrap') {
-    const frontWidth = width * 0.75 + balconyDepth;
-    const frontX = (width - width * 0.75) / 2 + balconyDepth / 2;
-    makeBalconyWing(frontWidth, balconyDepth, [frontX, 0, depth / 2], 0, { left: true, right: true });
-    const sideWidth = depth * 0.7;
-    const sideZ = (depth - sideWidth) / 2;
-    makeBalconyWing(sideWidth, balconyDepth, [width / 2, 0, sideZ], Math.PI / 2, { left: false, right: true });
+  for (const wing of getBalconyWings(floor, parameters)) {
+    const rotation = wing.side === 'right' ? Math.PI / 2 : 0;
+    makeBalconyWing(wing.width, balconyDepth, [wing.centerX, 0, wing.centerZ], rotation, { left: wing.hasLeftRailing, right: true });
   }
 }
 

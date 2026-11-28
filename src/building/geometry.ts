@@ -85,13 +85,13 @@ export function createHipRoofGeometry(width: number, depth: number, height: numb
 
 export function createArchShapeGeometry(width: number, height: number, depth: number) {
   const halfWidth = width / 2;
-  const archRadius = Math.min(halfWidth, height * 0.45);
-  const rectangleHeight = Math.max(0.1, height - archRadius);
+  const archRise = Math.min(halfWidth, height * 0.45);
+  const springLine = -height / 2 + (height - archRise);
   const shape = new Three.Shape();
   shape.moveTo(-halfWidth, -height / 2);
   shape.lineTo(halfWidth, -height / 2);
-  shape.lineTo(halfWidth, -height / 2 + rectangleHeight);
-  shape.absarc(0, -height / 2 + rectangleHeight, halfWidth, 0, Math.PI, false);
+  shape.lineTo(halfWidth, springLine);
+  shape.absellipse(0, springLine, halfWidth, archRise, 0, Math.PI, false, 0);
   shape.lineTo(-halfWidth, -height / 2);
 
   const geometry = new Three.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });

@@ -2,6 +2,7 @@ import * as Three from 'three';
 import { buildShutters } from './advanced-openings';
 import { getArchitectureOptions } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
+import { getFloorWalls } from './wall-layout';
 import type { WallSide, WallOpening, WallOpenings } from './wall-layout';
 import { createBeveledBox, createArchShapeGeometry } from './geometry';
 import type { BuildingContext } from './parts';
@@ -14,18 +15,13 @@ export function buildFloorWindows(context: BuildingContext, floor: FloorPlacemen
   const sideColumns = Math.max(1, Math.round(parameters.windowColumns * (depth / width)));
   const frontColumns = floor.isSetback ? Math.max(1, parameters.windowColumns - 1) : parameters.windowColumns;
 
-  const walls: WallPlacement[] = [
-    { side: 'front', length: width, columns: frontColumns, isFront: true, rotationY: 0, centerX: 0, centerZ: depth / 2 },
-    { side: 'back', length: width, columns: frontColumns, isFront: false, rotationY: Math.PI, centerX: 0, centerZ: -depth / 2 },
-    { side: 'right', length: depth, columns: sideColumns, isFront: false, rotationY: Math.PI / 2, centerX: width / 2, centerZ: 0 },
-    { side: 'left', length: depth, columns: sideColumns, isFront: false, rotationY: -Math.PI / 2, centerX: -width / 2, centerZ: 0 },
-  ];
+  const walls = getFloorWalls(floor);
   const architecture = getArchitectureOptions(parameters.architecture);
-  for (const wall of walls) {
-    const reserved = openings[wall.side];
-    if (!reserved.some(opening => opening.kind === 'shop')) {
-      buildWallWindows(context, floor, doorCenterX, wall, reserved, architecture.shutters, hasLouvers);
-    }
+  for (const side of ['front', 'back', 'right', 'left'] as const) {
+    const reserved = openings[side];
+    if (reserved.some(opening => opening.kind === 'shop')) continue;
+    const wall = { ...walls[side], side, columns: side === 'front' || side === 'back' ? frontColumns : sideColumns };
+    buildWallWindows(context, floor, doorCenterX, wall, reserved, architecture.shutters, hasLouvers);
   }
 }
 
@@ -33,7 +29,6 @@ interface WallPlacement {
   side: WallSide;
   length: number;
   columns: number;
-  isFront: boolean;
   rotationY: number;
   centerX: number;
   centerZ: number;
@@ -41,17 +36,21 @@ interface WallPlacement {
 
 function buildWallWindows(context: BuildingContext, floor: FloorPlacement, doorCenterX: number, wall: WallPlacement, openings: readonly WallOpening[], shutters: ArchitectureOptions['shutters'], hasLouvers: boolean) {
   const { parameters } = context;
-  const { length, columns, isFront } = wall;
+  const { length, columns } = wall;
+  const isFront = wall.side === 'front';
   const isGroundEntrance = floor.index === 0 && isFront;
   const height = Math.min(parameters.windowHeight, parameters.floorHeight - 0.48);
   const centerY = floor.baseY + parameters.floorHeight * 0.54;
   if (columns <= 0) return;
 
-  if (parameters.windowType === 'panoramic' && !isGroundEntrance && !openings.length && shutters === 'none') {
-    const stripWidth = Math.min(length - 0.75, Math.max(parameters.windowWidth * columns * 0.72, length * 0.72));
-    if (stripWidth > 0.85) {
+  const louvers = hasLouvers && isFront ? getLouverPlacement(floor.width, doorCenterX) : null;
+  if (parameters.windowType === 'panoramic' && !isGroundEntrance && shutters === 'none') {
+    const preferredWidth = Math.max(parameters.windowWidth * columns * 0.72, length * 0.72);
+    const strip = getPanoramicStrip(length, preferredWidth, parameters.windowFrame, openings, louvers);
+    if (strip) {
       const wallGroup = createWallGroup(context.buildingGroup, wall, centerY);
-      buildSingleWindow(context, wallGroup, { centerX: 0, width: stripWidth, height, subdivisions: columns, allowFlowerBox: isFront });
+      const subdivisions = Math.max(1, Math.round(columns * strip.width / Math.min(preferredWidth, length - 0.75)));
+      buildSingleWindow(context, wallGroup, { ...strip, height, subdivisions, allowFlowerBox: isFront });
       return;
     }
   }
@@ -61,17 +60,42 @@ function buildWallWindows(context: BuildingContext, floor: FloorPlacement, doorC
   const width = Math.min(parameters.windowWidth, (slotWidth - 0.26) / (shutters === 'open' ? 1.5 : 1));
   if (width < 0.35) return;
 
-  const louvers = hasLouvers && isFront ? getLouverPlacement(floor.width, doorCenterX) : null;
   for (let columnIndex = 0; columnIndex < columns; columnIndex++) {
     const centerX = -usableWidth / 2 + slotWidth * (columnIndex + 0.5);
     // A abertura só cabe quando o vão inteiro fica fora da porta e do painel.
-    if (isGroundEntrance && Math.abs(centerX - doorCenterX) < parameters.doorWidth / 2 + 0.42 + width / 2) continue;
-    if (louvers && Math.abs(centerX - louvers.centerX) < louvers.panelWidth / 2 + width / 2 + 0.08) continue;
     const halfWidth = width * (shutters === 'open' ? 0.94 : 0.5);
+    if (isGroundEntrance && Math.abs(centerX - doorCenterX) < parameters.doorWidth / 2 + 0.42 + halfWidth) continue;
+    if (louvers && Math.abs(centerX - louvers.centerX) < louvers.panelWidth / 2 + halfWidth + 0.08) continue;
     if (openings.some(opening => centerX + halfWidth + 0.11 > opening.left && centerX - halfWidth - 0.11 < opening.right)) continue;
     const wallGroup = createWallGroup(context.buildingGroup, wall, centerY);
     buildSingleWindow(context, wallGroup, { centerX, width, height, subdivisions: 1, allowFlowerBox: isFront }, shutters);
   }
+}
+
+function getPanoramicStrip(
+  wallLength: number,
+  preferredWidth: number,
+  frameThickness: number,
+  openings: readonly WallOpening[],
+  louvers: ReturnType<typeof getLouverPlacement> | null,
+) {
+  const reservations = [...openings.map(({ left, right }) => ({ left, right }))];
+  if (louvers) reservations.push({ left: louvers.centerX - louvers.panelWidth / 2, right: louvers.centerX + louvers.panelWidth / 2 });
+  const wallEdge = wallLength / 2 - 0.375;
+  const clearance = frameThickness + 0.13;
+  let leftEdge = -wallEdge;
+  let widest = { left: leftEdge, right: leftEdge };
+  for (const reservation of reservations.sort((first, second) => first.left - second.left)) {
+    const rightEdge = Math.min(wallEdge, reservation.left - clearance);
+    if (rightEdge - leftEdge > widest.right - widest.left) widest = { left: leftEdge, right: rightEdge };
+    leftEdge = Math.max(leftEdge, reservation.right + clearance);
+  }
+  if (wallEdge - leftEdge > widest.right - widest.left) widest = { left: leftEdge, right: wallEdge };
+
+  const width = Math.min(preferredWidth, widest.right - widest.left);
+  if (width <= 0.85) return null;
+  const centerX = Math.max(widest.left + width / 2, Math.min(0, widest.right - width / 2));
+  return { centerX, width };
 }
 
 function createWallGroup(buildingGroup: Three.Group, wall: WallPlacement, centerY: number) {

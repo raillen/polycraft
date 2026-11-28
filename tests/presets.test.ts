@@ -6,6 +6,7 @@ import { disposeBuildingGeometry, generateBuilding, getBuildingStatistics } from
 import { serializeRecipe, serializeWavefrontObject } from '../src/export/serialize';
 import { copyPreset, isPresetName, presets } from '../src/model/presets';
 import originalPresets from './fixtures/original-presets.json' with { type: 'json' };
+import roofCorrections from './fixtures/roof-corrections.json' with { type: 'json' };
 import { randomizeBuilding } from '../src/model/randomize';
 import { createInitialState } from '../src/model/studio';
 
@@ -13,7 +14,7 @@ import { createInitialState } from '../src/model/studio';
 assert.deepEqual(Object.keys(originalPresets), Object.keys(presets));
 
 for (const presetName of Object.keys(originalPresets)) {
-  test(`preserva a geometria e a receita de ${presetName}`, () => {
+  test(`mantém a receita e verifica a geometria de ${presetName}`, () => {
     assert.ok(isPresetName(presetName));
     const original = originalPresets[presetName];
     assert.ok(original);
@@ -22,20 +23,44 @@ for (const presetName of Object.keys(originalPresets)) {
     const material = new MeshBasicMaterial();
     const { buildingGroup, smokeGroup } = generateBuilding(parameters, false, () => material);
     try {
+      const corrected: Partial<Record<string, (typeof roofCorrections.presets)[keyof typeof roofCorrections.presets]>> = roofCorrections.presets;
+      const roofCorrection = corrected[presetName];
       assert.deepEqual(getBuildingStatistics(buildingGroup), {
-        triangles: Number(original.triangles.replaceAll('.', '')),
-        parts: Number(original.parts),
+        triangles: roofCorrection?.triangles ?? Number(original.triangles.replaceAll('.', '')),
+        parts: roofCorrection?.parts ?? Number(original.parts),
       });
       assert.deepEqual(JSON.parse(serializeRecipe(parameters, shader)), original.recipe);
 
       const objectSource = serializeWavefrontObject(buildingGroup, presetName, new Date('2026-01-01T00:00:00Z'));
-      const geometryHash = createHash('sha256').update(objectSource.replace(/Generated: .*/, 'Generated:')).digest('hex');
-      assert.equal(geometryHash, original.geometryHash);
+      const geometry = objectSource.replace(/Generated: .*/, 'Generated:');
+      const geometryHash = createHash('sha256').update(geometry).digest('hex');
+      assert.equal(geometryHash, roofCorrection?.geometryHash ?? original.geometryHash);
+      if (roofCorrection) {
+        const unmodifiedGeometry = createHash('sha256').update(excludeSolarGeometry(geometry)).digest('hex');
+        assert.equal(unmodifiedGeometry, roofCorrection.geometryWithoutSolarHash);
+      }
     } finally {
       disposeBuildingGeometry(buildingGroup, smokeGroup);
       material.dispose();
     }
   });
+}
+
+function excludeSolarGeometry(geometry: string) {
+  let skipsCurrentPart = false;
+  let skippedVertices = 0;
+  const retainedLines: string[] = [];
+  for (const line of geometry.trim().split('\n')) {
+    if (line.startsWith('o ')) skipsCurrentPart = /^o Solar(?:Frame|Cell|Stand[LR]?)$/.test(line);
+    if (skipsCurrentPart) {
+      if (line.startsWith('v ')) skippedVertices++;
+      continue;
+    }
+    // Sem estes vértices, os índices do OBJ precisam ser ajustados nas faces seguintes.
+    const face = line.startsWith('f ') ? line.slice(2).split(' ').map(index => Number(index) - skippedVertices) : undefined;
+    retainedLines.push(face ? `f ${face.join(' ')}` : line);
+  }
+  return retainedLines.join('\n');
 }
 
 test('gera uma variação com dados independentes e vale para os dois extremos do sorteio', () => {

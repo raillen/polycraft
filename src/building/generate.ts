@@ -15,7 +15,7 @@ import { createBuildingMaterials } from './materials';
 import type { CreateMaterial } from './materials';
 import { createPartWriter, isAssetMesh } from './parts';
 import type { BuildingContext, FloorPlacement, SmokePuff } from './parts';
-import { getDoorCenterX } from './placement';
+import { getDoorCenterX, penthouseDeckThickness } from './placement';
 import { buildRoof } from './roof';
 import { buildTerrain } from './terrain';
 import { buildFloorWindows } from './windows';
@@ -193,8 +193,8 @@ function buildCornerPillars(context: BuildingContext, floor: FloorPlacement, has
 
 function buildPenthouseDeck(context: BuildingContext, baseY: number) {
   const { addPart, buildingGroup, materials, parameters: { width, depth } } = context;
-  addPart(buildingGroup, createBeveledBox(width - 0.1, 0.06, depth - 0.1, 0.01),
-    materials.woodAccent, [0, baseY + 0.03, 0], [0, 0, 0], 'PenthouseDeck', false, 0.8);
+  addPart(buildingGroup, createBeveledBox(width - 0.1, penthouseDeckThickness, depth - 0.1, 0.01),
+    materials.woodAccent, [0, baseY + penthouseDeckThickness / 2, 0], [0, 0, 0], 'PenthouseDeck', false, 0.8);
   buildPenthouseRailing(context, baseY + 0.04);
 }
 

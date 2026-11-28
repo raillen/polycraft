@@ -53,6 +53,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 
 ## Documentação
 
+- [Linha de base geométrica](docs/geometria-fase-1.md) registra as correções verificadas, as métricas de referência e a compatibilidade dos presets.
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
 - [ROADMAP.md](ROADMAP.md) registra o estado da refatoração e os próximos pontos de manutenção.
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.

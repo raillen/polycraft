@@ -8,9 +8,11 @@
 - Acompanhar a compatibilidade dos quatro presets com regressões de geometria e receita.
 - Organizar a edição em abas e reunir os modelos em um catálogo com seletor de categorias.
 - Adicionar a aba Arquitetura com anexos, balanços, comércio, revestimentos por andar, aberturas, coberturas e acessos externos.
+- Registrar a linha de base visual e corrigir arcos, panorâmicas, apoios solares, conflito de chaminé com jardim e acesso a sacadas. Consulte a [validação geométrica](docs/geometria-fase-1.md).
 
 ## Próximos pontos de manutenção
 
+- Estender as regras de encaixe e reserva a todos os acessórios da fachada e da cobertura.
 - Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
 - Expandir as verificações de interação em navegadores e telas de toque.
 - Medir a frequência e o custo da reconstrução da cena durante o arraste de controles para identificar ajustes de desempenho.

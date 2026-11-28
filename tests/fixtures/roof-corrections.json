@@ -1,0 +1,23 @@
+{
+  "baselineCommit": "7fd29b3707fa9237416c2ac1584133e1f65317c1",
+  "presets": {
+    "modernHouse": {
+      "parts": 267,
+      "triangles": 6744,
+      "geometryHash": "1a8d6245de804cb8995fe22a3db278e0642002fb742b2219ab52223d937f6141",
+      "geometryWithoutSolarHash": "f0cde9b0df3e4b94add95b2466fbd7c547ed51a31c4fa830da0a24365d9b3c65"
+    },
+    "urbanBuilding": {
+      "parts": 1338,
+      "triangles": 29708,
+      "geometryHash": "530c98216b502eb20a9baa5b30e7692a08a63240fc24fecfa5f18819c2253fa7",
+      "geometryWithoutSolarHash": "c1af1b99ed9b0ac8a3347b58f2c2badfb71d376561d9776fd665c9bc8176599b"
+    },
+    "minimalLoft": {
+      "parts": 150,
+      "triangles": 5452,
+      "geometryHash": "24a7a4d6f92ff712ca906b5c38ae54a2cf56048fd836f4385278fb1bc5bddd99",
+      "geometryWithoutSolarHash": "581c5ab8101a49d1426b14ef086dc9062a540e09e41a4f7d76e46defc61ec5d2"
+    }
+  }
+}

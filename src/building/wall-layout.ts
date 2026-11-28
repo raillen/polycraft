@@ -1,6 +1,7 @@
 import type { ArchitectureOptions } from '../model/architecture';
 import type { BuildingParameters } from '../model/parameters';
 import type { FloorPlacement } from './parts';
+import { balconyDeckCenter, balconyDeckThickness, getBalconyWings, penthouseDeckThickness } from './placement';
 
 export type WallSide = 'front' | 'back' | 'right' | 'left';
 export type OpeningKind = 'entrance' | 'shop' | 'bay' | 'corner' | 'balcony' | 'stairs' | 'annex-terrace';
@@ -71,15 +72,24 @@ function hasAnnexAccess(architecture: ArchitectureOptions, floor: FloorPlacement
 }
 
 function addBalconyOpenings(openings: WallOpenings, parameters: BuildingParameters, floor: FloorPlacement, doorTop: number) {
-  const { balconyType, balconyDepth } = parameters;
-  const usesSetbackTerrace = floor.isSetback && floor.offsetZ === 0;
-  if (usesSetbackTerrace || balconyType === 'front' || balconyType === 'wrap') {
-    const center = usesSetbackTerrace || balconyType === 'front' ? 0 : floor.width * 0.125 + balconyDepth / 2;
-    openings.front.push(centerOpening('balcony', center, Math.min(2.25, floor.width * 0.48), 0.08, doorTop));
+  if (floor.isSetback && floor.offsetZ === 0) {
+    const width = Math.min(2.25, floor.width * 0.48);
+    openings.front.push(centerOpening('balcony', 0, width, penthouseDeckThickness, doorTop));
+    return;
   }
-  if (!usesSetbackTerrace && (balconyType === 'side' || balconyType === 'wrap')) {
-    const center = balconyType === 'wrap' ? -floor.depth * 0.15 : 0;
-    openings.right.push(centerOpening('balcony', center, Math.min(2.1, floor.depth * 0.45), 0.08, doorTop));
+
+  const walls = getFloorWalls(floor);
+  const sill = balconyDeckCenter + balconyDeckThickness / 2;
+  for (const wing of getBalconyWings(floor, parameters)) {
+    const wallLength = walls[wing.side].length;
+    const deckCenter = wing.side === 'right' ? -wing.centerZ : wing.centerX;
+    const sharedLeft = Math.max(-wallLength / 2 + 0.15, deckCenter - wing.width / 2 + 0.08);
+    const sharedRight = Math.min(wallLength / 2 - 0.15, deckCenter + wing.width / 2 - 0.08);
+    const preferredWidth = wing.side === 'front' ? Math.min(2.25, wallLength * 0.48) : Math.min(2.1, wallLength * 0.45);
+    const width = Math.min(preferredWidth, sharedRight - sharedLeft);
+    if (width < 0.65) continue;
+    const center = Math.max(sharedLeft + width / 2, Math.min(deckCenter, sharedRight - width / 2));
+    openings[wing.side].push(centerOpening('balcony', center, width, sill, doorTop));
   }
 }
 

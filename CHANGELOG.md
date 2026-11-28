@@ -2,6 +2,9 @@
 
 ## Não publicado
 
+- Corrigidas a altura dos arcos largos, a interferência de janelas panorâmicas com o ripado e a largura e altura das passagens para sacadas.
+- Painéis solares, águas-furtadas e equipamentos consultam a geometria da cobertura. Jardim e chaminé passam a ocupar áreas distintas. Registradas as mudanças intencionais no OBJ e a linha de base dos quatro presets.
+
 - Adicionada a aba **Arquitetura** com anexo lateral em três usos, terraço, três configurações de portão, segundo andar em balanço, alpendre e escada metálica.
 - Adicionado térreo comercial com vitrines, toldo e letreiro, além de revestimentos para o térreo, os andares superiores e andares individuais.
 - Adicionadas janelas salientes e de canto, venezianas e portas de correr com vãos para as sacadas.
