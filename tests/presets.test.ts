@@ -4,20 +4,16 @@ import { test } from 'node:test';
 import { MeshBasicMaterial } from 'three';
 import { disposeBuildingGeometry, generateBuilding, getBuildingStatistics } from '../src/building/generate';
 import { serializeRecipe, serializeWavefrontObject } from '../src/export/serialize';
-import { copyPreset, isPresetName, presets } from '../src/model/presets';
+import { copyPreset, isPresetName } from '../src/model/presets';
 import originalPresets from './fixtures/original-presets.json' with { type: 'json' };
 import roofCorrections from './fixtures/roof-corrections.json' with { type: 'json' };
 import { randomizeBuilding } from '../src/model/randomize';
 import { createInitialState } from '../src/model/studio';
 
 // As referências vieram dos botões de seleção e exportação do HTML original.
-assert.deepEqual(Object.keys(originalPresets), Object.keys(presets));
-
-for (const presetName of Object.keys(originalPresets)) {
+for (const [presetName, original] of Object.entries(originalPresets)) {
   test(`mantém a receita e verifica a geometria de ${presetName}`, () => {
     assert.ok(isPresetName(presetName));
-    const original = originalPresets[presetName];
-    assert.ok(original);
     const parameters = copyPreset(presetName);
     const { shader } = createInitialState();
     const material = new MeshBasicMaterial();

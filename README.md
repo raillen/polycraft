@@ -22,6 +22,8 @@ Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou
 - Arraste o controle deslizante ou digite um valor no campo ao lado. Pressione **Enter** para aplicar ou **Esc** para voltar ao último valor aplicado.
 - Use **Restaurar** para recuperar os parâmetros do modelo em uso. Salve os parâmetros em **Receita JSON** ou use **Exportar .OBJ** para baixar a malha.
 
+Em **Casas e prédios**, abra **Casa Terraço** para explorar o edifício de referência. Ele reúne balanço, vidro de canto, acesso à sacada e pergolado na cobertura. [Como os encaixes funcionam](docs/casa-terraco.md)
+
 ## Opções de arquitetura
 
 | Seção | Opções |
@@ -49,7 +51,7 @@ A receita JSON registra as opções de arquitetura configuradas, incluindo os re
 
 O núcleo em [src/model](src/model/) independe do navegador e do Three.js. A geração em [src/building](src/building/) depende dos parâmetros e das primitivas do Three.js. Ela recebe a criação de materiais como entrada. O DOM fica nos controles, na inicialização da cena, nas texturas de Canvas e na entrega de downloads.
 
-As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](src/model/catalog.ts). Use `planned` enquanto a categoria estiver em desenvolvimento. Ao disponibilizá-la, use `available` e informe seus modelos. As miniaturas são capturas do editor. Os arquivos ficam em [src/assets/presets](src/assets/presets/).
+As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](src/model/catalog.ts). Use `planned` enquanto a categoria estiver em desenvolvimento. Ao disponibilizá-la, use `available` e informe seus modelos. As miniaturas mostram a geometria renderizada em WebGL e ficam em [src/assets/presets](src/assets/presets/).
 
 ## Documentação
 

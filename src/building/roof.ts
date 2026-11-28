@@ -1,8 +1,8 @@
 import * as Three from 'three';
 import type { BuildingParameters } from '../model/parameters';
 import type { ArchitectureOptions } from '../model/architecture';
-import { buildRoofDetails } from './roof-details';
-import { createRoofSurface, overlapsRoofFootprint, roofFootprint } from './roof-surface';
+import { buildRoofDetails, buildRoofPergola } from './roof-details';
+import { createRoofSurface, flatRoofParapetThickness, isRoofFootprintAvailable, roofFootprint } from './roof-surface';
 import type { RoofDimensions, RoofFootprint, RoofPoint } from './roof-surface';
 import { buildSolarPanels } from './solar-panels';
 import { createBeveledBox, createHipRoofGeometry } from './geometry';
@@ -17,9 +17,10 @@ export function buildRoof(context: BuildingContext, width: number, depth: number
 
   if (parameters.hasChimney) buildChimney(context, roof);
   if (parameters.hasAirConditioningUnits && parameters.roofType === 'flat') buildAirConditioning(context, roof, accessoryBaseY);
+  buildRoofPergola(context, roof, architecture, sampleRoof, reserved);
   if (parameters.hasSolarPanels) buildSolarPanels(context, roof, sampleRoof, reserved);
   if (garden) buildRoofGarden(context, garden, accessoryBaseY);
-  buildRoofDetails(context, roof, accessoryBaseY, architecture, sampleRoof);
+  buildRoofDetails(context, roof, architecture, sampleRoof);
 }
 
 const roofBuilders = {
@@ -32,7 +33,7 @@ const roofBuilders = {
 function buildFlatRoof(context: BuildingContext, { width, depth, roofBaseY, height: roofHeight, overhang }: RoofDimensions) {
   const { addPart, materials, buildingGroup, parameters } = context;
   const parapetHeight = Math.max(0.28, Math.min(0.85, roofHeight));
-  const parapetThickness = 0.24;
+  const parapetThickness = flatRoofParapetThickness;
   const outerWidth = width + overhang * 2;
   const outerDepth = depth + overhang * 2;
 
@@ -230,7 +231,7 @@ function getGardenPosition(roof: RoofDimensions, preferred: RoofPoint, reserved:
     for (const positionX of columns) {
       const center = { positionX, positionZ };
       const footprint = roofFootprint(center, 1.36, 0.9);
-      if (!reserved.some(obstacle => overlapsRoofFootprint(footprint, obstacle))) return center;
+      if (isRoofFootprintAvailable(reserved, footprint)) return center;
     }
   }
   return null;

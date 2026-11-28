@@ -1,29 +1,47 @@
 import * as Three from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
 import { buildLetterSign, createPlacedGroup, placeBeam, placeBox } from './architectural-parts';
-import { buildPergola } from './exterior-structures';
+import { buildPergola, pergolaPlatformOverhang, pergolaRafterOverhang } from './exterior-structures';
 import type { BuildingContext } from './parts';
-import type { RoofDimensions, SampleRoofSurface } from './roof-surface';
+import { findFlatRoofPlacement } from './roof-surface';
+import type { RoofDimensions, RoofFootprint, SampleRoofSurface } from './roof-surface';
 
 export function buildRoofDetails(
-  context: BuildingContext, roof: RoofDimensions, deckY: number, architecture: ArchitectureOptions, sampleRoof: SampleRoofSurface,
+  context: BuildingContext, roof: RoofDimensions, architecture: ArchitectureOptions, sampleRoof: SampleRoofSurface,
 ) {
   const type = context.parameters.roofType;
   if (architecture.hasDormers && (type === 'gable' || type === 'hip')) {
     buildDormer(context, roof, type, sampleRoof);
   }
 
-  if (type === 'flat') {
-    const annexTerrace = architecture.annexSide !== 'none' && architecture.hasAnnexTerrace;
-    if (architecture.pergola === 'terrace' && !annexTerrace) {
-      const pergola = createPlacedGroup(context, [0, deckY, -roof.depth * 0.16]);
-      buildPergola(pergola, Math.min(3.35, roof.width * 0.57), Math.min(2.2, roof.depth * 0.49));
-    }
-  }
   if (architecture.hasWaterTank || architecture.hasElevatorTower || architecture.hasAntennas) {
     buildUrbanRoofDetails(context, roof, architecture, sampleRoof);
   }
   if (architecture.hasNeonSign) buildRoofSign(context, roof);
+}
+
+export function buildRoofPergola(
+  context: BuildingContext, roof: RoofDimensions, architecture: ArchitectureOptions,
+  sampleRoof: SampleRoofSurface, reserved: RoofFootprint[],
+) {
+  const annexTerrace = architecture.annexSide !== 'none' && architecture.hasAnnexTerrace;
+  if (context.parameters.roofType !== 'flat' || architecture.pergola !== 'terrace' || annexTerrace) return;
+
+  const preferred = { positionX: 0, positionZ: -roof.depth * 0.16 };
+  for (const scale of [1, 0.8, 0.62]) {
+    const width = Math.min(3.35, roof.width * 0.57) * scale;
+    const depth = Math.min(2.2, roof.depth * 0.49) * scale;
+    if (width < 1.65 || depth < 1.2) continue;
+    const placement = findFlatRoofPlacement(roof, preferred, width + pergolaRafterOverhang, depth + pergolaPlatformOverhang, reserved);
+    if (!placement) continue;
+
+    const { positionX, positionZ } = placement.point;
+    const surface = sampleRoof(positionX, positionZ);
+    if (!surface) continue;
+    reserved.push(placement.footprint);
+    buildPergola(createPlacedGroup(context, [positionX, surface.height, positionZ]), width, depth);
+    return;
+  }
 }
 
 function buildDormer(context: BuildingContext, roof: RoofDimensions, type: 'gable' | 'hip', sampleRoof: SampleRoofSurface) {

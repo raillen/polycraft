@@ -95,10 +95,14 @@ function buildStairFlight(context: BuildingContext, stair: StairFlight) {
   }
 }
 
+export const pergolaRafterOverhang = 0.22;
+export const pergolaPlatformOverhang = 0.18;
+
 export function buildPergola(context: BuildingContext, width: number, depth: number) {
   const { woodAccent, pavement, frame } = context.materials;
   const height = 2.15;
-  placeBox(context, 'PergolaPlatform', pavement, [width + 0.18, 0.09, depth + 0.18], [0, 0.045, 0]);
+  placeBox(context, 'PergolaPlatform', pavement,
+    [width + pergolaPlatformOverhang, 0.09, depth + pergolaPlatformOverhang], [0, 0.045, 0]);
   for (const side of [-1, 1]) {
     const postX = side * (width / 2 - 0.14);
     for (const end of [-1, 1]) {
@@ -111,6 +115,7 @@ export function buildPergola(context: BuildingContext, width: number, depth: num
   const rafterCount = Math.max(4, Math.ceil(depth / 0.26));
   for (let index = 0; index < rafterCount; index++) {
     const positionZ = depth * ((index + 0.5) / rafterCount - 0.5);
-    placeBox(context, 'PergolaRafter', woodAccent, [width + 0.22, 0.13, 0.085], [0, height + 0.08, positionZ]);
+    placeBox(context, 'PergolaRafter', woodAccent,
+      [width + pergolaRafterOverhang, 0.13, 0.085], [0, height + 0.08, positionZ]);
   }
 }

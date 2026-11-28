@@ -2,7 +2,7 @@ import * as Three from 'three';
 import { placeBox } from './architectural-parts';
 import { createBeveledBox } from './geometry';
 import type { BuildingContext } from './parts';
-import { overlapsRoofFootprint } from './roof-surface';
+import { isRoofFootprintAvailable } from './roof-surface';
 import type { RoofDimensions, RoofFootprint, RoofPoint, SampleRoofSurface } from './roof-surface';
 
 const frameWidth = 1;
@@ -18,7 +18,7 @@ export function buildSolarPanels(context: BuildingContext, roof: RoofDimensions,
     const candidates = getCandidatePoints(roof, roofType, offset);
     for (const point of candidates) {
       const placement = getPanelPlacement(point, sample, roofType === 'flat');
-      if (!placement || reserved.some(footprint => overlapsRoofFootprint(footprint, placement.footprint))) continue;
+      if (!placement || !isRoofFootprintAvailable(reserved, placement.footprint)) continue;
       buildPanel(context, placement);
       reserved.push(placement.footprint);
       break;

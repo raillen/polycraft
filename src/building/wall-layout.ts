@@ -6,9 +6,12 @@ import { balconyDeckCenter, balconyDeckThickness, getBalconyWings, penthouseDeck
 export type WallSide = 'front' | 'back' | 'right' | 'left';
 export type OpeningKind = 'entrance' | 'shop' | 'bay' | 'corner' | 'balcony' | 'stairs' | 'annex-terrace';
 
-export interface WallCutout {
+interface WallSpan {
   left: number;
   right: number;
+}
+
+export interface WallCutout extends WallSpan {
   bottom: number;
   top: number;
 }
@@ -18,6 +21,24 @@ export interface WallOpening extends WallCutout {
 }
 
 export type WallOpenings = Record<WallSide, WallOpening[]>;
+
+export function fitWidestWallSpan(
+  wall: WallSpan, reservations: readonly WallSpan[], clearance: number, preferredWidth: number, preferredCenter = 0,
+) {
+  let availableLeft = wall.left;
+  let widest = { left: wall.left, right: wall.left };
+  for (const reservation of [...reservations].sort((first, second) => first.left - second.left)) {
+    const availableRight = Math.min(wall.right, reservation.left - clearance);
+    if (availableRight - availableLeft > widest.right - widest.left) {
+      widest = { left: availableLeft, right: availableRight };
+    }
+    availableLeft = Math.max(availableLeft, reservation.right + clearance);
+  }
+  if (wall.right - availableLeft > widest.right - widest.left) widest = { left: availableLeft, right: wall.right };
+  const width = Math.min(preferredWidth, widest.right - widest.left);
+  const centerX = Math.max(widest.left + width / 2, Math.min(preferredCenter, widest.right - width / 2));
+  return { centerX, width };
+}
 
 export function getFloorWalls(floor: FloorPlacement) {
   const { width, depth } = floor;
@@ -133,13 +154,19 @@ function addWindowOpenings(
       openings.right.push(side);
     }
   }
-  if (architecture.hasBayWindows) {
-    const preferredSide = index === 0 && doorCenterX < 0 ? 1 : -1;
-    const bayWidth = Math.min(2.2, width * 0.35);
-    for (const side of [preferredSide, -preferredSide]) {
-      if (tryAddOpening(openings.front, centerOpening('bay', width * 0.25 * side, bayWidth, bottom, top), width)) break;
-    }
+  if (architecture.hasBayWindows) addBayOpening(openings.front, width, bottom, top, index === 0 && doorCenterX < 0 ? 1 : -1);
+}
+
+function addBayOpening(openings: WallOpening[], wallLength: number, bottom: number, top: number, preferredSide: number) {
+  const preferredWidth = Math.min(2.2, wallLength * 0.35);
+  const preferredCenter = wallLength * 0.25 * preferredSide;
+  for (const center of [preferredCenter, -preferredCenter]) {
+    if (tryAddOpening(openings, centerOpening('bay', center, preferredWidth, bottom, top), wallLength)) return;
   }
+
+  const extent = wallLength / 2 - 0.1;
+  const available = fitWidestWallSpan({ left: -extent, right: extent }, openings, 0.07, preferredWidth, preferredCenter);
+  if (available.width >= 1.15) openings.push(centerOpening('bay', available.centerX, available.width, bottom, top));
 }
 
 function centerOpening(kind: OpeningKind, center: number, width: number, bottom: number, top: number): WallOpening {

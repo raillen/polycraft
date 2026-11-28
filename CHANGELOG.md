@@ -2,6 +2,9 @@
 
 ## Não publicado
 
+- Adicionada a **Casa Terraço** ao catálogo, com balanço, vidro de canto, sacada com porta de correr e pergolado.
+- Janelas salientes passaram a reaproveitar o espaço livre ao lado de outras aberturas. Pergolados em cobertura plana passaram a reservar espaço para evitar interferência com os painéis solares e os elementos fixos já mapeados.
+
 - Corrigidas a altura dos arcos largos, a interferência de janelas panorâmicas com o ripado e a largura e altura das passagens para sacadas.
 - Painéis solares, águas-furtadas e equipamentos consultam a geometria da cobertura. Jardim e chaminé passam a ocupar áreas distintas. Registradas as mudanças intencionais no OBJ e a linha de base dos quatro presets.
 

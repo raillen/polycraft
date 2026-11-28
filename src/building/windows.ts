@@ -2,7 +2,7 @@ import * as Three from 'three';
 import { buildShutters } from './advanced-openings';
 import { getArchitectureOptions } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
-import { getFloorWalls } from './wall-layout';
+import { fitWidestWallSpan, getFloorWalls } from './wall-layout';
 import type { WallSide, WallOpening, WallOpenings } from './wall-layout';
 import { createBeveledBox, createArchShapeGeometry } from './geometry';
 import type { BuildingContext } from './parts';
@@ -79,23 +79,11 @@ function getPanoramicStrip(
   openings: readonly WallOpening[],
   louvers: ReturnType<typeof getLouverPlacement> | null,
 ) {
-  const reservations = [...openings.map(({ left, right }) => ({ left, right }))];
+  const reservations = openings.map(({ left, right }) => ({ left, right }));
   if (louvers) reservations.push({ left: louvers.centerX - louvers.panelWidth / 2, right: louvers.centerX + louvers.panelWidth / 2 });
   const wallEdge = wallLength / 2 - 0.375;
-  const clearance = frameThickness + 0.13;
-  let leftEdge = -wallEdge;
-  let widest = { left: leftEdge, right: leftEdge };
-  for (const reservation of reservations.sort((first, second) => first.left - second.left)) {
-    const rightEdge = Math.min(wallEdge, reservation.left - clearance);
-    if (rightEdge - leftEdge > widest.right - widest.left) widest = { left: leftEdge, right: rightEdge };
-    leftEdge = Math.max(leftEdge, reservation.right + clearance);
-  }
-  if (wallEdge - leftEdge > widest.right - widest.left) widest = { left: leftEdge, right: wallEdge };
-
-  const width = Math.min(preferredWidth, widest.right - widest.left);
-  if (width <= 0.85) return null;
-  const centerX = Math.max(widest.left + width / 2, Math.min(0, widest.right - width / 2));
-  return { centerX, width };
+  const strip = fitWidestWallSpan({ left: -wallEdge, right: wallEdge }, reservations, frameThickness + 0.13, preferredWidth);
+  return strip.width > 0.85 ? strip : null;
 }
 
 function createWallGroup(buildingGroup: Three.Group, wall: WallPlacement, centerY: number) {
