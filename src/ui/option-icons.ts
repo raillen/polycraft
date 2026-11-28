@@ -1,0 +1,18 @@
+import type { optionValues } from '../model/parameters';
+
+export const optionIcons = {
+  roofType: { flat: 'minus-square', gable: 'caret-up', hip: 'triangle', shed: 'line-segment', chamferedHip: 'polygon' },
+  windowType: { modern: 'square', panoramic: 'rectangle', grid: 'grid-four', arch: 'door', round: 'circle' },
+  balconyType: { none: 'prohibit', front: 'align-bottom', side: 'align-right', wrap: 'corners-out' },
+  railingType: { glass: 'frame-corners', solid: 'square-half-bottom', bars: 'columns' },
+  wallTexture: { stucco: 'wave-sine', brick: 'wall', concrete: 'squares-four', wood: 'barcode' },
+  doorType: { modern: 'door', double: 'columns', cartoon: 'door', commercial: 'storefront' },
+  doorPosition: { left: 'align-left', center: 'align-center-horizontal', right: 'align-right' },
+} as const satisfies { [Group in keyof typeof optionValues]: Record<(typeof optionValues)[Group][number], string> };
+
+export function createOptionIcon(name: string) {
+  const icon = document.createElement('i');
+  icon.className = `ph-bold ph-${name} option-icon`;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}

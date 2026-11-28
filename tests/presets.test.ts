@@ -6,11 +6,13 @@ import { disposeBuildingGeometry, generateBuilding, getBuildingStatistics } from
 import { serializeRecipe, serializeWavefrontObject } from '../src/export/serialize';
 import { copyPreset, isPresetName } from '../src/model/presets';
 import originalPresets from './fixtures/original-presets.json' with { type: 'json' };
-import roofCorrections from './fixtures/roof-corrections.json' with { type: 'json' };
+import facadeCorrections from './fixtures/facade-corrections.json' with { type: 'json' };
 import { randomizeBuilding } from '../src/model/randomize';
 import { createInitialState } from '../src/model/studio';
 
-// As referências vieram dos botões de seleção e exportação do HTML original.
+const facadeReferences: Partial<Record<string, (typeof facadeCorrections.presets)[keyof typeof facadeCorrections.presets]>> =
+  facadeCorrections.presets;
+
 for (const [presetName, original] of Object.entries(originalPresets)) {
   test(`mantém a receita e verifica a geometria de ${presetName}`, () => {
     assert.ok(isPresetName(presetName));
@@ -19,22 +21,17 @@ for (const [presetName, original] of Object.entries(originalPresets)) {
     const material = new MeshBasicMaterial();
     const { buildingGroup, smokeGroup } = generateBuilding(parameters, false, () => material);
     try {
-      const corrected: Partial<Record<string, (typeof roofCorrections.presets)[keyof typeof roofCorrections.presets]>> = roofCorrections.presets;
-      const roofCorrection = corrected[presetName];
-      assert.deepEqual(getBuildingStatistics(buildingGroup), {
-        triangles: roofCorrection?.triangles ?? Number(original.triangles.replaceAll('.', '')),
-        parts: roofCorrection?.parts ?? Number(original.parts),
-      });
+      const reference = facadeReferences[presetName];
+      assert.ok(reference, presetName);
+      assert.deepEqual(getBuildingStatistics(buildingGroup), { triangles: reference.triangles, parts: reference.parts });
       assert.deepEqual(JSON.parse(serializeRecipe(parameters, shader)), original.recipe);
 
       const objectSource = serializeWavefrontObject(buildingGroup, presetName, new Date('2026-01-01T00:00:00Z'));
       const geometry = objectSource.replace(/Generated: .*/, 'Generated:');
       const geometryHash = createHash('sha256').update(geometry).digest('hex');
-      assert.equal(geometryHash, roofCorrection?.geometryHash ?? original.geometryHash);
-      if (roofCorrection) {
-        const unmodifiedGeometry = createHash('sha256').update(excludeSolarGeometry(geometry)).digest('hex');
-        assert.equal(unmodifiedGeometry, roofCorrection.geometryWithoutSolarHash);
-      }
+      assert.equal(geometryHash, reference.geometryHash);
+      const preservedGeometry = excludeObjectGeometry(geometry, new Set(reference.changedObjects));
+      assert.equal(createHash('sha256').update(preservedGeometry).digest('hex'), reference.preservedGeometryHash);
     } finally {
       disposeBuildingGeometry(buildingGroup, smokeGroup);
       material.dispose();
@@ -42,12 +39,12 @@ for (const [presetName, original] of Object.entries(originalPresets)) {
   });
 }
 
-function excludeSolarGeometry(geometry: string) {
+function excludeObjectGeometry(geometry: string, excludedObjects: ReadonlySet<string>) {
   let skipsCurrentPart = false;
   let skippedVertices = 0;
   const retainedLines: string[] = [];
   for (const line of geometry.trim().split('\n')) {
-    if (line.startsWith('o ')) skipsCurrentPart = /^o Solar(?:Frame|Cell|Stand[LR]?)$/.test(line);
+    if (line.startsWith('o ')) skipsCurrentPart = excludedObjects.has(line.slice(2));
     if (skipsCurrentPart) {
       if (line.startsWith('v ')) skippedVertices++;
       continue;
@@ -61,13 +58,13 @@ function excludeSolarGeometry(geometry: string) {
 
 test('gera uma variação com dados independentes e vale para os dois extremos do sorteio', () => {
   const parameters = copyPreset('modernHouse');
-  const compactBuilding = randomizeBuilding(parameters, () => 0);
-  const tallBuilding = randomizeBuilding(parameters, () => 0.999999);
+  const compactBuilding = randomizeBuilding(() => 0);
+  const tallBuilding = randomizeBuilding(() => 0.999999);
 
   assert.equal(compactBuilding.floors, 1);
   assert.equal(tallBuilding.floors, 8);
   assert.equal(parameters.floors, 2);
   assert.notStrictEqual(compactBuilding.colors, parameters.colors);
-  assert.equal(compactBuilding.basePadding, parameters.basePadding);
-  assert.equal(tallBuilding.basePadding, parameters.basePadding);
+  assert.equal(compactBuilding.basePadding, 1);
+  assert.equal(tallBuilding.basePadding, 4);
 });

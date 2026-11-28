@@ -1,9 +1,11 @@
 import * as Three from 'three';
 import { disposeBuildingGeometry, generateBuilding } from '../building/generate';
+import { isAssetMesh } from '../building/parts';
 import type { SmokePuff } from '../building/parts';
 import type { BuildingParameters } from '../model/parameters';
 import type { ShaderSettings, ViewportSettings } from '../model/settings';
 import { createCameraControls } from './camera';
+import { createDiagnosticOverlay } from './diagnostics';
 import { createEnvironmentTexture } from './environment';
 import { createStudioLighting } from './lighting';
 import { createMaterialSet } from './materials';
@@ -11,6 +13,7 @@ import { applySkyTheme, createSkyDome } from './sky';
 import { createProceduralTextures } from './textures';
 
 interface RenderedBuilding {
+  parameters: BuildingParameters;
   geometry: ReturnType<typeof generateBuilding>;
   materials: ReturnType<typeof createMaterialSet>;
 }
@@ -34,6 +37,7 @@ export function createViewport(
   scene.environment = environment;
   applySkyTheme(scene, sky, viewport.isNight);
   let currentBuilding: RenderedBuilding | undefined;
+  let diagnosticOverlay: ReturnType<typeof createDiagnosticOverlay> | undefined;
 
   const cameraControls = createCameraControls(camera, canvas);
   const clock = new Three.Clock();
@@ -54,6 +58,7 @@ export function createViewport(
     }
 
     // Prepare geometry before removing the current scene so a failed rebuild leaves an exportable model.
+    clearDiagnosticOverlay();
     if (currentBuilding) {
       const { buildingGroup, smokeGroup } = currentBuilding.geometry;
       scene.remove(buildingGroup, smokeGroup);
@@ -67,11 +72,11 @@ export function createViewport(
       environment = nextEnvironment;
     }
 
-    currentBuilding = { geometry, materials };
+    currentBuilding = { parameters, geometry, materials };
     scene.add(geometry.buildingGroup, geometry.smokeGroup);
     applyViewportSettings(nextViewport);
     lighting.update(shader.sunAngle, viewport.isNight);
-    return geometry.buildingGroup;
+    return geometry;
   }
 
   function updateShader(shader: ShaderSettings) {
@@ -79,15 +84,59 @@ export function createViewport(
     lighting.update(shader.sunAngle, viewport.isNight);
   }
 
+  function createExportAsset(parameters: BuildingParameters, shader: ShaderSettings, settings: ViewportSettings) {
+    const materials = createMaterialSet({
+      parameters, textures, environment,
+      shader: { ...shader, mode: 'standard' },
+      viewport: { ...settings, wireframe: false },
+    });
+    try {
+      const { buildingGroup, smokeGroup } = generateBuilding(parameters, settings.isNight, materials.createMaterial, null);
+      const dispose = () => {
+        disposeBuildingGeometry(buildingGroup, smokeGroup);
+        materials.dispose();
+      };
+      return { buildingGroup, dispose };
+    } catch (error) {
+      materials.dispose();
+      throw error;
+    }
+  }
+
   function applyViewportSettings(settings: ViewportSettings) {
     viewport = settings;
     grid.visible = settings.showGrid;
+    if (!settings.showDiagnostics) {
+      clearDiagnosticOverlay();
+    } else if (!diagnosticOverlay && currentBuilding) {
+      diagnosticOverlay = createDiagnosticOverlay(currentBuilding.parameters, currentBuilding.geometry.diagnostics);
+      scene.add(diagnosticOverlay.group);
+    }
+  }
+
+  function clearDiagnosticOverlay() {
+    if (!diagnosticOverlay) return;
+    scene.remove(diagnosticOverlay.group);
+    diagnosticOverlay.dispose();
+    diagnosticOverlay = undefined;
+  }
+
+  function pickDiagnostic(clientX: number, clientY: number) {
+    if (!diagnosticOverlay || !currentBuilding) return undefined;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return undefined;
+    const isVisible = createVisibilityTest(currentBuilding.geometry.buildingGroup, camera);
+    return diagnosticOverlay.pick(camera, {
+      x: clientX - bounds.left, y: clientY - bounds.top, width: bounds.width, height: bounds.height,
+    }, isVisible);
   }
 
   function resize() {
     const width = Math.max(1, wrapper.clientWidth);
     const height = Math.max(1, wrapper.clientHeight);
+    const previousAspect = camera.aspect;
     camera.aspect = width / height;
+    if (currentBuilding) cameraControls.adaptToAspect(previousAspect);
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
   }
@@ -106,7 +155,32 @@ export function createViewport(
 
   resize();
   window.addEventListener('resize', resize);
-  return { cameraControls, rebuild, updateShader, applyViewportSettings, renderFrame };
+  return {
+    cameraControls, rebuild, updateShader, createExportAsset, applyViewportSettings, renderFrame,
+    getDiagnosticEntries: () => diagnosticOverlay?.entries ?? [],
+    selectDiagnostic: (index: number | undefined) => diagnosticOverlay?.select(index),
+    pickDiagnostic,
+  };
+}
+
+function createVisibilityTest(building: Three.Group, camera: Three.Camera) {
+  camera.updateMatrixWorld();
+  building.updateMatrixWorld();
+  const blockers: Three.Mesh[] = [];
+  building.traverseVisible(object => {
+    if (isAssetMesh(object) && [object.material].flat().some(material => !material.transparent && material.depthWrite)) blockers.push(object);
+  });
+  const origin = camera.getWorldPosition(new Three.Vector3());
+  const direction = new Three.Vector3();
+  const ray = new Three.Raycaster();
+  return (position: Three.Vector3) => {
+    direction.subVectors(position, origin);
+    const distance = direction.length();
+    ray.set(origin, direction.normalize());
+    // The guide sits just outside the wall, while its own sill or trim may touch it.
+    ray.far = Math.max(0, distance - 0.035);
+    return ray.intersectObjects(blockers, false).length === 0;
+  };
 }
 
 function createRenderer(canvas: HTMLCanvasElement) {

@@ -1,6 +1,6 @@
 # PolyCraft Studio
 
-Editor no navegador para gerar casas e edifícios modulares em 3D. Escolha um modelo, ajuste as dimensões e exporte a malha em **OBJ** ou a receita em **JSON**.
+Editor no navegador para gerar casas e edifícios modulares em 3D. Personalize o modelo e exporte em **GLB**, **OBJ**, **JSON** ou **HTML**.
 
 ## Rodar localmente
 
@@ -11,16 +11,24 @@ npm ci
 npm run dev
 ```
 
-Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou botão direito para deslocar e a roda para aproximar. Em telas de toque, arraste com um dedo para orbitar e use dois dedos para aproximar ou deslocar.
+Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou botão direito para deslocar e a roda para aproximar. Em telas de toque, arraste com um dedo para orbitar e use dois dedos para aproximar ou deslocar. Com o visor em foco, use as setas, Shift com as setas e as teclas + e −.
 
 `npm test` roda as regressões da geração e dos formatos de exportação. `npm run build` confere os tipos e gera o site estático em `dist/`. Use `npm run preview` para verificar esse build pelo navegador. A aplicação carrega Three.js, estilos, fontes e ícones do próprio build.
 
 ## Ajustar um modelo
 
 - Em **Modelos**, abra o menu **Categoria** e escolha um modelo pelas miniaturas. As categorias planejadas aparecem como indisponíveis.
-- Em **Geometria**, ajuste estrutura, telhado, janelas e sacadas. Em **Arquitetura**, adicione volumes, acessos e detalhes de fachada e cobertura. Em **Aparência**, ajuste materiais, cores e terreno.
+- Em **Geometria**, ajuste dimensões, telhado, janelas, porta de entrada e sacadas. Use **Arquitetura** para volumes anexos, acessos, fachada e equipamentos da cobertura. Em **Aparência**, escolha revestimentos, paleta, vidro e terreno.
+- Em **Geometria → Janelas → Distribuição das janelas**, escolha **Por fachada** para definir de zero a seis janelas comuns por pavimento na frente, nos fundos e nas laterais. **Vincular laterais** usa a quantidade da esquerda nos dois lados e sincroniza as próximas alterações. Portas e encaixes podem reduzir o total que cabe em cada face.
+- Em **Geometria → Janelas → Acessórios por fachada**, escolha um lado e ajuste venezianas, floreiras e luz interna das janelas comuns. **Usar padrão** segue os controles gerais. O controle geral de floreiras vale para a frente. No modo noturno, as janelas com luz no padrão acendem. Uma luz definida como **Desligada** fica apagada também à noite. Floreiras dependem de um peitoril e de espaço livre abaixo da janela.
+- A janela **Em arco** tem moldura chanfrada, vidro recuado e travessas radiais. As venezianas acompanham o formato e giram pelas dobradiças ao abrir.
+- Em telas estreitas, use **Personalizar** para abrir a gaveta sobre o visor. Ao abrir uma seção, o foco passa para o primeiro controle disponível.
+- Use **Ver encaixes** na barra do visor. Clique ou toque em um contorno, ou use a lista **Inspecionar encaixe**, para ver as reservas e entender ajustes de janelas, da escada externa e dos acessórios da cobertura.
 - Arraste o controle deslizante ou digite um valor no campo ao lado. Pressione **Enter** para aplicar ou **Esc** para voltar ao último valor aplicado.
-- Use **Restaurar** para recuperar os parâmetros do modelo em uso. Salve os parâmetros em **Receita JSON** ou use **Exportar .OBJ** para baixar a malha.
+- Use **Aleatório** para sortear dimensões, opções modulares, acabamentos, iluminação e estilo de renderização. Use **Restaurar** para recuperar os parâmetros do modelo em uso.
+- Abra **Exportar** para escolher **GLB** com materiais Standard e texturas, **OBJ** para a malha, **JSON** para a receita ou **HTML** para apresentar a cena 3D.
+
+O **HTML** abre diretamente em um navegador com WebGL, inclusive sem conexão. O arquivo inclui o modelo, o enquadramento, o estilo de renderização e a iluminação do visor. As informações no topo mostram triângulos, peças e a marca PolyCraft Studio. A barra oferece órbita, deslocamento, zoom, reenquadramento e rotação automática.
 
 Em **Casas e prédios**, abra **Casa Terraço** para explorar o edifício de referência. Ele reúne balanço, vidro de canto, acesso à sacada e pergolado na cobertura. [Como os encaixes funcionam](docs/casa-terraco.md)
 
@@ -28,14 +36,24 @@ Em **Casas e prédios**, abra **Casa Terraço** para explorar o edifício de ref
 
 | Seção | Opções |
 | --- | --- |
-| Volumes e acessos | Anexo lateral como garagem, edícula ou volume secundário. A garagem aceita portão ripado, basculante ou vão aberto. Inclui terraço, balanço do segundo andar, alpendre e escada metálica. |
-| Fachada e materiais | Térreo comercial com vitrines, toldo listrado e letreiro. Escolha materiais para o térreo, os andares superiores ou um andar específico. |
-| Aberturas avançadas | Janelas salientes e de canto, venezianas externas abertas ou fechadas e portas de correr para sacadas. |
-| Cobertura e terraço | Águas-furtadas em telhados de duas ou quatro águas. Pergolado no quintal, em cobertura plana ou sobre o anexo. Caixa d’água, torre de elevador, antenas e letreiro de neon. |
+| Anexos | Escolha o lado e o tipo do anexo. Ao selecionar uma garagem, aparecem as opções de portão. |
+| Acessos e balanço | Alpendre frontal, escada externa e avanço do segundo andar. |
+| Fachada | Vãos reais, térreo comercial, frisos, pilares, ripado, calhas e luzes. |
+| Janelas e sacadas | Janelas salientes e de canto, venezianas e portas de correr para sacadas. |
+| Materiais da fachada | Escolha revestimentos para o térreo, os andares superiores ou um andar específico. |
+| Cobertura e terraço | Águas-furtadas em telhados de duas águas, quatro águas e com chanfros. Pergolado no quintal, em cobertura plana ou sobre o anexo. Caixa d’água, torre de elevador, antenas e letreiro de neon. |
 
 O material de um andar específico tem prioridade sobre o material do grupo. As aberturas se ajustam ao espaço disponível na fachada. O botão de reenquadrar a câmera considera os novos volumes.
 
-A receita JSON registra as opções de arquitetura configuradas, incluindo os revestimentos por andar. O OBJ exporta a geometria das novas peças e dos vãos.
+A fachada detalhada recorta o contorno das janelas e instala o vidro dentro da parede. A opção vem ativa na Casa Terraço e pode ser ativada nos outros modelos.
+
+Em **Aparência → Materiais da fachada → Desgaste da fachada**, escolha **Leve** ou **Marcado** para adicionar marcas abaixo das janelas e junto à base do térreo. As marcas acompanham as aberturas que couberem no modelo e vão incorporadas na textura do GLB.
+
+Ao adicionar um anexo, as janelas respeitam o volume lateral. As colunas do alpendre liberam a passagem da entrada. No térreo comercial, o alpendre assume a função do toldo.
+
+A escada externa tenta mudar o sentido do lance ou o lado da casa quando há interferência. Os patamares, a porta e a abertura do guarda-corpo usam o mesmo encaixe. Em **Geometria → Telhado**, escolha **Com chanfros** para gerar um telhado inclinado com cantos cortados. O ajuste de **Beiral** controla o espaço disponível para os chanfros. [Regras e casos de verificação](docs/geometria-fase-1.md#encaixes-em-três-dimensões)
+
+A receita JSON registra as opções de arquitetura, os revestimentos por andar e a distribuição personalizada das janelas. **Aleatório** também pode sortear a distribuição por fachada. A opção **Automática** calcula as colunas a partir da referência e das dimensões do edifício.
 
 ## Onde alterar
 
@@ -57,5 +75,5 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 
 - [Linha de base geométrica](docs/geometria-fase-1.md) registra as correções verificadas, as métricas de referência e a compatibilidade dos presets.
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
-- [ROADMAP.md](ROADMAP.md) registra o estado da refatoração e os próximos pontos de manutenção.
+- [ROADMAP.md](ROADMAP.md) registra o que falta na pesquisa técnica e o pacote de expansão planejado para componentes, terraços e estilos de casa.
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.

@@ -9,6 +9,8 @@ export interface ArchitectureOptions {
   hasAnnexTerrace: boolean;
   cantilever: 'none' | 'short' | 'deep';
   hasCommercialGroundFloor: boolean;
+  hasDetailedFacade: boolean;
+  facadeWear: 'clean' | 'light' | 'strong';
   groundWallTexture: BuildingParameters['wallTexture'] | 'inherit';
   upperWallTexture: BuildingParameters['wallTexture'] | 'inherit';
   floorWallTextures: Readonly<Partial<Record<number, BuildingParameters['wallTexture']>>>;
@@ -33,13 +35,15 @@ const architectureDefaults: Readonly<ArchitectureOptions> = {
   hasAnnexTerrace: true,
   cantilever: 'none',
   hasCommercialGroundFloor: false,
+  hasDetailedFacade: false,
+  facadeWear: 'clean',
   groundWallTexture: 'inherit',
   upperWallTexture: 'inherit',
   floorWallTextures: {},
   hasBayWindows: false,
   hasCornerWindows: false,
   shutters: 'none',
-  balconyDoors: 'none',
+  balconyDoors: 'closed',
   hasDormers: false,
   pergola: 'none',
   hasWaterTank: false,

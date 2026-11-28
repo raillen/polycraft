@@ -2,25 +2,32 @@ import * as Three from 'three';
 import type { BuildingParameters } from '../model/parameters';
 import type { ArchitectureOptions } from '../model/architecture';
 import { buildRoofDetails, buildRoofPergola } from './roof-details';
-import { createRoofSurface, flatRoofParapetThickness, isRoofFootprintAvailable, roofFootprint } from './roof-surface';
-import type { RoofDimensions, RoofFootprint, RoofPoint } from './roof-surface';
+import { createRoofSurface, findFlatRoofPlacement, flatRoofParapetThickness, isRoofFootprintAvailable, recordRoofAdjustment, roofFootprint } from './roof-surface';
+import type { RoofAdjustment, RoofDimensions, RoofFootprint, RoofPoint, RoofReservation, SampleRoofSurface } from './roof-surface';
 import { buildSolarPanels } from './solar-panels';
 import { createBeveledBox, createHipRoofGeometry } from './geometry';
 import type { BuildingContext } from './parts';
+import { createConvexHipRoof, getChamferedRoofOutline } from './polygon-roof';
 
 export function buildRoof(context: BuildingContext, width: number, depth: number, roofBaseY: number, architecture: ArchitectureOptions) {
   const { parameters } = context;
   const roof = { width, depth, roofBaseY, height: parameters.roofHeight, overhang: parameters.roofOverhang };
-  const { accessoryBaseY, faces } = roofBuilders[parameters.roofType](context, roof);
-  const sampleRoof = createRoofSurface(context.buildingGroup, faces, roofBaseY + roof.height + 2);
-  const { reserved, garden } = reserveRoofSpace(parameters, roof);
+  const surface = roofBuilders[parameters.roofType](context, roof);
+  const { accessoryBaseY } = surface;
+  const sampleRoof = 'sample' in surface ? surface.sample
+    : createRoofSurface(context.buildingGroup, surface.faces, roofBaseY + roof.height + 2);
+  const adjustments: RoofAdjustment[] = [];
+  const { reserved, garden, ventilation, skylight } = reserveRoofSpace(parameters, roof, adjustments);
 
+  if (skylight) buildSkylight(context, skylight, accessoryBaseY);
   if (parameters.hasChimney) buildChimney(context, roof);
-  if (parameters.hasAirConditioningUnits && parameters.roofType === 'flat') buildAirConditioning(context, roof, accessoryBaseY);
-  buildRoofPergola(context, roof, architecture, sampleRoof, reserved);
-  if (parameters.hasSolarPanels) buildSolarPanels(context, roof, sampleRoof, reserved);
+  if (ventilation) buildAirConditioning(context, ventilation, accessoryBaseY);
+  buildRoofPergola(context, roof, architecture, sampleRoof, reserved, adjustments);
+  const reservationsBeforeEquipment = reserved.length;
+  buildRoofDetails(context, roof, architecture, sampleRoof, reserved, adjustments);
+  if (parameters.hasSolarPanels) buildSolarPanels(context, roof, sampleRoof, reserved, reserved.length > reservationsBeforeEquipment, adjustments);
   if (garden) buildRoofGarden(context, garden, accessoryBaseY);
-  buildRoofDetails(context, roof, architecture, sampleRoof);
+  return { footprints: reserved, adjustments, sample: sampleRoof, baseY: accessoryBaseY };
 }
 
 const roofBuilders = {
@@ -28,10 +35,24 @@ const roofBuilders = {
   gable: buildGableRoof,
   hip: buildHipRoof,
   shed: buildShedRoof,
+  chamferedHip: buildChamferedRoof,
 };
 
+function buildChamferedRoof(context: BuildingContext, { width, depth, overhang, height, roofBaseY }: RoofDimensions) {
+  const footprint = getChamferedRoofOutline(width, depth, overhang);
+  const { geometry, sample } = createConvexHipRoof(footprint, height);
+  const accessoryBaseY = roofBaseY + 0.11;
+  context.addPart(context.buildingGroup, geometry, context.materials.roof,
+    [0, accessoryBaseY, 0], [0, 0, 0], 'ChamferedHipRoof', true, 0.72);
+  const sampleRoof: SampleRoofSurface = (x, z) => {
+    const contact = sample(x, z);
+    return contact && { ...contact, height: contact.height + accessoryBaseY };
+  };
+  return { accessoryBaseY, sample: sampleRoof };
+}
+
 function buildFlatRoof(context: BuildingContext, { width, depth, roofBaseY, height: roofHeight, overhang }: RoofDimensions) {
-  const { addPart, materials, buildingGroup, parameters } = context;
+  const { addPart, materials, buildingGroup } = context;
   const parapetHeight = Math.max(0.28, Math.min(0.85, roofHeight));
   const parapetThickness = flatRoofParapetThickness;
   const outerWidth = width + overhang * 2;
@@ -44,7 +65,6 @@ function buildFlatRoof(context: BuildingContext, { width, depth, roofBaseY, heig
   const deck = addPart(buildingGroup, new Three.BoxGeometry(outerWidth - parapetThickness * 2, 0.1, outerDepth - parapetThickness * 2), materials.dark, [0, roofBaseY + 0.15, 0], [0, 0, 0], 'RoofDeck', false);
   const accessoryBaseY = roofBaseY + 0.2;
 
-  if (parameters.hasArchitecturalDetails && outerWidth > 3.8 && outerDepth > 3.2) buildSkylight(context, accessoryBaseY);
   return { accessoryBaseY, faces: [deck] };
 }
 
@@ -81,13 +101,13 @@ function buildParapet(context: BuildingContext, dimensions: ParapetDimensions) {
   }
 }
 
-function buildSkylight(context: BuildingContext, accessoryBaseY: number) {
+function buildSkylight(context: BuildingContext, { positionX, positionZ }: RoofPoint, accessoryBaseY: number) {
   const { addPart, materials, buildingGroup } = context;
   const width = 1.15;
   const depth = 0.85;
-  addPart(buildingGroup, createBeveledBox(width, 0.22, depth, 0.02), materials.frame, [0.1, accessoryBaseY + 0.11, 0.1], [0, 0, 0], 'SkylightCurb', false);
-  addPart(buildingGroup, new Three.BoxGeometry(width - 0.14, 0.04, depth - 0.14), materials.interiorBack, [0.1, accessoryBaseY + 0.13, 0.1], [0, 0, 0], 'SkylightInner', false);
-  addPart(buildingGroup, new Three.BoxGeometry(width - 0.08, 0.035, depth - 0.08), materials.glass, [0.1, accessoryBaseY + 0.23, 0.1], [0, 0, 0], 'SkylightGlass', false);
+  addPart(buildingGroup, createBeveledBox(width, 0.22, depth, 0.02), materials.frame, [positionX, accessoryBaseY + 0.11, positionZ], [0, 0, 0], 'SkylightCurb', false);
+  addPart(buildingGroup, new Three.BoxGeometry(width - 0.14, 0.04, depth - 0.14), materials.interiorBack, [positionX, accessoryBaseY + 0.13, positionZ], [0, 0, 0], 'SkylightInner', false);
+  addPart(buildingGroup, new Three.BoxGeometry(width - 0.08, 0.035, depth - 0.08), materials.glass, [positionX, accessoryBaseY + 0.23, positionZ], [0, 0, 0], 'SkylightGlass', false);
 }
 
 function buildGableRoof(context: BuildingContext, { width, depth, roofBaseY, height: roofHeight, overhang }: RoofDimensions) {
@@ -180,10 +200,10 @@ function buildChimney(context: BuildingContext, { width, depth, roofBaseY, heigh
   }
 }
 
-function buildAirConditioning(context: BuildingContext, { width, depth }: RoofDimensions, accessoryBaseY: number) {
+function buildAirConditioning(context: BuildingContext, center: RoofPoint, accessoryBaseY: number) {
   const { addPart, materials, buildingGroup } = context;
-  const unitX = -width * 0.24;
-  const unitZ = -depth * 0.18;
+  const unitX = center.positionX - 0.39;
+  const unitZ = center.positionZ;
   addPart(buildingGroup, createBeveledBox(1.18, 0.88, 1.08, 0.025), materials.accent, [unitX, accessoryBaseY + 0.44, unitZ], [0, 0, 0], 'TechBox');
   addPart(buildingGroup, createBeveledBox(1.28, 0.1, 1.18, 0.02), materials.frame, [unitX, accessoryBaseY + 0.91, unitZ], [0, 0, 0], 'TechCap', false);
 
@@ -198,22 +218,34 @@ function getChimneyPosition(width: number, depth: number): RoofPoint {
   return { positionX: width * 0.26, positionZ: -depth * 0.18 };
 }
 
-function reserveRoofSpace(parameters: BuildingParameters, roof: RoofDimensions) {
+function reserveRoofSpace(parameters: BuildingParameters, roof: RoofDimensions, adjustments: RoofAdjustment[]) {
   const { width, depth, overhang } = roof;
-  const reserved: RoofFootprint[] = [];
+  const reserved: RoofReservation[] = [];
   const chimney = getChimneyPosition(width, depth);
-  if (parameters.hasChimney) reserved.push(roofFootprint(chimney, 0.78, 0.78));
+  if (parameters.hasChimney) reserved.push({ ...roofFootprint(chimney, 0.78, 0.78), source: 'chimney' });
   if (parameters.roofType !== 'flat') return { reserved, garden: null };
 
-  if (parameters.hasAirConditioningUnits) {
-    reserved.push(roofFootprint({ positionX: -width * 0.24 + 0.39, positionZ: -depth * 0.18 }, 2.06, 1.18));
-  }
+  let skylight: RoofPoint | undefined;
   if (parameters.hasArchitecturalDetails && width + overhang * 2 > 3.8 && depth + overhang * 2 > 3.2) {
-    reserved.push(roofFootprint({ positionX: 0.1, positionZ: 0.1 }, 1.15, 0.85));
+    const preferred = { positionX: 0.1, positionZ: 0.1 };
+    const installation = findFlatRoofPlacement(roof, preferred, 1.15, 0.85, reserved);
+    recordRoofAdjustment(adjustments, roofFootprint(preferred, 1.15, 0.85), 'skylight', reserved, installation?.footprint);
+    skylight = installation?.point;
+    if (installation) reserved.push({ ...installation.footprint, source: 'skylight' });
+  }
+  let ventilation: RoofPoint | undefined;
+  if (parameters.hasAirConditioningUnits) {
+    const preferred = { positionX: -width * 0.24 + 0.39, positionZ: -depth * 0.18 };
+    const installation = findFlatRoofPlacement(roof, preferred, 2.06, 1.18, reserved);
+    recordRoofAdjustment(adjustments, roofFootprint(preferred, 2.06, 1.18), 'ventilation', reserved, installation?.footprint);
+    ventilation = installation?.point;
+    if (installation) reserved.push({ ...installation.footprint, source: 'ventilation' });
   }
   const garden = parameters.hasRoofGarden ? getGardenPosition(roof, chimney, reserved, parameters.hasChimney) : null;
-  if (garden) reserved.push(roofFootprint(garden, 1.36, 0.9));
-  return { reserved, garden };
+  if (parameters.hasRoofGarden) recordRoofAdjustment(adjustments, roofFootprint(chimney, 1.36, 0.9), 'garden',
+    reserved, garden ? roofFootprint(garden, 1.36, 0.9) : undefined);
+  if (garden) reserved.push({ ...roofFootprint(garden, 1.36, 0.9), source: 'garden' });
+  return { reserved, garden, ventilation, skylight };
 }
 
 function getGardenPosition(roof: RoofDimensions, preferred: RoofPoint, reserved: RoofFootprint[], hasChimney: boolean) {
@@ -223,7 +255,8 @@ function getGardenPosition(roof: RoofDimensions, preferred: RoofPoint, reserved:
 
   const preferredX = Three.MathUtils.clamp(preferred.positionX, -limitX, limitX);
   const preferredZ = Three.MathUtils.clamp(preferred.positionZ, -limitZ, limitZ);
-  if (!hasChimney) return { positionX: preferredX, positionZ: preferredZ };
+  const preferredCenter = { positionX: preferredX, positionZ: preferredZ };
+  if (!hasChimney && isRoofFootprintAvailable(reserved, roofFootprint(preferredCenter, 1.36, 0.9))) return preferredCenter;
 
   const columns = [preferredX, limitX, 0, -limitX];
   const rows = [-limitZ, preferredZ, limitZ, 0];
@@ -234,7 +267,7 @@ function getGardenPosition(roof: RoofDimensions, preferred: RoofPoint, reserved:
       if (isRoofFootprintAvailable(reserved, footprint)) return center;
     }
   }
-  return null;
+  return findFlatRoofPlacement(roof, preferred, 1.36, 0.9, reserved)?.point ?? null;
 }
 
 function buildRoofGarden(context: BuildingContext, { positionX: gardenX, positionZ: gardenZ }: RoofPoint, accessoryBaseY: number) {

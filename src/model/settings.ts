@@ -1,4 +1,5 @@
-export type ShaderMode = 'toon' | 'comic' | 'standard' | 'clay' | 'blueprint' | 'holo';
+export const shaderModes = ['standard', 'toon', 'comic', 'clay', 'blueprint', 'holo'] as const;
+export type ShaderMode = (typeof shaderModes)[number];
 
 export interface ShaderSettings {
   mode: ShaderMode;
@@ -13,4 +14,5 @@ export interface ViewportSettings {
   autoRotate: boolean;
   showGrid: boolean;
   wireframe: boolean;
+  showDiagnostics: boolean;
 }

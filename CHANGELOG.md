@@ -2,6 +2,38 @@
 
 ## Não publicado
 
+- Reformulada a janela em arco com vidro recuado, moldura chanfrada, travessas radiais e peitoril escalonado. As folhas e ripas das venezianas seguem o perfil da janela, inclusive no arco e no círculo.
+- Adicionados controles de venezianas, floreiras e luz interna por fachada em **Geometria → Janelas**. As escolhas entram no sorteio e são salvas na receita.
+- Corrigida a sobreposição de superfícies dentro de ambientes visíveis pelas portas da sacada. Frisos, estrado do terraço e borda da fundação contornam o interior. O piso de acabamento cobre a junção das lajes.
+
+- Corrigidos o corte dos controles de dimensões, a rolagem horizontal e os limites dos controles de opacidade e terreno.
+- **Arquitetura** passou a agrupar anexos, acessos, fachada e cobertura em cartões com ícones. O tipo de anexo aparece após escolher um lado. As opções de portão aparecem para garagem.
+- **Janelas** ganhou distribuição por fachada, com quantidade por pavimento e vínculo entre as laterais. As janelas comuns procuram trechos livres junto aos obstáculos. A distribuição também pode ser sorteada e é registrada na receita JSON e na apresentação HTML.
+
+- **Aleatório** passou a sortear todas as opções de modelo e arquitetura, incluindo acabamentos de fachada e por andar, detalhes modulares, terreno, iluminação e estilo de renderização.
+- Reorganizados os controles de personalização. O painel inclui a porta de entrada, indica opções indisponíveis e leva o foco ao primeiro controle ao abrir uma seção. Em telas estreitas, **Personalizar** abre a gaveta e o visor ocupa a tela. As notificações passaram para o topo.
+- Reunidos **GLB**, **OBJ**, **JSON** e **HTML** no menu **Exportar**. A apresentação HTML inclui a cena com WebGL, o enquadramento, controles de câmera, a contagem de peças e triângulos e a marca PolyCraft Studio. O arquivo abre sem conexão.
+
+- A escada externa ganhou cálculo de degraus, patamares inferior e superior e alternativas de sentido e lado. A porta e o guarda-corpo se ajustam à conexão com o pavimento. O visor indica quando o trajeto inicial encontra um obstáculo.
+- A fachada detalhada passou a consultar altura e profundidade das reservas. As esquadrias usam molduras contínuas com arestas chanfradas. **Ver encaixes** explica também os ajustes de janelas comuns, vidro de canto e ripados.
+- Adicionado o telhado **Com chanfros**, com contorno poligonal convexo e apoios sobre a superfície inclinada. Na laje, claraboia, climatização e jardim disputam espaço com as demais peças. As posições ajustadas aparecem em **Ver encaixes**.
+
+- Adicionada a opção **Desgaste da fachada** com dois níveis de intensidade. A fachada detalhada ganha escorridos alinhados aos peitoris e marcas de umidade na base do térreo. O GLB incorpora o acabamento à textura.
+
+- Os contornos de **Ver encaixes** podem ser inspecionados no visor ou por uma lista acessível pelo teclado. O editor identifica a origem das reservas e explica quais faixas interferiram na posição original da janela saliente.
+
+- Adicionado **Ver encaixes** ao visor. A sobreposição mostra a distribuição das aberturas, as reservas da fachada e da cobertura e as posições rejeitadas de janelas salientes.
+
+- Anexos passaram a reservar a fachada lateral que ocupam. As janelas se ajustam ao espaço livre e as esquadrias de canto dependem de espaço nas duas paredes.
+- Colunas do alpendre se reposicionam para liberar a entrada. No térreo comercial, alpendre e toldo usam uma única cobertura.
+- Atualizadas as referências OBJ dos quatro presets com uma verificação separada das peças preservadas desde a revisão anterior.
+
+- A opção **Fachada detalhada com vãos reais** recorta janelas modernas, quadriculadas, panorâmicas, arqueadas e redondas e embute o vidro na parede. Pode ser ativada nos outros modelos.
+- Torre de elevador, caixa d’água, antena independente e águas-furtadas passaram a reservar espaço na cobertura. Na laje, painéis solares podem buscar outras posições ao disputar espaço com esses equipamentos.
+
+- A **Casa Terraço** ganhou paredes com recortes contínuos, porta da sacada recuada e revestimentos com escala fixa, mapas de normais e rugosidade. O editor explica quando a janela saliente é deslocada, reduzida ou omitida.
+- Adicionada exportação em **GLB** com coordenadas de textura, normais e materiais Standard.
+
 - Adicionada a **Casa Terraço** ao catálogo, com balanço, vidro de canto, sacada com porta de correr e pergolado.
 - Janelas salientes passaram a reaproveitar o espaço livre ao lado de outras aberturas. Pergolados em cobertura plana passaram a reservar espaço para evitar interferência com os painéis solares e os elementos fixos já mapeados.
 

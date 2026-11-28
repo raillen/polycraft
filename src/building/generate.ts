@@ -3,22 +3,30 @@ import { cantileverDepths, getArchitectureOptions } from '../model/architecture'
 import type { ArchitectureOptions } from '../model/architecture';
 import { buildFloorEnvelope } from './advanced-openings';
 import { createPlacedGroup, placeBox } from './architectural-parts';
-import { buildAnnex, getAnnexDimensions } from './annex';
+import { buildAnnex } from './annex';
+import type { BuildingDiagnostics, FloorDiagnostics } from './diagnostics';
 import { buildExternalStair, buildPergola, buildPorch } from './exterior-structures';
-import { getFloorOpenings } from './wall-layout';
+import { getBalconyWallReservations, getFloorOpenings } from './wall-layout';
+import type { BayWindowAdjustment } from './wall-layout';
 import type { BuildingParameters } from '../model/parameters';
 import { buildBalcony, buildGroundDeck, buildPenthouseRailing } from './balconies';
 import { buildDoor } from './doors';
-import { buildDownspouts, buildFacadeLouvers } from './facade';
+import { buildDownspouts, buildFacadeLouvers, getLouverAdjustment, getLouverSpan, resolveFacadeLouvers } from './facade';
+import { reserveAnnexFacade } from './facade-clearances';
+import { createPerimeterSlab, getRoomFootprint } from './floor-surfaces';
 import { createBeveledBox } from './geometry';
 import { createBuildingMaterials } from './materials';
 import type { CreateMaterial } from './materials';
 import { createPartWriter, isAssetMesh } from './parts';
 import type { BuildingContext, FloorPlacement, SmokePuff } from './parts';
-import { getDoorCenterX, penthouseDeckThickness } from './placement';
+import { balconyRailingInset, getAnnexDimensions, getBalconyWings, getDoorCenterX, getDownspoutAnchor, getEntranceReservation,
+  getGroundDeckWidth, penthouseDeckThickness } from './placement';
 import { buildRoof } from './roof';
+import { planExternalStair } from './stair-layout';
+import type { StairPlan } from './stair-layout';
 import { buildTerrain } from './terrain';
 import { buildFloorWindows } from './windows';
+import { planFloorWindows } from './window-layout';
 
 export function generateBuilding(
   parameters: BuildingParameters,
@@ -34,12 +42,12 @@ export function generateBuilding(
   const materials = createBuildingMaterials(parameters, isNight, createMaterial);
   const context = { parameters, materials, buildingGroup, smokeGroup, smokePuffs, addPart: createPartWriter(outlineMaterial) };
   try {
-    assembleBuilding(context);
+    const { facadeAdjustments, diagnostics } = assembleBuilding(context);
+    return { buildingGroup, smokeGroup, smokePuffs, facadeAdjustments, diagnostics };
   } catch (error) {
     disposeBuildingGeometry(buildingGroup, smokeGroup);
     throw error;
   }
-  return { buildingGroup, smokeGroup, smokePuffs };
 }
 
 function assembleBuilding(context: BuildingContext) {
@@ -48,21 +56,27 @@ function assembleBuilding(context: BuildingContext) {
   const { width, doorWidth, doorPosition, floorHeight } = parameters;
   const doorCenterX = getDoorCenterX(width, doorWidth, doorPosition);
 
-  if (parameters.showBase) buildTerrain(context, architecture);
-  buildFoundation(context);
-
-  let topFloor = getFloorPlacement(parameters, 0, architecture);
-  for (let index = 0; index < parameters.floors; index++) {
-    const floor = getFloorPlacement(parameters, index, architecture);
-    buildFloor(context, floor, doorCenterX, architecture);
-    topFloor = floor;
+  const floors = Array.from({ length: parameters.floors }, (_, index) => getFloorPlacement(parameters, index, architecture));
+  const stair = planExternalStair(parameters, floors, architecture, doorCenterX);
+  if (parameters.showBase) buildTerrain(context, architecture, stair?.plan);
+  buildFoundation(context, architecture);
+  const topFloor = floors.at(-1) ?? getFloorPlacement(parameters, 0, architecture);
+  const facadeAdjustments: BayWindowAdjustment[] = [];
+  const floorDiagnostics: FloorDiagnostics[] = [];
+  for (const [index, floor] of floors.entries()) {
+    const { bayWindowAdjustment, diagnostics } = buildFloor(context, floor, doorCenterX, architecture, floors[index + 1],
+      index === 1 ? stair?.plan : undefined);
+    if (bayWindowAdjustment) facadeAdjustments.push(bayWindowAdjustment);
+    floorDiagnostics.push(diagnostics);
   }
   const topY = topFloor.baseY + (parameters.floors > 0 ? floorHeight : 0);
-  const roofWall = getFloorWall(context, topFloor.index);
+  const roofWall = context.materials.getFloorWall(topFloor.index);
   const roofContext = placeRoofContext({ ...context, materials: { ...context.materials, wall: roofWall } }, topFloor.offsetZ);
-  buildRoof(roofContext, topFloor.width, topFloor.depth, topY, architecture);
-  if (parameters.hasArchitecturalDetails) buildDownspouts(context, topY);
-  buildExteriorOptions(context, architecture);
+  const roof = buildRoof(roofContext, topFloor.width, topFloor.depth, topY, architecture);
+  if (parameters.hasArchitecturalDetails) buildDownspouts(context, topFloor, architecture);
+  buildExteriorOptions(context, architecture, doorCenterX, stair?.plan);
+  const diagnostics: BuildingDiagnostics = { floors: floorDiagnostics, stair, roof: { ...roof, offsetZ: topFloor.offsetZ } };
+  return { facadeAdjustments, diagnostics };
 }
 
 function getFloorPlacement(parameters: BuildingParameters, index: number, architecture: ArchitectureOptions): FloorPlacement {
@@ -89,7 +103,7 @@ function placeRoofContext(context: BuildingContext, offsetZ: number) {
   return { ...roof, smokeGroup };
 }
 
-function buildExteriorOptions(context: BuildingContext, architecture: ArchitectureOptions) {
+function buildExteriorOptions(context: BuildingContext, architecture: ArchitectureOptions, doorCenterX: number, stair?: StairPlan) {
   const { parameters } = context;
   if (architecture.annexSide !== 'none') {
     buildAnnex(context, architecture);
@@ -99,81 +113,128 @@ function buildExteriorOptions(context: BuildingContext, architecture: Architectu
       buildPergola(terrace, annex.width * 0.74, Math.min(2.45, annex.depth * 0.71));
     }
   }
-  if (architecture.hasPorch) buildPorch(context, architecture.hasCommercialGroundFloor);
-  if (architecture.hasExternalStair && parameters.floors > 1) {
-    buildExternalStair(context, getFloorPlacement(parameters, 1, architecture), architecture);
-  }
+  if (architecture.hasPorch) buildPorch(context, architecture.hasCommercialGroundFloor, doorCenterX);
+  if (stair) buildExternalStair(context, stair);
   if (architecture.pergola === 'yard') {
     const yard = createPlacedGroup(context, [0, 0, -parameters.depth / 2 - 1.66]);
     buildPergola(yard, Math.min(3.35, parameters.width * 0.7), 2.28);
   }
 }
 
-function buildFoundation(context: BuildingContext) {
+function buildFoundation(context: BuildingContext, architecture: ArchitectureOptions) {
   const { addPart, buildingGroup, materials, parameters: { width, depth, foundationHeight } } = context;
   const foundation = createBeveledBox(width + 0.28, foundationHeight, depth + 0.28, 0.03);
   addPart(buildingGroup, foundation, materials.foundation, [0, foundationHeight / 2, 0], [0, 0, 0], 'Foundation', true, 0.65);
-  addPart(
-    buildingGroup, createBeveledBox(width + 0.34, 0.07, depth + 0.34, 0.02), materials.accent,
-    [0, foundationHeight + 0.02, 0], [0, 0, 0], 'FoundationLedge', false,
-  );
+  const hasInterior = architecture.hasDetailedFacade || architecture.hasCommercialGroundFloor
+    || architecture.hasBayWindows || architecture.hasCornerWindows;
+  const ledge = { width: width + 0.34, depth: depth + 0.34 };
+  const geometry = hasInterior ? createPerimeterSlab(ledge, getRoomFootprint({ width, depth }), 0.07, 0.02)
+    : createBeveledBox(ledge.width, 0.07, ledge.depth, 0.02);
+  addPart(buildingGroup, geometry, materials.accent, [0, foundationHeight + 0.02, 0], undefined, 'FoundationLedge', false);
 }
 
-function buildFloor(root: BuildingContext, floor: FloorPlacement, doorCenterX: number, architecture: ArchitectureOptions) {
+function buildFloor(
+  root: BuildingContext, floor: FloorPlacement, doorCenterX: number, architecture: ArchitectureOptions,
+  floorAbove: FloorPlacement | undefined, stair?: StairPlan,
+) {
   const { parameters } = root;
   const { index, depth, baseY, isSetback, offsetZ } = floor;
   const context = offsetZ ? createPlacedGroup(root, [0, 0, offsetZ]) : root;
-  const wallMaterial = getFloorWall(context, index);
-  const openings = getFloorOpenings(parameters, floor, architecture, doorCenterX);
+  const wallMaterial = context.materials.getFloorWall(index);
+  const reservations = getBalconyWallReservations(parameters, floor);
+  reserveAnnexFacade(reservations, parameters, floor, architecture);
+  const hasEntrance = index === 0 && !architecture.hasCommercialGroundFloor;
+  if (hasEntrance) reservations.front.push({ ...getEntranceReservation(parameters, doorCenterX), source: 'entry-clearance',
+    vertical: { minimum: 0, maximum: Math.min(floorHeightForEntry(parameters), parameters.floorHeight) },
+    depth: { minimum: -0.18, maximum: 1 } });
+  if (parameters.hasArchitecturalDetails) {
+    const pipe = getDownspoutAnchor(parameters, floor, architecture);
+    reservations[pipe.side].push({ left: pipe.wallCenter - 0.12, right: pipe.wallCenter + 0.12, source: 'downspout' });
+  }
+  const hasGroundDeck = parameters.floors === 1 && index === 0 && parameters.balconyType !== 'none'
+    && !architecture.hasPorch && !architecture.hasCommercialGroundFloor;
+  if (hasGroundDeck) {
+    const returnCenter = getGroundDeckWidth(parameters, doorCenterX) / 2 - balconyRailingInset;
+    for (const center of [-returnCenter, returnCenter]) {
+      reservations.front.push({ left: center - 0.11, right: center + 0.11, source: 'ground-railing',
+        vertical: { minimum: 0, maximum: 0.86 }, depth: { minimum: 0, maximum: parameters.balconyDepth } });
+    }
+  }
+  const { openings, bayCirculation, rejectedBayWindow, cornerAdjustments } =
+    getFloorOpenings(parameters, floor, architecture, doorCenterX, reservations, stair);
   const isCommercial = openings.front.some(opening => opening.kind === 'shop');
   const hasCornerGlazing = openings.front.some(opening => opening.kind === 'corner');
 
-  buildFloorEnvelope(context, floor, wallMaterial, openings, architecture);
+  const hasLouver = parameters.hasLouvers && !isSetback && !isCommercial;
+  const louverObstacles = [...openings.front, ...reservations.front];
+  const louver = hasLouver ? resolveFacadeLouvers(floor, doorCenterX, louverObstacles) : undefined;
+  const louverAdjustments = hasLouver ? getLouverAdjustment(floor, parameters.floorHeight, doorCenterX, louverObstacles, louver) : [];
+  if (louver) reservations.front.push({ ...getLouverSpan(louver), source: 'louvers' });
+  const { plan: windows, adjustments: windowAdjustments } = planFloorWindows(parameters, floor, openings, reservations, architecture);
+
+  const hasInterior = buildFloorEnvelope(context, floor, wallMaterial, openings, architecture, windows);
   if (offsetZ) buildCantileverSoffit(context, floor, cantileverDepths[architecture.cantilever]);
-  if (parameters.hasFloorTrim) buildFloorTrim(context, floor);
+  if (parameters.hasFloorTrim) buildFloorTrim(context, floor, hasInterior);
   if (parameters.hasCornerPillars) buildCornerPillars(context, floor, isCommercial, hasCornerGlazing);
-  const hasLouvers = parameters.hasLouvers && !isSetback && !openings.front.some(opening => opening.kind !== 'entrance');
-  if (hasLouvers) buildFacadeLouvers(context, floor, doorCenterX);
-  if (isSetback) buildPenthouseDeck(root, baseY);
-  if (index === 0 && !isCommercial) {
-    const entrance = architecture.hasPorch
-      ? { ...context, parameters: { ...parameters, hasAwning: false, hasSteps: false } }
-      : context;
-    buildDoor(entrance, doorCenterX, baseY, depth / 2);
+  if (louver) buildFacadeLouvers(context, floor, louver);
+  if (isSetback) buildPenthouseDeck(root, floor, hasInterior, stair);
+  if (hasEntrance) {
+    const awningCeiling = getEntranceAwningCeiling(parameters, floorAbove, doorCenterX);
+    buildDoor(context, doorCenterX, baseY, depth / 2, { awningCeiling, hasPorch: architecture.hasPorch, hasGroundDeck });
   }
   if (parameters.balconyType !== 'none') {
     if (index >= 1 && (!isSetback || offsetZ > 0)) {
-      const connectsToStair = architecture.hasExternalStair && index === 1 && architecture.annexSide !== 'right';
-      buildBalcony(context, floor, connectsToStair);
+      buildBalcony(context, floor, stair);
     }
-    else if (parameters.floors === 1 && index === 0 && !architecture.hasPorch && !isCommercial) buildGroundDeck(context);
+    else if (hasGroundDeck) buildGroundDeck(context, getGroundDeckWidth(parameters, doorCenterX));
   }
-  buildFloorWindows(context, floor, doorCenterX, openings, hasLouvers);
+  buildFloorWindows(context, floor, windows, architecture);
+  const facadePlacementAdjustments = [...(cornerAdjustments ?? []), ...louverAdjustments, ...windowAdjustments];
+  const diagnostics: FloorDiagnostics = { floor, openings, reservations, windows, facadePlacementAdjustments, bayCirculation, rejectedBayWindow };
+  return { bayWindowAdjustment: rejectedBayWindow?.adjustment, diagnostics };
 }
 
-function getFloorWall({ materials }: BuildingContext, index: number) {
-  const zone = index === 0 ? materials.groundFloorWall : materials.upperFloorWall;
-  return materials.floorWalls.get(index + 1) ?? zone ?? materials.wall;
+function floorHeightForEntry(parameters: BuildingParameters) {
+  return Math.min(parameters.doorHeight, parameters.floorHeight - 0.22) + (parameters.hasAwning ? 0.56 : 0.26);
+}
+
+function getEntranceAwningCeiling(parameters: BuildingParameters, floorAbove: FloorPlacement | undefined, centerX: number) {
+  if (parameters.hasFloorTrim) return parameters.floorHeight - 0.22;
+  if (!floorAbove) return parameters.floorHeight;
+
+  const canopyWidth = Math.min(parameters.doorWidth, parameters.width - 0.8) + 0.78;
+  const underFrontWing = getBalconyWings(floorAbove, parameters).some(wing => wing.side === 'front'
+    && Math.abs(wing.centerX - centerX) < (wing.width + canopyWidth) / 2
+    && wing.centerZ + floorAbove.offsetZ < parameters.depth / 2 + 1.02);
+  if (floorAbove.offsetZ > 0 && floorAbove.depth / 2 + floorAbove.offsetZ > parameters.depth / 2) {
+    return parameters.floorHeight - 0.095;
+  }
+  return parameters.floorHeight - (underFrontWing ? 0.035 : 0);
 }
 
 function buildCantileverSoffit(context: BuildingContext, floor: FloorPlacement, projection: number) {
   const { accent, warmBulb } = context.materials;
   const centerZ = floor.depth / 2 - projection / 2;
-  placeBox(context, 'CantileverSoffit', accent, [floor.width, 0.12, projection],
-    [0, floor.baseY - 0.035, centerZ]);
+  placeBox(context, 'CantileverSoffit', accent, [floor.width, 0.085, projection],
+    [0, floor.baseY - 0.0525, centerZ]);
   for (const position of [-0.27, 0, 0.27]) {
     placeBox(context, 'CantileverDownlight', warmBulb, [0.17, 0.04, 0.17],
       [floor.width * position, floor.baseY - 0.112, centerZ]);
   }
 }
 
-function buildFloorTrim(context: BuildingContext, floor: FloorPlacement) {
+function buildFloorTrim(context: BuildingContext, floor: FloorPlacement, hasInterior: boolean) {
   const { addPart, buildingGroup, materials, parameters: { floorHeight } } = context;
   const { index, width, depth, baseY } = floor;
   const trimHeight = 0.16;
-  addPart(buildingGroup, createBeveledBox(width + 0.22, trimHeight, depth + 0.22, 0.025),
+  const room = getRoomFootprint({ width, depth });
+  const trim = hasInterior ? createPerimeterSlab({ width: width + 0.22, depth: depth + 0.22 }, room, trimHeight, 0.025)
+    : createBeveledBox(width + 0.22, trimHeight, depth + 0.22, 0.025);
+  const shadowLine = hasInterior ? createPerimeterSlab({ width: width + 0.14, depth: depth + 0.14 }, room, 0.05, 0.01)
+    : createBeveledBox(width + 0.14, 0.05, depth + 0.14, 0.01);
+  addPart(buildingGroup, trim,
     materials.accent, [0, baseY + floorHeight - trimHeight / 2, 0], [0, 0, 0], `Floor_${index + 1}_Trim`);
-  addPart(buildingGroup, createBeveledBox(width + 0.14, 0.05, depth + 0.14, 0.01),
+  addPart(buildingGroup, shadowLine,
     materials.frame, [0, baseY + floorHeight - trimHeight - 0.02, 0], [0, 0, 0], `Floor_${index + 1}_ShadowLine`, false);
 }
 
@@ -191,11 +252,15 @@ function buildCornerPillars(context: BuildingContext, floor: FloorPlacement, has
   });
 }
 
-function buildPenthouseDeck(context: BuildingContext, baseY: number) {
+function buildPenthouseDeck(context: BuildingContext, floor: FloorPlacement, hasInterior: boolean, stair?: StairPlan) {
   const { addPart, buildingGroup, materials, parameters: { width, depth } } = context;
-  addPart(buildingGroup, createBeveledBox(width - 0.1, penthouseDeckThickness, depth - 0.1, 0.01),
+  const { baseY } = floor;
+  const deck = { width: width - 0.1, depth: depth - 0.1 };
+  const geometry = hasInterior ? createPerimeterSlab(deck, getRoomFootprint(floor), penthouseDeckThickness, 0.01)
+    : createBeveledBox(deck.width, penthouseDeckThickness, deck.depth, 0.01);
+  addPart(buildingGroup, geometry,
     materials.woodAccent, [0, baseY + penthouseDeckThickness / 2, 0], [0, 0, 0], 'PenthouseDeck', false, 0.8);
-  buildPenthouseRailing(context, baseY + 0.04);
+  buildPenthouseRailing(context, baseY + 0.04, stair);
 }
 
 export function getBuildingStatistics(group: Three.Group) {

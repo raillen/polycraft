@@ -223,6 +223,7 @@ export const presets = {
     architecture: {
       cantilever: 'short',
       groundWallTexture: 'brick',
+      hasDetailedFacade: true,
       hasBayWindows: true,
       hasCornerWindows: true,
       balconyDoors: 'open',
@@ -239,11 +240,13 @@ export function isPresetName(value: string | undefined): value is PresetName {
 
 export function copyPreset(presetName: PresetName): BuildingParameters {
   const preset: BuildingParameters = presets[presetName];
-  const { architecture } = preset;
+  const { architecture, windowLayout, facadeWindowOptions } = preset;
   const parameters = { ...preset, colors: { ...preset.colors } };
   if (architecture) {
     parameters.architecture = { ...architecture };
     if (architecture.floorWallTextures) parameters.architecture.floorWallTextures = { ...architecture.floorWallTextures };
   }
+  if (windowLayout) parameters.windowLayout = { ...windowLayout, counts: { ...windowLayout.counts } };
+  if (facadeWindowOptions) parameters.facadeWindowOptions = structuredClone(facadeWindowOptions);
   return parameters;
 }

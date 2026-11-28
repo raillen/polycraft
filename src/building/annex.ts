@@ -1,25 +1,11 @@
 import type { Material } from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
-import type { BuildingParameters } from '../model/parameters';
 import { buildCutWall } from './advanced-openings';
 import { createPlacedGroup, placeBox } from './architectural-parts';
 import { buildRailingSegment } from './balconies';
 import type { BuildingContext } from './parts';
+import { getAnnexDimensions } from './placement';
 import type { WallCutout } from './wall-layout';
-
-export function getAnnexDimensions(parameters: BuildingParameters, architecture: ArchitectureOptions) {
-  const side = architecture.annexSide === 'left' ? -1 : 1;
-  const width = Math.min(4.9, Math.max(2.7, parameters.width * 0.48));
-  const depth = Math.min(5.8, parameters.depth * 0.93);
-  const height = parameters.floors > 1
-    ? parameters.foundationHeight + parameters.floorHeight + 0.04
-    : parameters.floorHeight * 0.82 + parameters.foundationHeight * 0.5;
-  return {
-    side, width, depth, height,
-    centerX: side * (parameters.width / 2 + width / 2 - 0.07),
-    frontZ: parameters.depth / 2 - 0.24,
-  };
-}
 
 export function buildAnnex(context: BuildingContext, architecture: ArchitectureOptions) {
   const { width, depth, height, centerX, frontZ, side } = getAnnexDimensions(context.parameters, architecture);
@@ -28,7 +14,7 @@ export function buildAnnex(context: BuildingContext, architecture: ArchitectureO
   const openingHeight = height - 0.42;
   const slabThickness = 0.16;
   const wallHeight = height - slabThickness - 0.1;
-  const wallMaterial = materials.floorWalls.get(1) ?? materials.groundFloorWall ?? materials.wall;
+  const wallMaterial = materials.getFloorWall(0);
 
   placeBox(annex, 'AnnexFoundation', materials.pavement, [width, 0.16, depth], [0, 0.035, -depth / 2]);
   placeBox(annex, 'AnnexOuterWall', wallMaterial, [0.2, wallHeight, depth],

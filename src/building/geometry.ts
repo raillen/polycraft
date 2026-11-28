@@ -83,10 +83,14 @@ export function createHipRoofGeometry(width: number, depth: number, height: numb
   return geometry;
 }
 
-export function createArchShapeGeometry(width: number, height: number, depth: number) {
+export function getArchDimensions(width: number, height: number) {
   const halfWidth = width / 2;
   const archRise = Math.min(halfWidth, height * 0.45);
-  const springLine = -height / 2 + (height - archRise);
+  return { halfWidth, archRise, springLine: height / 2 - archRise };
+}
+
+export function createArchShape(width: number, height: number) {
+  const { halfWidth, archRise, springLine } = getArchDimensions(width, height);
   const shape = new Three.Shape();
   shape.moveTo(-halfWidth, -height / 2);
   shape.lineTo(halfWidth, -height / 2);
@@ -94,6 +98,5 @@ export function createArchShapeGeometry(width: number, height: number, depth: nu
   shape.absellipse(0, springLine, halfWidth, archRise, 0, Math.PI, false, 0);
   shape.lineTo(-halfWidth, -height / 2);
 
-  const geometry = new Three.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
-  return geometry.translate(0, 0, -depth / 2);
+  return shape;
 }

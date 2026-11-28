@@ -4,7 +4,13 @@ import type { BuildingContext } from './parts';
 
 type DoorDimensions = { width: number; height: number; frameThickness: number };
 
-export function buildDoor(context: BuildingContext, doorCenterX: number, baseY: number, frontZ: number) {
+interface EntranceSurroundings {
+  awningCeiling: number;
+  hasPorch: boolean;
+  hasGroundDeck: boolean;
+}
+
+export function buildDoor(context: BuildingContext, doorCenterX: number, baseY: number, frontZ: number, surroundings: EntranceSurroundings) {
   const { parameters, buildingGroup } = context;
   const doorWidth = Math.min(parameters.doorWidth, parameters.width - 0.8);
   const doorHeight = Math.min(parameters.doorHeight, parameters.floorHeight - 0.22);
@@ -16,8 +22,11 @@ export function buildDoor(context: BuildingContext, doorCenterX: number, baseY: 
   buildDoorFrame(context, doorGroup, dimensions);
   doorBuilders[parameters.doorType](context, doorGroup, dimensions);
   if (parameters.hasArchitecturalDetails) buildDoorSconces(context, doorGroup, dimensions);
-  if (parameters.hasAwning) buildDoorAwning(context, doorGroup, dimensions);
-  if (parameters.hasSteps && baseY > 0.12) buildDoorSteps(context, doorCenterX, baseY, frontZ, doorWidth);
+  if (parameters.hasAwning && !surroundings.hasPorch) buildDoorAwning(context, doorGroup, dimensions, surroundings.awningCeiling);
+  if (parameters.hasSteps && !surroundings.hasPorch && baseY > 0.12) {
+    const firstStepEdge = frontZ + (surroundings.hasGroundDeck ? parameters.balconyDepth - 0.12 : 0);
+    buildDoorSteps(context, doorCenterX, baseY, firstStepEdge, doorWidth);
+  }
 }
 
 const doorBuilders = {
@@ -105,12 +114,17 @@ function buildDoorSconces(context: BuildingContext, doorGroup: Three.Group, { wi
   });
 }
 
-function buildDoorAwning(context: BuildingContext, doorGroup: Three.Group, { width: doorWidth, height: doorHeight, frameThickness }: DoorDimensions) {
+function buildDoorAwning(
+  context: BuildingContext, doorGroup: Three.Group, { width: doorWidth, height: doorHeight, frameThickness }: DoorDimensions,
+  maximumHeight: number,
+) {
   const { addPart, materials, parameters } = context;
   const awningWidth = doorWidth + 0.78;
   const awningDepth = 0.95;
-  const awningY = doorHeight + frameThickness + 0.14;
-  if (parameters.doorType === 'cartoon') {
+  const isSloped = parameters.doorType === 'cartoon';
+  const awningY = Math.min(doorHeight + frameThickness + 0.14, maximumHeight - (isSloped ? 0.19 : 0.065));
+  if (awningY < doorHeight + frameThickness + (isSloped ? 0.08 : 0.065)) return;
+  if (isSloped) {
     addPart(doorGroup, createBeveledBox(awningWidth, 0.12, awningDepth, 0.02), materials.roof, [0, awningY, awningDepth / 2], [0.26, 0, 0], 'Awning', true, 0.9);
 
     [-awningWidth / 2 + 0.12, awningWidth / 2 - 0.12].forEach((supportX) => {
@@ -126,9 +140,12 @@ function buildDoorAwning(context: BuildingContext, doorGroup: Three.Group, { wid
 
     addPart(doorGroup, new Three.BoxGeometry(awningWidth - 0.1, 0.03, awningDepth - 0.1), materials.balconyGlass, [0, awningY + 0.045, awningDepth / 2], [0, 0, 0], 'CanopyGlass', false);
 
-    [-awningWidth / 2 + 0.14, awningWidth / 2 - 0.14].forEach((supportX) => {
-      addPart(doorGroup, new Three.CylinderGeometry(0.015, 0.015, awningDepth * 0.98, 6), materials.metal, [supportX, awningY + 0.22, awningDepth * 0.45], [Math.PI / 2 + 0.42, 0, 0], 'CanopyRod', false);
-    });
+    if (awningY + 0.43 <= maximumHeight) {
+      for (const supportX of [-awningWidth / 2 + 0.14, awningWidth / 2 - 0.14]) {
+        addPart(doorGroup, new Three.CylinderGeometry(0.015, 0.015, awningDepth * 0.98, 6), materials.metal,
+          [supportX, awningY + 0.22, awningDepth * 0.45], [Math.PI / 2 + 0.42, 0, 0], 'CanopyRod', false);
+      }
+    }
   }
 }
 

@@ -3,34 +3,38 @@ import type { ArchitectureOptions } from '../model/architecture';
 import { buildLetterSign, createPlacedGroup, placeBeam, placeBox } from './architectural-parts';
 import { buildPergola, pergolaPlatformOverhang, pergolaRafterOverhang } from './exterior-structures';
 import type { BuildingContext } from './parts';
-import { findFlatRoofPlacement } from './roof-surface';
-import type { RoofDimensions, RoofFootprint, SampleRoofSurface } from './roof-surface';
+import { findFlatRoofPlacement, findPitchedRoofPlacement, recordRoofAdjustment, roofFootprint } from './roof-surface';
+import type { RoofAdjustment, RoofDimensions, RoofPoint, RoofReservation, RoofReservationSource, SampleRoofSurface } from './roof-surface';
 
 export function buildRoofDetails(
   context: BuildingContext, roof: RoofDimensions, architecture: ArchitectureOptions, sampleRoof: SampleRoofSurface,
+  reserved: RoofReservation[], adjustments: RoofAdjustment[],
 ) {
   const type = context.parameters.roofType;
-  if (architecture.hasDormers && (type === 'gable' || type === 'hip')) {
-    buildDormer(context, roof, type, sampleRoof);
+  if (architecture.hasDormers && (type === 'gable' || type === 'hip' || type === 'chamferedHip')) {
+    buildDormer(context, roof, type === 'gable' ? 'gable' : 'hip', sampleRoof, reserved, adjustments);
   }
 
   if (architecture.hasWaterTank || architecture.hasElevatorTower || architecture.hasAntennas) {
-    buildUrbanRoofDetails(context, roof, architecture, sampleRoof);
+    buildUrbanRoofDetails(context, roof, architecture, sampleRoof, reserved, adjustments);
   }
   if (architecture.hasNeonSign) buildRoofSign(context, roof);
 }
 
 export function buildRoofPergola(
   context: BuildingContext, roof: RoofDimensions, architecture: ArchitectureOptions,
-  sampleRoof: SampleRoofSurface, reserved: RoofFootprint[],
+  sampleRoof: SampleRoofSurface, reserved: RoofReservation[], adjustments: RoofAdjustment[],
 ) {
   const annexTerrace = architecture.annexSide !== 'none' && architecture.hasAnnexTerrace;
   if (context.parameters.roofType !== 'flat' || architecture.pergola !== 'terrace' || annexTerrace) return;
 
   const preferred = { positionX: 0, positionZ: -roof.depth * 0.16 };
+  const baseWidth = Math.min(3.35, roof.width * 0.57);
+  const baseDepth = Math.min(2.2, roof.depth * 0.49);
+  const intended = roofFootprint(preferred, baseWidth + pergolaRafterOverhang, baseDepth + pergolaPlatformOverhang);
   for (const scale of [1, 0.8, 0.62]) {
-    const width = Math.min(3.35, roof.width * 0.57) * scale;
-    const depth = Math.min(2.2, roof.depth * 0.49) * scale;
+    const width = baseWidth * scale;
+    const depth = baseDepth * scale;
     if (width < 1.65 || depth < 1.2) continue;
     const placement = findFlatRoofPlacement(roof, preferred, width + pergolaRafterOverhang, depth + pergolaPlatformOverhang, reserved);
     if (!placement) continue;
@@ -38,13 +42,18 @@ export function buildRoofPergola(
     const { positionX, positionZ } = placement.point;
     const surface = sampleRoof(positionX, positionZ);
     if (!surface) continue;
-    reserved.push(placement.footprint);
+    recordRoofAdjustment(adjustments, intended, 'pergola', reserved, placement.footprint, scale < 1);
+    reserved.push({ ...placement.footprint, source: 'pergola' });
     buildPergola(createPlacedGroup(context, [positionX, surface.height, positionZ]), width, depth);
     return;
   }
+  recordRoofAdjustment(adjustments, intended, 'pergola', reserved);
 }
 
-function buildDormer(context: BuildingContext, roof: RoofDimensions, type: 'gable' | 'hip', sampleRoof: SampleRoofSurface) {
+function buildDormer(
+  context: BuildingContext, roof: RoofDimensions, type: 'gable' | 'hip', sampleRoof: SampleRoofSurface,
+  reserved: RoofReservation[], adjustments: RoofAdjustment[],
+) {
   const { width, depth, height, overhang } = roof;
   const isGabled = type === 'gable';
   const outerDepth = depth + overhang * 2;
@@ -52,14 +61,24 @@ function buildDormer(context: BuildingContext, roof: RoofDimensions, type: 'gabl
     ? Math.min(width * 0.38, width * 0.31 + overhang * 0.2)
     : Math.max(0, (width - depth) * 0.15);
   const surfaceZ = isGabled ? depth * 0.19 : outerDepth * 0.32;
-  const surface = sampleRoof(surfaceX, surfaceZ);
-  if (!surface) return;
-  const dormer = createPlacedGroup(context, [surfaceX, surface.height - 0.23, surfaceZ], isGabled ? Math.PI / 2 : 0);
   const dormerWidth = Math.min(1.42, (isGabled ? depth : width) * 0.31);
   const dormerDepth = Math.min(1.12, (isGabled ? width : depth) * 0.27);
+  const footprintWidth = dormerWidth * 1.24;
+  const footprintDepth = Math.max(dormerDepth * 1.18 + 0.35, dormerDepth * 1.36 + 0.15);
+  const point = { positionX: surfaceX, positionZ: surfaceZ };
+  const sizeX = isGabled ? footprintDepth : footprintWidth;
+  const sizeZ = isGabled ? footprintWidth : footprintDepth;
+  const placement = findPitchedRoofPlacement(roof, point, sizeX, sizeZ, reserved, sampleRoof);
+  recordRoofAdjustment(adjustments, roofFootprint(point, sizeX, sizeZ), 'dormer', reserved, placement?.footprint);
+  if (!placement) return;
+  const { positionX, positionZ } = placement.point;
+  const surface = sampleRoof(positionX, positionZ);
+  if (!surface) return;
+  const dormer = createPlacedGroup(context, [positionX, surface.height - 0.23, positionZ], isGabled ? Math.PI / 2 : 0);
   const wallHeight = Math.min(1.18, Math.max(0.73, height * 0.57));
   buildDormerWalls(dormer, dormerWidth, dormerDepth, wallHeight);
   buildDormerRoof(dormer, dormerWidth, dormerDepth, wallHeight);
+  reserved.push({ ...placement.footprint, source: 'dormer' });
 }
 
 function buildDormerWalls(context: BuildingContext, width: number, depth: number, height: number) {
@@ -94,39 +113,60 @@ function buildDormerRoof(context: BuildingContext, width: number, depth: number,
     frame, [0, wallHeight - 0.018, depth * 0.28], [0, 0, 0], 'DormerGable');
 }
 
-function buildUrbanRoofDetails(context: BuildingContext, roof: RoofDimensions, architecture: ArchitectureOptions, sampleRoof: SampleRoofSurface) {
+function buildUrbanRoofDetails(
+  context: BuildingContext, roof: RoofDimensions, architecture: ArchitectureOptions, sampleRoof: SampleRoofSurface,
+  reserved: RoofReservation[], adjustments: RoofAdjustment[],
+) {
   const tower = architecture.hasElevatorTower
-    ? mountRoofEquipment(context, roof, sampleRoof, roof.width * 0.31, -roof.depth * 0.3, 1.48)
+    ? mountRoofEquipment(context, roof, sampleRoof, reserved, adjustments,
+      { positionX: roof.width * 0.31, positionZ: -roof.depth * 0.3 }, { source: 'elevator', supportSize: 1.48, width: 1.48, depth: 1.48 })
     : undefined;
   if (tower) buildElevatorTower(tower);
 
   if (architecture.hasWaterTank) {
-    const tankX = -roof.width * 0.3;
-    const tankZ = roof.depth * (context.parameters.hasAirConditioningUnits ? 0.22 : -0.27);
-    const tank = mountRoofEquipment(context, roof, sampleRoof, tankX, tankZ, 1.22);
+    const preferred = {
+      positionX: -roof.width * 0.3,
+      positionZ: roof.depth * (context.parameters.hasAirConditioningUnits ? 0.22 : -0.27),
+    };
+    const tank = mountRoofEquipment(context, roof, sampleRoof, reserved, adjustments,
+      preferred, { source: 'water-tank', supportSize: 1.22, width: 1.22, depth: 1.22 });
     if (tank) buildWaterTank(tank);
   }
   if (architecture.hasAntennas) {
     const mast = tower
       ? createPlacedGroup(tower, [0.2, 1.55, 0.06])
-      : mountRoofEquipment(context, roof, sampleRoof, roof.width * 0.28, roof.depth * 0.29, 0.43);
+      : mountRoofEquipment(context, roof, sampleRoof, reserved, adjustments,
+        { positionX: roof.width * 0.28, positionZ: roof.depth * 0.29 }, { source: 'antenna', supportSize: 0.43, width: 1.08, depth: 0.72 });
     if (mast) buildAntennas(mast);
   }
 }
 
+interface RoofEquipmentSize {
+  source: RoofReservationSource;
+  supportSize: number;
+  width: number;
+  depth: number;
+}
+
 function mountRoofEquipment(
-  context: BuildingContext, roof: RoofDimensions, sampleRoof: SampleRoofSurface, targetX: number, targetZ: number, size: number,
+  context: BuildingContext, roof: RoofDimensions, sampleRoof: SampleRoofSurface, reserved: RoofReservation[],
+  adjustments: RoofAdjustment[], preferred: RoofPoint, { source, supportSize, width, depth }: RoofEquipmentSize,
 ) {
-  const parapet = context.parameters.roofType === 'flat' ? 0.24 : 0.06;
-  const limitX = Math.max(0, roof.width / 2 + roof.overhang - parapet - size / 2);
-  const limitZ = Math.max(0, roof.depth / 2 + roof.overhang - parapet - size / 2);
-  const centerX = Three.MathUtils.clamp(targetX, -limitX, limitX);
-  const centerZ = Three.MathUtils.clamp(targetZ, -limitZ, limitZ);
+  const isFlat = context.parameters.roofType === 'flat';
+  const placement = isFlat
+    ? findFlatRoofPlacement(roof, preferred, width, depth, reserved)
+    : findPitchedRoofPlacement(roof, preferred, width, depth, reserved, sampleRoof);
+  recordRoofAdjustment(adjustments, roofFootprint(preferred, width, depth), source, reserved, placement?.footprint);
+  if (!placement) return undefined;
+  const { positionX: centerX, positionZ: centerZ } = placement.point;
   const center = sampleRoof(centerX, centerZ);
   if (!center) return undefined;
-  if (context.parameters.roofType === 'flat') return createPlacedGroup(context, [centerX, center.height, centerZ]);
+  if (isFlat) {
+    reserved.push({ ...placement.footprint, source });
+    return createPlacedGroup(context, [centerX, center.height, centerZ]);
+  }
 
-  const halfSpan = size * 0.38;
+  const halfSpan = supportSize * 0.38;
   const feet = [];
   for (const positionX of [-halfSpan, halfSpan]) {
     for (const positionZ of [-halfSpan, halfSpan]) {
@@ -138,12 +178,13 @@ function mountRoofEquipment(
 
   const deckTop = Math.max(center.height, ...feet.map(foot => foot.height)) + 0.16;
   const stand = createPlacedGroup(context, [centerX, deckTop, centerZ]);
-  placeBox(stand, 'RoofEquipmentPlatform', context.materials.darkMetal, [size, 0.105, size], [0, -0.05, 0]);
+  placeBox(stand, 'RoofEquipmentPlatform', context.materials.darkMetal, [supportSize, 0.105, supportSize], [0, -0.05, 0]);
   for (const { positionX, positionZ, height } of feet) {
     const postHeight = deckTop - height + 0.02;
     placeBox(stand, 'RoofEquipmentSupport', context.materials.darkMetal, [0.08, postHeight, 0.08],
       [positionX, -postHeight / 2, positionZ]);
   }
+  reserved.push({ ...placement.footprint, source });
   return stand;
 }
 

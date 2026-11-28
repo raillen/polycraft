@@ -23,7 +23,34 @@ A linha de base usa a revisão `7fd29b3` e os quatro modelos do catálogo. O ger
 | Prédio Urbano | 1.334 → 1.338 | 29.532 → 29.708 |
 | Loft Estúdio | 142 → 150 | 5.228 → 5.452 |
 
-As quatro receitas JSON preservaram o mesmo conteúdo. O OBJ do Sobrado Atual preservou o hash completo. Nos outros modelos, a alteração se concentra nos painéis solares e seus apoios. A comparação remove somente os objetos solares e ajusta os índices das faces restantes para verificar a integridade da outra geometria. A referência original continua no repositório. [Testes dos presets](../tests/presets.test.ts) · [Referência desta correção](../tests/fixtures/roof-corrections.json)
+As quatro receitas JSON preservaram o mesmo conteúdo. O OBJ do Sobrado Atual preservou o hash completo. Nos outros modelos, a alteração se concentra nos painéis solares e seus apoios. A comparação remove somente os objetos solares e ajusta os índices das faces restantes para verificar a integridade da outra geometria. [Referência histórica da cobertura](../tests/fixtures/roof-corrections.json)
+
+### Referência após os novos encaixes
+
+A comparação parte da revisão `ffe48d1`. Mudaram as portas de sacada, paredes, janelas, frisos, ripados, descidas de calha e detalhes de acesso. A tabela mostra quantas peças permaneceram idênticas após excluir os grupos de objetos com mudanças.
+
+| Modelo | Peças atuais | Triângulos atuais | Peças preservadas |
+| --- | ---: | ---: | ---: |
+| Casa Moderna | 312 | 7.968 | 162 |
+| Sobrado Atual | 405 | 9.824 | 122 |
+| Prédio Urbano | 1.396 | 32.400 | 442 |
+| Loft Estúdio | 192 | 9.309 | 82 |
+
+O teste confere o hash do OBJ completo e o hash da geometria compartilhada com a revisão anterior. As receitas continuam sendo comparadas com o arquivo original. [Testes dos presets](../tests/presets.test.ts) · [Referência dos encaixes](../tests/fixtures/facade-corrections.json)
+
+## Encaixes em três dimensões
+
+| Caso | Como o gerador resolve |
+| --- | --- |
+| Escada externa | Calcula pisos e espelhos pelo desnível. Usa volumes por degrau e patamar para reservar altura livre junto ao alpendre, ao anexo e à sacada superior. Tenta inverter o lance e depois mudar de lado. Se nenhuma posição permitir a passagem, omite a escada e o vão correspondente. |
+| Porta e guarda-corpo | Usam a posição do patamar. A porta abre para dentro e o guarda-corpo deixa uma passagem na sacada lateral ou no terraço recuado. O terreno inclui o patamar inferior quando a base está ativa. |
+| Fachada detalhada | A reserva bloqueia a abertura quando as faixas de altura e profundidade se cruzam. As molduras das janelas usam o mesmo contorno do recorte e uma seção chanfrada. O visor identifica obstáculos para janelas comuns, salientes, de canto e para o ripado. |
+| Telhado com chanfros | O gerador divide um contorno convexo em águas planas que se encontram nas linhas de mesma distância aos beirais. O chanfro fica dentro do beiral para cobrir todos os cantos das paredes. A malha e o cálculo de apoio usam os mesmos planos, inclusive nas arestas entre águas. |
+| Laje compacta | Claraboia, climatização, jardineira e outros acessórios procuram apoio dentro do parapeito e fora das áreas reservadas. O visor mostra posições recusadas e identifica as reservas que interferiram. |
+
+Nesta etapa de encaixes, a climatização e a jardineira da Casa Moderna mudaram de posição. No Prédio Urbano, a climatização mudou de posição. [Testes de geometria](../tests/geometry-corrections.test.ts) · [Testes da cobertura](../tests/roof-placement.test.ts)
+
+Na revisão seguinte, as mudanças se concentram nas janelas em arco do Loft Estúdio e nos pisos, tetos, frisos e estrados dos outros três modelos. Os recortes perimetrais deixam o interior livre, e a elevação do piso de acabamento sobre a laje evita que as faces dividam o mesmo plano. As venezianas usam o contorno do vidro para recortar as folhas e cada ripa, e a abertura reserva a projeção da folha que gira sobre a dobradiça. [Testes da fachada](../tests/detailed-facade.test.ts)
 
 ## Medição visual
 

@@ -14,6 +14,7 @@ function prepareModel(parameters: BuildingParameters) {
   const { buildingGroup, smokeGroup } = generateBuilding(parameters, false, (color, options) => {
     const material = new MeshBasicMaterial({ color });
     material.userData.textureKey = options?.textureKey;
+    material.userData.hasFacadeWear = Boolean(options?.facadeWear);
     materials.push(material);
     return material;
   });
@@ -31,6 +32,32 @@ function prepareModel(parameters: BuildingParameters) {
   };
 }
 
+test('o desgaste usa o material do andar e continua opcional na receita', () => {
+  const preset = copyPreset('terraceHouse');
+  const woodUpperFloor = setFloorWallTexture(preset, 2, 'wood');
+  const weathered = setArchitectureOption(woodUpperFloor, 'facadeWear', 'strong');
+  const { shader } = createInitialState();
+  assert.match(serializeRecipe(weathered, shader), /"facadeWear": "strong"/);
+  assert.equal(serializeRecipe(setArchitectureOption(weathered, 'facadeWear', 'clean'), shader),
+    serializeRecipe(woodUpperFloor, shader));
+
+  using detailed = prepareModel(weathered);
+  using simplified = prepareModel(setArchitectureOption(weathered, 'hasDetailedFacade', false));
+  const wornWalls = detailed.parts('WallPanel').filter(wall => Array.isArray(wall.material));
+  assert.ok(wornWalls.length > 0);
+  const wornTextures = new Set<string>();
+  for (const { material } of wornWalls) {
+    assert.ok(Array.isArray(material));
+    const [base, exterior] = material;
+    assert.ok(base && exterior);
+    assert.equal(base.userData.textureKey, exterior.userData.textureKey);
+    assert.equal(exterior.userData.hasFacadeWear, true);
+    wornTextures.add(exterior.userData.textureKey);
+  }
+  assert.deepEqual(wornTextures, new Set(['brick', 'wood']));
+  assert.ok(simplified.parts('WallPanel').every(wall => !Array.isArray(wall.material)));
+});
+
 test('o anexo tem vão livre e a cobertura acompanha o segundo andar em balanço', () => {
   const parameters = copyPreset('modernHouse');
   using model = prepareModel({
@@ -43,10 +70,11 @@ test('o anexo tem vão livre e a cobertura acompanha o segundo andar em balanço
   assert.equal(model.parts('AnnexTerraceDeck').length, 1);
   assert.equal(model.parts('PergolaPost').length, 4);
 
-  const [upperFloor] = model.parts('Floor_2_Body');
   const [roof] = model.parts('RoofSlab');
-  assert.ok(upperFloor && roof);
-  const upperFront = new Box3().setFromObject(upperFloor).max.z;
+  const upperWalls = model.parts('WallPanel').filter(part =>
+    part.getWorldPosition(new Vector3()).y > parameters.foundationHeight + parameters.floorHeight);
+  assert.ok(upperWalls.length && roof);
+  const upperFront = Math.max(...upperWalls.map(part => new Box3().setFromObject(part).max.z));
   const roofFront = new Box3().setFromObject(roof).max.z;
   assert.ok(Math.abs(upperFront - parameters.depth / 2 - 1.6) < 0.02);
   assert.ok(roofFront >= upperFront);
@@ -198,8 +226,12 @@ test('revestimento individual prevalece sobre o grupo e a receita omite opções
   const upper = setArchitectureOption(ground, 'upperWallTexture', 'stucco');
   const parameters = setFloorWallTexture(upper, 2, 'wood');
   using model = prepareModel(parameters);
-  for (const [name, texture] of [['Floor_1_Body', 'concrete'], ['Floor_2_Body', 'wood'], ['Floor_3_Body', 'stucco']] as const) {
-    const [floor] = model.parts(name);
+  for (const [index, texture] of [[0, 'concrete'], [1, 'wood'], [2, 'stucco']] as const) {
+    const baseY = parameters.foundationHeight + index * parameters.floorHeight;
+    const floor = model.parts(`Floor_${index + 1}_Body`)[0] ?? model.parts('WallPanel').find(part => {
+      const height = part.getWorldPosition(new Vector3()).y;
+      return height > baseY && height < baseY + parameters.floorHeight;
+    });
     assert.ok(floor);
     assert.ok(!Array.isArray(floor.material));
     assert.equal(floor.material.userData.textureKey, texture);

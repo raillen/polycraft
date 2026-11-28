@@ -1,11 +1,15 @@
 import type { ArchitectureOptions } from './architecture';
+import type { FacadeWindowOverrides } from './facade-window-options';
+import type { WindowLayout } from './window-layout';
 
 export const optionValues = {
-  roofType: ['flat', 'gable', 'hip', 'shed'],
+  roofType: ['flat', 'gable', 'hip', 'shed', 'chamferedHip'],
   windowType: ['modern', 'panoramic', 'grid', 'arch', 'round'],
   balconyType: ['none', 'front', 'side', 'wrap'],
   railingType: ['glass', 'solid', 'bars'],
   wallTexture: ['stucco', 'brick', 'concrete', 'wood'],
+  doorType: ['modern', 'double', 'cartoon', 'commercial'],
+  doorPosition: ['left', 'center', 'right'],
 } as const;
 
 export type AssetColors = Record<'wall' | 'accent' | 'roof' | 'frame' | 'door' | 'glass', string>;
@@ -32,12 +36,14 @@ export interface BuildingParameters {
   windowWidth: number;
   windowHeight: number;
   windowColumns: number;
+  windowLayout?: WindowLayout;
+  facadeWindowOptions?: FacadeWindowOverrides;
   windowFrame: number;
   hasFlowerBoxes: boolean;
   windowGlow: boolean;
   hasCurtains: boolean;
-  doorType: 'modern' | 'double' | 'cartoon' | 'commercial';
-  doorPosition: 'left' | 'center' | 'right';
+  doorType: (typeof optionValues.doorType)[number];
+  doorPosition: (typeof optionValues.doorPosition)[number];
   doorWidth: number;
   doorHeight: number;
   hasAwning: boolean;

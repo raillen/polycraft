@@ -2,28 +2,53 @@ import * as Three from 'three';
 import { placeBox } from './architectural-parts';
 import { createBeveledBox } from './geometry';
 import type { BuildingContext } from './parts';
-import { isRoofFootprintAvailable } from './roof-surface';
-import type { RoofDimensions, RoofFootprint, RoofPoint, SampleRoofSurface } from './roof-surface';
+import { findFlatRoofPlacement, isRoofFootprintAvailable, recordRoofAdjustment, roofFootprint } from './roof-surface';
+import type { RoofAdjustment, RoofDimensions, RoofFootprint, RoofPoint, RoofReservation, SampleRoofSurface } from './roof-surface';
 
 const frameWidth = 1;
 const frameDepth = 0.72;
 const frameThickness = 0.06;
 const frameClearance = 0.05;
 
-export function buildSolarPanels(context: BuildingContext, roof: RoofDimensions, sample: SampleRoofSurface, reserved: RoofFootprint[]) {
+export function buildSolarPanels(
+  context: BuildingContext, roof: RoofDimensions, sample: SampleRoofSurface, reserved: RoofReservation[],
+  hasEquipmentReservations: boolean, adjustments: RoofAdjustment[],
+) {
   const roofType = context.parameters.roofType;
+  const isFlat = roofType === 'flat';
   const panelCount = Math.max(1, Math.min(3, Math.floor((roofType === 'gable' ? roof.depth : roof.width) / 2.2)));
   for (let index = 0; index < panelCount; index++) {
     const offset = (index - (panelCount - 1) / 2) * 1.18;
     const candidates = getCandidatePoints(roof, roofType, offset);
-    for (const point of candidates) {
-      const placement = getPanelPlacement(point, sample, roofType === 'flat');
-      if (!placement || !isRoofFootprintAvailable(reserved, placement.footprint)) continue;
-      buildPanel(context, placement);
-      reserved.push(placement.footprint);
-      break;
+    const placement = findPanelPlacement(candidates, sample, isFlat, reserved)
+      ?? (isFlat && hasEquipmentReservations ? findAlternateFlatPanel(roof, candidates[0], sample, reserved) : undefined);
+    const intended = candidates[0];
+    if (intended) {
+      const intendedFootprint = getPanelPlacement(intended, sample, isFlat)?.footprint
+        ?? roofFootprint(intended, frameWidth, frameDepth);
+      recordRoofAdjustment(adjustments, intendedFootprint, 'solar-panel', reserved, placement?.footprint);
     }
+    if (!placement) continue;
+    buildPanel(context, placement);
+    reserved.push({ ...placement.footprint, source: 'solar-panel' });
   }
+}
+
+function findPanelPlacement(candidates: readonly RoofPoint[], sample: SampleRoofSurface, isFlat: boolean, reserved: readonly RoofFootprint[]) {
+  for (const point of candidates) {
+    const placement = getPanelPlacement(point, sample, isFlat);
+    if (placement && isRoofFootprintAvailable(reserved, placement.footprint)) return placement;
+  }
+  return undefined;
+}
+
+function findAlternateFlatPanel(
+  roof: RoofDimensions, preferred: RoofPoint | undefined, sample: SampleRoofSurface, reserved: readonly RoofFootprint[],
+) {
+  if (!preferred) return undefined;
+  const available = findFlatRoofPlacement(roof, preferred, frameWidth, frameDepth + frameThickness, reserved);
+  if (!available) return undefined;
+  return findPanelPlacement([available.point], sample, true, reserved);
 }
 
 function getCandidatePoints(roof: RoofDimensions, roofType: BuildingContext['parameters']['roofType'], offset: number): RoofPoint[] {
@@ -32,7 +57,7 @@ function getCandidatePoints(roof: RoofDimensions, roofType: BuildingContext['par
       ({ positionX: side * roof.width * 0.24, positionZ: offset + roof.depth * row })));
   }
 
-  const preferredRow = roofType === 'hip' ? 0.26 : roofType === 'shed' ? 0.14 : 0.2;
+  const preferredRow = roofType === 'hip' || roofType === 'chamferedHip' ? 0.26 : roofType === 'shed' ? 0.14 : 0.2;
   return [preferredRow, 0.31, -0.27].map(row => ({ positionX: offset, positionZ: roof.depth * row }));
 }
 

@@ -1,4 +1,5 @@
 import * as Three from 'three';
+import { intervalsOverlap } from './spatial-reservations';
 
 export interface RoofDimensions {
   width: number;
@@ -49,6 +50,31 @@ export interface RoofFootprint {
   front: number;
 }
 
+export type RoofReservationSource = 'chimney' | 'ventilation' | 'skylight' | 'garden' | 'pergola' | 'dormer'
+  | 'elevator' | 'water-tank' | 'antenna' | 'solar-panel';
+
+export interface RoofReservation extends RoofFootprint {
+  source: RoofReservationSource;
+}
+
+export interface RoofAdjustment {
+  source: RoofReservationSource;
+  preferred: RoofFootprint;
+  change: 'relocated' | 'reduced' | 'omitted';
+  blockers: readonly RoofReservationSource[];
+}
+
+export function recordRoofAdjustment(
+  adjustments: RoofAdjustment[], preferred: RoofFootprint, source: RoofReservationSource,
+  reserved: readonly RoofReservation[], installed?: RoofFootprint, wasReduced = false,
+) {
+  const same = (first: number, second: number) => Math.abs(first - second) < 0.000001;
+  if (installed && same(preferred.left, installed.left) && same(preferred.right, installed.right)
+    && same(preferred.back, installed.back) && same(preferred.front, installed.front)) return;
+  const blockers = reserved.filter(reservation => overlapsRoofFootprint(preferred, reservation)).map(reservation => reservation.source);
+  adjustments.push({ source, preferred, change: !installed ? 'omitted' : wasReduced ? 'reduced' : 'relocated', blockers: [...new Set(blockers)] });
+}
+
 export const flatRoofParapetThickness = 0.24;
 const footprintClearance = 0.055;
 
@@ -58,8 +84,8 @@ export function roofFootprint({ positionX, positionZ }: RoofPoint, width: number
 }
 
 function overlapsRoofFootprint(first: RoofFootprint, second: RoofFootprint): boolean {
-  return first.left - footprintClearance < second.right && first.right + footprintClearance > second.left
-    && first.back - footprintClearance < second.front && first.front + footprintClearance > second.back;
+  return intervalsOverlap({ minimum: first.left, maximum: first.right }, { minimum: second.left, maximum: second.right }, footprintClearance)
+    && intervalsOverlap({ minimum: first.back, maximum: first.front }, { minimum: second.back, maximum: second.front }, footprintClearance);
 }
 
 export function isRoofFootprintAvailable(reserved: readonly RoofFootprint[], footprint: RoofFootprint) {
@@ -69,7 +95,22 @@ export function isRoofFootprintAvailable(reserved: readonly RoofFootprint[], foo
 export function findFlatRoofPlacement(
   roof: RoofDimensions, preferred: RoofPoint, width: number, depth: number, reserved: readonly RoofFootprint[],
 ) {
-  const inset = flatRoofParapetThickness + 0.025;
+  return findRoofPlacement(roof, preferred, width, depth, reserved, flatRoofParapetThickness + 0.025);
+}
+
+export function findPitchedRoofPlacement(
+  roof: RoofDimensions, preferred: RoofPoint, width: number, depth: number, reserved: readonly RoofFootprint[],
+  sample: SampleRoofSurface,
+) {
+  return findRoofPlacement(roof, preferred, width, depth, reserved, 0.06, (point, footprint) =>
+    Boolean(sample(point.positionX, point.positionZ))
+    && [footprint.left, footprint.right].every(x => [footprint.back, footprint.front].every(z => Boolean(sample(x, z)))));
+}
+
+function findRoofPlacement(
+  roof: RoofDimensions, preferred: RoofPoint, width: number, depth: number, reserved: readonly RoofFootprint[], inset: number,
+  acceptsPlacement?: (point: RoofPoint, footprint: RoofFootprint) => boolean,
+) {
   const maximumCenterX = roof.width / 2 + roof.overhang - inset - width / 2;
   const maximumCenterZ = roof.depth / 2 + roof.overhang - inset - depth / 2;
   if (maximumCenterX < 0 || maximumCenterZ < 0) return undefined;
@@ -85,7 +126,8 @@ export function findFlatRoofPlacement(
 
   for (const { point } of candidates.sort((first, second) => first.distanceSquared - second.distanceSquared)) {
     const footprint = roofFootprint(point, width, depth);
-    if (isRoofFootprintAvailable(reserved, footprint)) return { point, footprint };
+    if (!isRoofFootprintAvailable(reserved, footprint) || (acceptsPlacement && !acceptsPlacement(point, footprint))) continue;
+    return { point, footprint };
   }
   return undefined;
 }

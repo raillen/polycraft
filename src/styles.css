@@ -46,7 +46,7 @@ input[type="range"].flat-range::-webkit-slider-thumb {
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: #4f46e5;
+  background: var(--studio-accent);
   border: 2px solid #ffffff;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
   cursor: pointer;
@@ -54,13 +54,13 @@ input[type="range"].flat-range::-webkit-slider-thumb {
 }
 input[type="range"].flat-range::-webkit-slider-thumb:hover {
   transform: scale(1.12);
-  background: #4338ca;
+  background: var(--studio-accent-hover);
 }
 input[type="range"].flat-range::-moz-range-thumb {
   width: 16px;
   height: 16px;
   border-radius: 999px;
-  background: #4f46e5;
+  background: var(--studio-accent);
   border: 2px solid #ffffff;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
   cursor: pointer;
