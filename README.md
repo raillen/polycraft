@@ -22,6 +22,17 @@ Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou
 - Arraste o controle deslizante ou digite um valor no campo ao lado. Pressione **Enter** para aplicar ou **Esc** para voltar ao último valor aplicado.
 - Use **Restaurar** para recuperar os parâmetros do modelo em uso. Salve os parâmetros em **Receita JSON** ou use **Exportar .OBJ** para baixar a malha.
 
+## Shaders
+
+O menu de shaders inclui **Realistic Low Poly**, uma alternativa ao PBR Studio com
+microdetalhes procedurais de albedo e relevo nas oito superfícies existentes.
+Mantém a geometria, as cores configuráveis, o vidro físico e a iluminação do
+estúdio. O PBR Studio continua como padrão. As texturas adicionais são geradas
+na primeira seleção e reutilizadas durante a sessão.
+
+O OBJ continua exportando somente a geometria; a receita JSON registra o modo
+selecionado, sem incorporar mapas de textura.
+
 ## Opções de arquitetura
 
 | Seção | Opções |

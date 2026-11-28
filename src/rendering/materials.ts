@@ -36,7 +36,7 @@ export function createMaterialSet(settings: MaterialSettings) {
     const textureStrength = textureKey === 'none' ? 0 : settings.parameters.textureStrength;
     let material: Three.Material;
 
-    if (settings.shader.mode === 'standard') {
+    if (settings.shader.mode === 'standard' || settings.shader.mode === 'realisticLowPoly') {
       material = options.isGlass
         ? createReflectiveGlass(color, options.opacity ?? 1, settings)
         : createStandardMaterial(color, options, texture, textureStrength, settings);
@@ -99,17 +99,18 @@ function createStandardMaterial(
   options: MaterialOptions,
   texture: ProceduralTextures[keyof ProceduralTextures],
   textureStrength: number,
-  { environment, viewport }: MaterialSettings,
+  { environment, viewport, shader }: MaterialSettings,
 ) {
   const { opacity = 1, emissive = 0, side = Three.FrontSide, bumpScale = 0.04,
     roughness = 0.78, metalness = 0.05, flatShading = true } = options;
   const usesTexture = textureStrength > 0.02;
+  const isRealistic = shader.mode === 'realisticLowPoly';
 
   return new Three.MeshStandardMaterial({
     color: usesTexture ? color.clone().lerp(new Three.Color(0xffffff), 0.05) : color,
     map: usesTexture ? texture.map : null,
     bumpMap: usesTexture ? texture.bump : null,
-    bumpScale: usesTexture ? bumpScale * textureStrength : 0,
+    bumpScale: usesTexture ? bumpScale * textureStrength * (isRealistic ? 1.25 : 1) : 0,
     roughness,
     metalness,
     flatShading,

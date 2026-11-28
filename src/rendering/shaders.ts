@@ -144,6 +144,18 @@ void main() {
 // - Vidro: MeshPhysicalMaterial (transparent: true, roughness: 0.06, reflectivity: 0.95)
 // - Iluminação de 3 pontos + ACESFilmicToneMapping + EnvMap procedural`
   },
+  realisticLowPoly: {
+    name: 'Realistic Low Poly',
+    subtitle: 'PBR + Microtexturas',
+    icon: 'ph-sun-dim',
+    usesOutline: false,
+    vertexSource: `// Realistic Low Poly: MeshStandardMaterial + MeshPhysicalMaterial.
+ // Preserva as faces da geometria e utiliza a iluminação física do Three.js.`,
+    fragmentSource: `// Pipeline PBR nativo:
+ // - Albedo e bump procedurais com microdetalhes por superfície.
+ // - Relevo reforçado, reflexos do ambiente e sombras reais.
+ // - Vidro físico, emissivos e iluminação diurna/noturna preservados.`
+  },
   comic: {
     name: 'Comic Ink',
     subtitle: 'Contorno + Halftone',

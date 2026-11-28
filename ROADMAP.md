@@ -11,6 +11,8 @@
 
 ## Próximos pontos de manutenção
 
+- Validar visualmente o Realistic Low Poly nos quatro presets em WebGL e avaliar os mapas fotorealistas antes de incorporá-los como assets.
+
 - Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
 - Expandir as verificações de interação em navegadores e telas de toque.
 - Medir a frequência e o custo da reconstrução da cena durante o arraste de controles para identificar ajustes de desempenho.

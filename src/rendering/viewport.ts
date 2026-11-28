@@ -9,6 +9,7 @@ import { createStudioLighting } from './lighting';
 import { createMaterialSet } from './materials';
 import { applySkyTheme, createSkyDome } from './sky';
 import { createProceduralTextures } from './textures';
+import { createRealisticTextures } from './realistic-textures';
 
 interface RenderedBuilding {
   geometry: ReturnType<typeof generateBuilding>;
@@ -24,6 +25,7 @@ export function createViewport(
   const camera = new Three.PerspectiveCamera(40, 1, 0.1, 220);
   const renderer = createRenderer(canvas);
   const textures = createProceduralTextures();
+  let realisticTextures: ReturnType<typeof createRealisticTextures> | undefined;
   const sky = createSkyDome();
   const lighting = createStudioLighting(scene);
   const grid = createGrid();
@@ -41,7 +43,10 @@ export function createViewport(
   function rebuild(parameters: BuildingParameters, shader: ShaderSettings, nextViewport: ViewportSettings) {
     const themeChanged = viewport.isNight !== nextViewport.isNight;
     const nextEnvironment = themeChanged ? createEnvironmentTexture(nextViewport.isNight) : environment;
-    const materials = createMaterialSet({ parameters, shader, viewport: nextViewport, textures, environment: nextEnvironment });
+    const activeTextures = shader.mode === 'realisticLowPoly'
+      ? (realisticTextures ??= createRealisticTextures(textures))
+      : textures;
+    const materials = createMaterialSet({ parameters, shader, viewport: nextViewport, textures: activeTextures, environment: nextEnvironment });
 
     let geometry: ReturnType<typeof generateBuilding>;
     try {
