@@ -9,6 +9,9 @@ import { createStudioLighting } from './lighting';
 import { createMaterialSet } from './materials';
 import { applySkyTheme, createSkyDome } from './sky';
 import { createProceduralTextures } from './textures';
+import { createRealisticTextures } from './realistic-textures';
+import { loadRealisticAssets } from './realistic-assets';
+import { prepareAmbientOcclusionCoordinates } from './realistic-material';
 
 interface RenderedBuilding {
   geometry: ReturnType<typeof generateBuilding>;
@@ -24,6 +27,7 @@ export function createViewport(
   const camera = new Three.PerspectiveCamera(40, 1, 0.1, 220);
   const renderer = createRenderer(canvas);
   const textures = createProceduralTextures();
+  let realisticTextures: ReturnType<typeof createRealisticTextures> | undefined;
   const sky = createSkyDome();
   const lighting = createStudioLighting(scene);
   const grid = createGrid();
@@ -41,11 +45,21 @@ export function createViewport(
   function rebuild(parameters: BuildingParameters, shader: ShaderSettings, nextViewport: ViewportSettings) {
     const themeChanged = viewport.isNight !== nextViewport.isNight;
     const nextEnvironment = themeChanged ? createEnvironmentTexture(nextViewport.isNight) : environment;
-    const materials = createMaterialSet({ parameters, shader, viewport: nextViewport, textures, environment: nextEnvironment });
+    if (shader.mode === 'realisticLowPoly' && !realisticTextures) {
+      realisticTextures = createRealisticTextures(textures);
+      loadRealisticAssets(realisticTextures);
+    }
+    const materials = createMaterialSet({
+      parameters, shader, viewport: nextViewport, textures, realisticTextures, environment: nextEnvironment,
+    });
 
     let geometry: ReturnType<typeof generateBuilding>;
     try {
       geometry = generateBuilding(parameters, nextViewport.isNight, materials.createMaterial, materials.outlineMaterial);
+      if (shader.mode === 'realisticLowPoly') {
+        prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
+        prepareAmbientOcclusionCoordinates(geometry.smokeGroup);
+      }
       materials.updateUniforms(shader, nextViewport.isNight);
     } catch (error) {
       materials.dispose();

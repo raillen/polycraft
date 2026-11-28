@@ -5,12 +5,15 @@ import type { ShaderSettings, ViewportSettings } from '../model/settings';
 import { getSunDirection } from './lighting';
 import { outlineFragmentShader, outlineVertexShader, shaderDefinitions } from './shaders';
 import type { ProceduralTextures } from './textures';
+import type { RealisticTextures } from './realistic-textures';
+import { configureRealisticMaterial } from './realistic-material';
 
 interface MaterialSettings {
   parameters: BuildingParameters;
   shader: ShaderSettings;
   viewport: ViewportSettings;
   textures: ProceduralTextures;
+  realisticTextures?: RealisticTextures;
   environment: Three.CubeTexture;
 }
 
@@ -36,10 +39,18 @@ export function createMaterialSet(settings: MaterialSettings) {
     const textureStrength = textureKey === 'none' ? 0 : settings.parameters.textureStrength;
     let material: Three.Material;
 
-    if (settings.shader.mode === 'standard') {
-      material = options.isGlass
-        ? createReflectiveGlass(color, options.opacity ?? 1, settings)
-        : createStandardMaterial(color, options, texture, textureStrength, settings);
+    if (settings.shader.mode === 'standard' || settings.shader.mode === 'realisticLowPoly') {
+      const realisticTexture = settings.shader.mode === 'realisticLowPoly' && textureKey !== 'none'
+        ? settings.realisticTextures?.[textureKey]
+        : undefined;
+      if (options.isGlass) {
+        material = createReflectiveGlass(color, options.opacity ?? 1, settings);
+      } else if (realisticTexture) {
+        const baseMaterial = createStandardMaterial(color, options, texture, 0, settings);
+        material = configureRealisticMaterial(baseMaterial, realisticTexture, textureStrength, options.bumpScale ?? 0.04);
+      } else {
+        material = createStandardMaterial(color, options, texture, textureStrength, settings);
+      }
     } else {
       const uniforms = createShaderUniforms(color, texture.map, textureStrength, options);
       shaderUniforms.push(uniforms);
