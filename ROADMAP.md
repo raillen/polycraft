@@ -11,7 +11,7 @@
 
 ## Próximos pontos de manutenção
 
-- Validar visualmente o Realistic Low Poly nos quatro presets em WebGL e avaliar os mapas fotorealistas antes de incorporá-los como assets.
+- Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
 
 - Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
 - Expandir as verificações de interação em navegadores e telas de toque.

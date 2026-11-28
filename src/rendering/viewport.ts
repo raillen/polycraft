@@ -10,6 +10,8 @@ import { createMaterialSet } from './materials';
 import { applySkyTheme, createSkyDome } from './sky';
 import { createProceduralTextures } from './textures';
 import { createRealisticTextures } from './realistic-textures';
+import { loadRealisticAssets } from './realistic-assets';
+import { prepareAmbientOcclusionCoordinates } from './realistic-material';
 
 interface RenderedBuilding {
   geometry: ReturnType<typeof generateBuilding>;
@@ -43,14 +45,21 @@ export function createViewport(
   function rebuild(parameters: BuildingParameters, shader: ShaderSettings, nextViewport: ViewportSettings) {
     const themeChanged = viewport.isNight !== nextViewport.isNight;
     const nextEnvironment = themeChanged ? createEnvironmentTexture(nextViewport.isNight) : environment;
-    const activeTextures = shader.mode === 'realisticLowPoly'
-      ? (realisticTextures ??= createRealisticTextures(textures))
-      : textures;
-    const materials = createMaterialSet({ parameters, shader, viewport: nextViewport, textures: activeTextures, environment: nextEnvironment });
+    if (shader.mode === 'realisticLowPoly' && !realisticTextures) {
+      realisticTextures = createRealisticTextures(textures);
+      loadRealisticAssets(realisticTextures);
+    }
+    const materials = createMaterialSet({
+      parameters, shader, viewport: nextViewport, textures, realisticTextures, environment: nextEnvironment,
+    });
 
     let geometry: ReturnType<typeof generateBuilding>;
     try {
       geometry = generateBuilding(parameters, nextViewport.isNight, materials.createMaterial, materials.outlineMaterial);
+      if (shader.mode === 'realisticLowPoly') {
+        prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
+        prepareAmbientOcclusionCoordinates(geometry.smokeGroup);
+      }
       materials.updateUniforms(shader, nextViewport.isNight);
     } catch (error) {
       materials.dispose();

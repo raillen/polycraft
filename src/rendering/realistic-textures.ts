@@ -1,9 +1,19 @@
 import * as Three from 'three';
 import { requireDrawingContext } from './drawing-context';
 import type { ProceduralTextures } from './textures';
+import { deriveSurfaceMaps, surfaceRoughness } from './pbr-maps';
 
-type SurfaceTexture = Exclude<keyof ProceduralTextures, 'none'>;
+export type SurfaceTexture = Exclude<keyof ProceduralTextures, 'none'>;
 type TexturePair = ProceduralTextures[SurfaceTexture];
+
+export interface RealisticTextureSet {
+  map: Three.CanvasTexture;
+  normal: Three.CanvasTexture;
+  orm: Three.CanvasTexture;
+  height: Three.CanvasTexture;
+}
+
+export type RealisticTextures = Record<SurfaceTexture, RealisticTextureSet>;
 
 interface SurfaceDetail {
   seed: number;
@@ -77,24 +87,46 @@ function addSurfaceDetail(source: Three.CanvasTexture, detail: SurfaceDetail, am
   return texture;
 }
 
-function createRealisticPair(source: TexturePair, detail: SurfaceDetail): TexturePair {
+function createDataTexture(data: Uint8ClampedArray, width: number, height: number) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = requireDrawingContext(canvas);
+  const pixels = context.createImageData(width, height);
+  pixels.data.set(data);
+  context.putImageData(pixels, 0, 0);
+  const texture = new Three.CanvasTexture(canvas);
+  texture.wrapS = texture.wrapT = Three.RepeatWrapping;
+  texture.encoding = Three.LinearEncoding;
+  texture.anisotropy = 8;
+  return texture;
+}
+
+function createRealisticPair(source: TexturePair, key: SurfaceTexture): RealisticTextureSet {
+  const detail = surfaceDetails[key];
+  const map = addSurfaceDetail(source.map, detail, detail.colorAmplitude);
+  const height = addSurfaceDetail(source.bump, detail, detail.bumpAmplitude);
+  const canvas = height.image;
+  if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Expected a height canvas.');
+  const pixels = requireDrawingContext(canvas).getImageData(0, 0, canvas.width, canvas.height);
+  const { normal, orm } = deriveSurfaceMaps(pixels.data, canvas.width, canvas.height, surfaceRoughness[key], key === 'solar' ? 0.15 : 1);
   return {
-    map: addSurfaceDetail(source.map, detail, detail.colorAmplitude),
-    bump: addSurfaceDetail(source.bump, detail, detail.bumpAmplitude),
+    map, height,
+    normal: createDataTexture(normal, canvas.width, canvas.height),
+    orm: createDataTexture(orm, canvas.width, canvas.height),
   };
 }
 
 // Keep the original texture set intact; the viewport caches this alternative on first use.
-export function createRealisticTextures(source: ProceduralTextures): ProceduralTextures {
+export function createRealisticTextures(source: ProceduralTextures): RealisticTextures {
   return {
-    stucco: createRealisticPair(source.stucco, surfaceDetails.stucco),
-    brick: createRealisticPair(source.brick, surfaceDetails.brick),
-    concrete: createRealisticPair(source.concrete, surfaceDetails.concrete),
-    wood: createRealisticPair(source.wood, surfaceDetails.wood),
-    roof: createRealisticPair(source.roof, surfaceDetails.roof),
-    pavement: createRealisticPair(source.pavement, surfaceDetails.pavement),
-    grass: createRealisticPair(source.grass, surfaceDetails.grass),
-    solar: createRealisticPair(source.solar, surfaceDetails.solar),
-    none: source.none,
+    stucco: createRealisticPair(source.stucco, 'stucco'),
+    brick: createRealisticPair(source.brick, 'brick'),
+    concrete: createRealisticPair(source.concrete, 'concrete'),
+    wood: createRealisticPair(source.wood, 'wood'),
+    roof: createRealisticPair(source.roof, 'roof'),
+    pavement: createRealisticPair(source.pavement, 'pavement'),
+    grass: createRealisticPair(source.grass, 'grass'),
+    solar: createRealisticPair(source.solar, 'solar'),
   };
 }
