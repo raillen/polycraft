@@ -11,7 +11,7 @@ import './ui/workspace.css';
 import './ui/inspector.css';
 
 import { Box3 } from 'three';
-import { getBuildingStatistics } from './building/generate';
+import { estimateModelMegabytes, getBuildingStatistics } from './building/generate';
 import { validateGeometryGroup } from './core/validation';
 import { exportStudioFile } from './export/studio-export';
 import { presetCatalog } from './model/catalog';
@@ -57,7 +57,10 @@ async function startStudio(showToast: ShowToast) {
     pick: viewport.pickDiagnostic, select: viewport.selectDiagnostic,
   });
   function presentBuilding({ buildingGroup, facadeAdjustments }: ReturnType<typeof viewport.rebuild>) {
-    showBuildingStatistics(getBuildingStatistics(buildingGroup));
+    showBuildingStatistics({
+      ...getBuildingStatistics(buildingGroup),
+      megabytes: estimateModelMegabytes(buildingGroup),
+    });
     showFacadeAdjustments(facadeAdjustments);
     refreshDiagnosticInspector(viewport.getDiagnosticEntries());
     return buildingGroup;

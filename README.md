@@ -28,6 +28,7 @@ Além do editor, a [prévia da Casa-cogumelo](https://raillen.github.io/polycraf
 ## Ajustar um modelo
 
 - Em **Modelos**, abra o menu **Categoria** e escolha um modelo pelas miniaturas. As categorias planejadas aparecem como indisponíveis.
+- O topo do visor mostra triângulos, peças e o tamanho aproximado da malha em MB. O valor soma apenas a geometria exportada, sem texturas.
 - Em **Geometria**, ajuste dimensões, telhado, janelas, porta de entrada e sacadas. Use **Arquitetura** para volumes anexos, acessos, fachada e equipamentos da cobertura. Em **Aparência**, escolha revestimentos, paleta, vidro e terreno.
 - Em **Geometria → Janelas → Distribuição das janelas**, escolha **Por fachada** para definir de zero a seis janelas comuns por pavimento na frente, nos fundos e nas laterais. **Vincular laterais** usa a quantidade da esquerda nos dois lados e sincroniza as próximas alterações. Portas e encaixes podem reduzir o total que cabe em cada face.
 - Em **Geometria → Janelas → Acessórios por fachada**, escolha um lado e ajuste venezianas, floreiras e luz interna das janelas comuns. **Usar padrão** segue os controles gerais. O controle geral de floreiras vale para a frente. No modo noturno, as janelas com luz no padrão acendem. Uma luz definida como **Desligada** fica apagada também à noite. Floreiras dependem de um peitoril e de espaço livre abaixo da janela.

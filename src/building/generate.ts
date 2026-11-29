@@ -316,6 +316,33 @@ export function getBuildingStatistics(group: Three.Group) {
   return { triangles: Math.round(triangles), parts };
 }
 
+function getArrayByteLength(array: ArrayLike<number>) {
+  return ArrayBuffer.isView(array) ? array.byteLength : 0;
+}
+
+// Aproxima o tamanho do GLB pela soma dos buffers de geometria exportados.
+// Texturas e metadados do contêiner ficam fora para manter a medição barata.
+export function estimateModelMegabytes(group: Three.Group) {
+  const geometries = new Set<Three.BufferGeometry>();
+  const interleavedBuffers = new Set<Three.InterleavedBuffer>();
+  group.traverse(object => {
+    if (isAssetMesh(object)) geometries.add(object.geometry);
+  });
+  let bytes = 0;
+  for (const geometry of geometries) {
+    for (const attribute of Object.values(geometry.attributes)) {
+      if (attribute instanceof Three.InterleavedBufferAttribute) {
+        interleavedBuffers.add(attribute.data);
+        continue;
+      }
+      bytes += getArrayByteLength(attribute.array);
+    }
+    if (geometry.index) bytes += getArrayByteLength(geometry.index.array);
+  }
+  for (const buffer of interleavedBuffers) bytes += getArrayByteLength(buffer.array);
+  return bytes / 1_000_000;
+}
+
 export function disposeBuildingGeometry(...groups: Three.Group[]) {
   const geometries = new Set<Three.BufferGeometry>();
   for (const group of groups) {

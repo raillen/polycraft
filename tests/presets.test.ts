@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { MeshBasicMaterial } from 'three';
-import { disposeBuildingGeometry, generateBuilding, getBuildingStatistics } from '../src/building/generate';
+import { disposeBuildingGeometry, estimateModelMegabytes, generateBuilding, getBuildingStatistics } from '../src/building/generate';
 import { serializeRecipe, serializeWavefrontObject } from '../src/export/serialize';
 import { copyPreset, isPresetName } from '../src/model/presets';
 import originalPresets from './fixtures/original-presets.json' with { type: 'json' };
@@ -25,6 +25,8 @@ for (const [presetName, original] of Object.entries(originalPresets)) {
       const reference = facadeReferences[presetName];
       assert.ok(reference, presetName);
       assert.deepEqual(getBuildingStatistics(buildingGroup), { triangles: reference.triangles, parts: reference.parts });
+      const megabytes = estimateModelMegabytes(buildingGroup);
+      assert.ok(Number.isFinite(megabytes) && megabytes > 0.05 && megabytes < 100, `tamanho inesperado: ${megabytes}`);
       const exported = JSON.parse(serializeRecipe(parameters, shader)) as unknown;
       const parsedExport = parseStudioDocument(exported);
       assert.equal(parsedExport.ok, true);

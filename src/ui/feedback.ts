@@ -23,9 +23,15 @@ export function createToast() {
 
 export type ShowToast = ReturnType<typeof createToast>;
 
-export function showBuildingStatistics(statistics: { triangles: number; parts: number }) {
+export function showBuildingStatistics(statistics: { triangles: number; parts: number; megabytes: number }) {
   elementById('stat-tris').textContent = statistics.triangles.toLocaleString('pt-BR');
   elementById('stat-parts').textContent = String(statistics.parts);
+  elementById('stat-size').textContent = formatMegabytes(statistics.megabytes);
+}
+
+function formatMegabytes(megabytes: number) {
+  const digits = megabytes < 0.1 ? 3 : megabytes < 1 ? 2 : 1;
+  return megabytes.toLocaleString('pt-BR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 const windowChanges = { relocated: 'mudou de posição', narrowed: 'ficou mais estreita', omitted: 'foi omitida' };
