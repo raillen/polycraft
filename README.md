@@ -23,7 +23,7 @@ pode ser executado manualmente na aba Actions. Em Settings → Pages, a fonte
 de publicação deve ser GitHub Actions. O Vite mantém caminhos relativos,
 compatíveis com a publicação em um subdiretório.
 
-A [prévia experimental da Casa-cogumelo](https://raillen.github.io/polycraft/mushroom-house/) é publicada em um subdiretório separado, a partir de uma revisão fixa do protótipo. O editor principal permanece compilado da main. O endereço depende da conclusão do workflow.
+A [prévia experimental da Casa-cogumelo](https://raillen.github.io/polycraft/mushroom-house/) é publicada em um subdiretório separado, a partir de uma revisão fixa do protótipo. A revisão v2 traz materiais orgânicos e controles de bend, torção e escala. O editor principal permanece compilado da main. O endereço depende da conclusão do workflow.
 
 ## Ajustar um modelo
 

@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Atualizada a revisão fixa do laboratório Casa-cogumelo no workflow Pages para v2; publicação isolada do editor principal.
+
 - Configurado build separado de uma revisão fixa da Casa-cogumelo em `/mushroom-house/` no GitHub Pages. O editor principal continua vindo da main; a publicação experimental não incorpora o gerador à main.
 
 - Configurado workflow de publicação no GitHub Pages, com testes e build obrigatórios antes do deploy do diretório `dist/`.

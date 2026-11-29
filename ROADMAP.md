@@ -13,7 +13,7 @@
 
 ## Próximos pontos de manutenção
 
-- Revisar a subpágina experimental da Casa-cogumelo e atualizar a revisão fixa no workflow Pages após validação; integrar o gerador somente após revisão do PR #3.
+- Revisar a subpágina experimental v2 da Casa-cogumelo e atualizar a revisão fixa no workflow Pages após validação; integrar o gerador somente após revisão do PR #3.
 
 - Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
 
