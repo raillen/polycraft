@@ -71,3 +71,7 @@ Pátina de cor localizada implementada em vértices (base úmida e borda musgosa
 ## v7
 
 Vitrais geométricos em três paletas, ferragens de porta com três opções e pátina regional com materiais PBR distintos, sem adicionar geometria de cenário. O acabamento regional usa classificação por triângulo e não substitui uma máscara contínua de rugosidade e relevo. Ainda pendem revisão visual, interiores completos e anexo habitável, sockets universais, LOD, reimportação externa e otimização.
+
+## v8
+
+Anexo oco com vãos reais, piso e cobertura próprios, dimensões configuráveis, ponte conectando portais e divisória interna inicial. Um vão de janela é substituído pela passagem quando conectada. Pendentes: revisão manual de circulação, interseções globais e proporções, edição avançada de plantas, máscaras contínuas PBR, LOD e validação externa GLB.

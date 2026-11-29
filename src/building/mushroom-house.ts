@@ -2,7 +2,7 @@ import * as Three from 'three';
 import { capAsymmetryRange, createMushroomRandom, normalizeMushroom } from '../model/mushroom-house';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
-import { buildOrganicUpperFloor } from './mushroom-interior';
+import { buildOrganicUpperFloor, buildRoomDivider } from './mushroom-interior';
 import { createStainedMaterials, buildStainedGlass } from './mushroom-stained-glass';
 import { applyMushroomPatina, applyRegionalPatina } from './mushroom-patina';
 import { normalizeDecoration } from '../model/mushroom-decoration';
@@ -17,7 +17,7 @@ import type { ProfilePoint, RadialSample } from './mushroom-geometry';
 
 const tau = Math.PI * 2;
 const foundationHeight = 0.22;
-interface Opening { angle: number; halfAngle: number; bottom: number; shoulder: number; rise: number; door: boolean; style: string; curtains?: boolean; flowerBox?: boolean }
+interface Opening { angle: number; halfAngle: number; bottom: number; shoulder: number; rise: number; door: boolean; style: string; passage?: boolean; curtains?: boolean; flowerBox?: boolean }
 interface HouseShape {
   stemRadius: number; stemHeight: number; roofBase: number; capRadius: number;
   radiusAt: (height: number) => number;
@@ -139,7 +139,7 @@ function buildStem(context: BuildingContext, shape: HouseShape, openings: Openin
     }
     addSurface(context, createOpeningReveal(boundary, 0.16), materials.reveal, 'OpeningReveal_' + index);
     buildOpening(context, shape, opening, materials, index);
-    buildOpeningOrnaments(context, opening.style, opening.door, rotate(opening.angle), opening.halfAngle, opening.bottom, opening.shoulder+opening.rise, shape.radiusAt, index, opening.curtains, opening.flowerBox);
+    if(!opening.passage)buildOpeningOrnaments(context, opening.style, opening.door, rotate(opening.angle), opening.halfAngle, opening.bottom, opening.shoulder+opening.rise, shape.radiusAt, index, opening.curtains, opening.flowerBox);
     previousEnd = end;
   });
   if (domainEnd > previousEnd) {
@@ -161,13 +161,14 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
   const innerStart = start + borderAngle, innerEnd = end - borderAngle;
   const innerBottom = (angle: number) => bottom(angle) + borderHeight;
   const innerTop = (angle: number) => top(angle) - borderHeight;
-  const name = opening.door ? 'Door' : 'Window_' + index;
+  const name = opening.passage ? 'AnnexPassage' : opening.door ? 'Door' : 'Window_' + index;
   const add = (from: number, to: number, low: (angle: number) => number, high: (angle: number) => number,
     radius: (height: number) => number, material: Three.Material, label: string) =>
     addSurface(context, createRadialBand(from, to, 12, low, high, radius), material, name + '_' + label);
   add(start, innerStart, bottom, top, outerRadius, materials.trim, 'LeftTrim');
   add(innerEnd, end, bottom, top, outerRadius, materials.trim, 'RightTrim');
   add(innerStart, innerEnd, innerTop, top, outerRadius, materials.trim, 'ArchTrim');
+  if(opening.passage)return;
   if (!opening.door || opening.style === 'round' || opening.style === 'leaf') add(innerStart, innerEnd, bottom, innerBottom, outerRadius, materials.trim, 'Sill');
   if(!opening.door&&materials.stained){
     buildStainedGlass(context,name,innerStart,innerEnd,innerBottom,innerTop,insetRadius,materials.stained);
@@ -324,6 +325,16 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   const floorHeight=secondFloor?shape.stemHeight*.52:shape.stemHeight;
   const lowerShape={...shape,stemHeight:floorHeight,roofBase:foundationHeight+floorHeight};
   const openings=planOpenings(lowerShape,parameters.windowCount,decor);
+  // Reserve an existing rear window slot for a full-height opening instead of intersecting two apertures.
+  let annexAngle=Math.PI;
+  if(decor.annex&&decor.bridge){
+    const slot=openings.slice(1).reduce((best,item)=>Math.abs(item.angle-Math.PI*2)<Math.abs(best.angle-Math.PI*2)?item:best);
+    annexAngle=slot.angle-Math.PI;
+    slot.passage=true;slot.style='arched';slot.bottom=foundationHeight;
+    const passageHeight=Math.min(1.95,lowerShape.stemHeight*.84);
+    slot.shoulder=foundationHeight+passageHeight*.82;slot.rise=passageHeight*.18;
+    slot.halfAngle=Math.min(tau/(parameters.windowCount+1)*.29,.56/shape.stemRadius);
+  }
   buildStem(context,lowerShape,openings,materials);
   if(secondFloor){
     const upperShape={...shape,stemHeight:shape.stemHeight-floorHeight};
@@ -337,6 +348,8 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   if (parameters.lanterns) buildLanterns(context, shape, decor, createMaterial, isNight);
   buildWallNature(context,shape,parameters,decor,openings.map(opening=>({angle:opening.angle-Math.PI,halfAngle:opening.halfAngle,bottom:opening.bottom,top:opening.shoulder+opening.rise})));
   buildOrganicExtensions(context,shape,decor,createMaterial);
+  if(decor.roomDivider&&shape.stemRadius>=2.2)buildRoomDivider(context,lowerShape.radiusAt(lowerShape.roofBase)-.20,floorHeight,secondFloor&&decor.interiorStairs===true);
+  if(decor.annex)buildHabitableAnnex(context,shape,decor,materials,annexAngle);
   applyMushroomPatina(context.buildingGroup,materials.stem,materials.cap,shape.capRadius,shape.stemHeight,decor);
   applyRegionalPatina(context.buildingGroup,materials.stem,materials.cap,shape.capRadius,shape.stemHeight,decor,createMaterial);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
@@ -371,4 +384,50 @@ function buildDoorHardware(context:BuildingContext,opening:Opening,shape:HouseSh
   const y=opening.bottom+height*.44,angle=Three.MathUtils.lerp(start,end,.78);
   box('DoorHardware_LockPlate',.11,.18,.025,materials.hardware,at(.78,y,.035),angle);
   mesh('DoorHardware_Keyhole',new Three.SphereGeometry(.022,8,6),context.materials.dark,at(.78,y-.025,.055)).scale.set(.6,1.25,.35);
+}
+
+/** Build a hollow single-room annex with the same aperture generator as the main house. */
+function buildHabitableAnnex(context:BuildingContext,shape:HouseShape,decor:MushroomDecoration,materials:OrganicMaterials,angle:number){
+  const radius=decor.annexRadius??1.3,height=decor.annexHeight??2.5;
+  const roofRadius=radius+.50;
+  // Conservative horizontal separation between roof envelopes, including bends.
+  const distance=shape.capRadius+roofRadius+.45;
+  const center=radialPoint(angle,distance,0);
+  const annexShape:HouseShape={stemRadius:radius,stemHeight:height,roofBase:foundationHeight+height,capRadius:roofRadius,
+    radiusAt:y=>radius*(1.03-.10*Three.MathUtils.clamp((y-foundationHeight)/height,0,1))};
+  const first=context.buildingGroup.children.length;
+  const {mesh,box,tube}=fixtureWriter(context),m=context.materials;
+  mesh('Foundation',new Three.CylinderGeometry(radius*1.07,radius*1.10,foundationHeight,40),m.foundation,new Three.Vector3(0,foundationHeight/2,0));
+  mesh('Floor',new Three.CylinderGeometry(radius-.09,radius-.09,.06,40),m.woodAccent,new Three.Vector3(0,foundationHeight-.03,0));
+  const openings=planOpenings(annexShape,2,{...decor,door:'arched',window:'round',doorWidth:1.15,doorHeight:1,windowSize:.85,windows:[]});
+  openings[0]!.passage=decor.bridge===true;
+  // The portal faces the main house, and its threshold shares the bridge level.
+  buildStem(context,annexShape,openings,materials);
+  const base=annexShape.roofBase;
+  mesh('Cap',createRadialProfile([{radius:roofRadius,height:base},{radius:roofRadius*.93,height:base+.35},{radius:roofRadius*.62,height:base+.78},{radius:roofRadius*.27,height:base+.98},{radius:0,height:base+1.03}],40),materials.cap,new Three.Vector3());
+  mesh('Underside',createRadialProfile([{radius:0,height:base-.04},{radius:radius*.90,height:base-.04},{radius:roofRadius,height:base}],40),materials.underside,new Three.Vector3());
+  if(!decor.bridge)box('EntranceStep',.86,.14,.40,m.pavement,new Three.Vector3(0,.07,annexShape.radiusAt(foundationHeight)+.16));
+  const transform=new Three.Matrix4().makeTranslation(center.x,0,center.z).multiply(new Three.Matrix4().makeRotationY(angle+Math.PI));
+  for(const part of context.buildingGroup.children.slice(first)){
+    part.name='Secondary'+part.name;
+    part.updateMatrix();part.matrix.premultiply(transform);part.matrix.decompose(part.position,part.quaternion,part.scale);
+  }
+  if(!decor.bridge)return;
+  const start=shape.radiusAt(foundationHeight)-.12;
+  const end=distance-annexShape.radiusAt(foundationHeight)+.12;
+  const length=end-start,steps=Math.max(4,Math.ceil(length/.25));
+  const width=Math.min(.82,radius*.65);
+  // Continuous deck is flush with both foundations. The supports reach the ground.
+  for(let n=0;n<steps;n++)box('AnnexBridgePlank',width,.10,length/steps+.012,m.woodAccent,radialPoint(angle,start+(n+.5)*length/steps,foundationHeight-.05),angle);
+  for(const sign of [-1,1]){
+    const lateral=new Three.Vector3(Math.cos(angle)*sign*(width/2-.045),0,-Math.sin(angle)*sign*(width/2-.045));
+    const points=Array.from({length:9},(_,n)=>radialPoint(angle,start+.23+(length-.46)*n/8,foundationHeight+.69).add(lateral));
+    tube('AnnexBridgeRope',points,.035,m.trunk);
+    const posts=Math.max(2,Math.ceil(length/.85));
+    for(let n=0;n<=posts;n++){
+      const p=radialPoint(angle,start+.23+(length-.46)*n/posts,foundationHeight+.30).add(lateral);
+      box('BridgePost',.065,.70,.065,m.trunk,p,angle);
+      box('BridgeSupport',.11,foundationHeight,.11,m.foundation,p.clone().setY(foundationHeight/2),angle);
+    }
+  }
 }

@@ -54,7 +54,7 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
-    assert.equal(recipe.generatorVersion, 7);
+    assert.equal(recipe.generatorVersion, 8);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
@@ -218,4 +218,17 @@ test('pátina regional agrupa triângulos sem alterar posições nem UVs',()=>{
     });
     assert.ok(grouped>0);
   }finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);materials.forEach(material=>material.dispose());}
+});
+
+test('anexo com paredes ocas, vãos reais, piso e passagem em ambos os volumes',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);p.mushroom.stemRadius=2.5;
+  p.mushroom.decoration=normalizeDecoration({annex:true,bridge:true,roomDivider:true});
+  const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
+  try{
+    for(const name of ['AnnexPassage_ArchTrim','SecondaryAnnexPassage_ArchTrim','SecondaryFloor','SecondaryCap','SecondaryInnerWall_1','AnnexBridgePlank','BridgeSupport','InteriorRoomDivider'])assert.ok(result.buildingGroup.getObjectByName(name),name);
+    assert.ok(!result.buildingGroup.getObjectByName('AnnexPassage_Inset'));
+    assert.ok(!result.buildingGroup.getObjectByName('SecondaryAnnexPassage_Inset'));
+    assert.equal(result.buildingGroup.children.filter(o=>/^Window_\d+_Inset$/.test(o.name)).length,p.mushroom.windowCount-1);
+    const obj=serializeWavefrontObject(result.buildingGroup,'mushroomHouse',new Date(0));assert.ok(!obj.includes('NaN'));
+  }finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
 });

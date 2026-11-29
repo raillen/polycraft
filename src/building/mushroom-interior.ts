@@ -28,3 +28,18 @@ export function buildOrganicUpperFloor(context:BuildingContext,radius:number,hei
   tube('UpperFloorGuard',guard,.035,materials.woodAccent);
   for(let i=0;i<guard.length;i+=5)box('UpperFloorGuardPost',.045,.72,.045,materials.darkMetal,guard[i]!.clone().add(new Three.Vector3(0,-.36,0)));
 }
+
+/** Two partition segments and a clear central opening, with a stairwell reserve. */
+export function buildRoomDivider(context:BuildingContext,radius:number,height:number,stairs:boolean){
+  const {box}=fixtureWriter(context),m=context.materials;
+  const gap=stairs?1.25:.48;
+  const length=radius-gap-.06;
+  if(length<.22)return;
+  const wallHeight=Math.max(1.8,height-.14);
+  for(const sign of [-1,1]){
+    const x=sign*(gap+length/2);
+    box('InteriorRoomDivider',length,wallHeight,.12,m.woodAccent,new Three.Vector3(x,.22+wallHeight/2,0));
+    box('InteriorDividerSkirting',length,.10,.15,m.frame,new Three.Vector3(x,.27,0));
+  }
+  if(!stairs&&wallHeight>2.0)box('InteriorDividerLintel',gap*2,wallHeight-1.9,.12,m.woodAccent,new Three.Vector3(0,.22+1.9+(wallHeight-1.9)/2,0));
+}

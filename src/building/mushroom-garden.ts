@@ -5,7 +5,7 @@ import type { MushroomDecoration } from '../model/mushroom-decoration';
 import type { BuildingContext } from './parts';
 import { fixtureWriter } from './mushroom-fixtures';
 import { isWallSocketClear, planGardenSockets } from './mushroom-sockets';
-import { radialPoint,createRadialProfile,createCapSpot } from './mushroom-geometry';
+import { radialPoint,createCapSpot } from './mushroom-geometry';
 import type { WallReservation } from './mushroom-sockets';
 import type { ProfilePoint } from './mushroom-geometry';
 import type { CreateMaterial } from './materials';
@@ -161,27 +161,6 @@ export function buildOrganicExtensions(context:BuildingContext,shape:OrganicShap
     for(const side of [-1,1]){
       const a=angle+side*half*.8;
       tube('BalconyBrace',[radialPoint(a,shape.radiusAt(height-.5)+.02,height-.5),radialPoint(a,radius+.28,height-.08)],.055,m.trunk);
-    }
-  }
-  if(d.annex){
-    // A decorative satellite volume on a stem, with no false claim of an interior.
-    const angle=Math.PI*.7,r=shape.stemRadius+1.05;
-    const bridgeHeight=.60;
-    const center=radialPoint(angle,r,.68);
-    mesh('SecondaryStem',new Three.CylinderGeometry(.45,.58,1.36,16),m.wall,center);
-    const profile=[{radius:0,height:0},{radius:.90,height:.02},{radius:.83,height:.30},{radius:.51,height:.65},{radius:0,height:.78}];
-    mesh('SecondaryCap',createRadialProfile(profile,24),m.roof,center.clone().add(new Three.Vector3(0,.63,0)));
-    mesh('SecondaryWindow',new Three.SphereGeometry(.16,10,6),m.glass,center.clone().add(new Three.Vector3(0,.11,.45))).scale.set(1,1,.25);
-    if(d.bridge){
-      const start=shape.radiusAt(bridgeHeight)+.10,end=r-.35;
-      if(end>start){
-        for(let i=0;i<6;i++)box('AnnexBridgePlank',.52,.09,(end-start)/6+.015,m.woodAccent,radialPoint(angle,Three.MathUtils.lerp(start,end,(i+.5)/6),bridgeHeight),angle);
-        for(const sign of [-1,1]){
-          const lateral=new Three.Vector3(Math.cos(angle)*sign*.25,0,-Math.sin(angle)*sign*.25);
-          tube('AnnexBridgeRope',[radialPoint(angle,start,bridgeHeight+.48).add(lateral),radialPoint(angle,(start+end)/2,bridgeHeight+.40).add(lateral),radialPoint(angle,end,bridgeHeight+.48).add(lateral)],.025,m.trunk);
-          for(const distance of [start,end])box('BridgePost',.065,.50,.065,m.trunk,radialPoint(angle,distance,bridgeHeight+.25).add(lateral),angle);
-        }
-      }
     }
   }
 }

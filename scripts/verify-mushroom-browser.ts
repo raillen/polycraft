@@ -67,6 +67,9 @@ try {
     await page.locator('#mushroom-decor-annex').check();
     await page.locator('#mushroom-decor-spiralStairs').check();
     await page.locator('#mushroom-decor-bridge').check();
+    await page.locator('#mushroom-decor-annexRadius').fill('1.5');
+    await page.locator('#mushroom-decor-annexRadius').press('Tab');
+    await page.locator('#mushroom-decor-roomDivider').check();
     await page.locator('#mushroom-decor-doorOpening').fill('45');
     await page.locator('#mushroom-decor-doorOpening').press('Tab');
     await page.locator('#inspector-tab-geometry').click();

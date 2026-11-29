@@ -27,6 +27,9 @@ export interface MushroomDecoration {
   dormer?: boolean;
   interiorStairs?: boolean;
   upperStorey?: boolean;
+  roomDivider?: boolean;
+  annexRadius?: number;
+  annexHeight?: number;
   doorOpening?: number;
   spiralStairs?: boolean;
   bridge?: boolean;
@@ -39,12 +42,12 @@ export const decorationDefaults: Readonly<MushroomDecoration> = {
   stainedGlass: 'none', doorHardware: 'forged',
   door: 'arched', window: 'arched', lantern: 'iron', chimney: 'stone', theme: 'forest',
   density: .55, moss: .25, wear: .15, magic: .1, doorWidth: 1, doorHeight: 1, windowSize: 1,
-  lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: false, skylight:false, roofWindow:false, dormer:false, interiorStairs:false, upperStorey:false, doorOpening:0, spiralStairs:false, bridge:false, lanternAngle:.56, chimneyAngle:-1.2, smokeDensity:.5,
+  lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: false, skylight:false, roofWindow:false, dormer:false, interiorStairs:false, upperStorey:false, roomDivider:false, annexRadius:1.3, annexHeight:2.5, doorOpening:0, spiralStairs:false, bridge:false, lanternAngle:.56, chimneyAngle:-1.2, smokeDensity:.5,
 };
 export const decorationRanges = {
   density: [0,1,.05], moss: [0,1,.05], wear: [0,1,.05], magic: [0,1,.05],
   doorWidth: [.7,1.4,.05], doorHeight: [.7,1.25,.05], windowSize: [.65,1.35,.05],
-  lanternSize: [.65,1.5,.05], chimneyHeight: [.65,1.7,.05], lanternIntensity: [0,1,.05], lanternAngle:[.48,.68,.01], chimneyAngle:[-3.14,3.14,.01], smokeDensity:[0,1,.05], doorOpening:[0,75,5],
+  lanternSize: [.65,1.5,.05], chimneyHeight: [.65,1.7,.05], lanternIntensity: [0,1,.05], lanternAngle:[.48,.68,.01], chimneyAngle:[-3.14,3.14,.01], smokeDensity:[0,1,.05], doorOpening:[0,75,5], annexRadius:[1.1,1.8,.05], annexHeight:[2.3,3.2,.05],
 } as const;
 export function normalizeDecoration(input?: Partial<MushroomDecoration>): MushroomDecoration {
   const result = {...decorationDefaults};
@@ -68,6 +71,7 @@ export function normalizeDecoration(input?: Partial<MushroomDecoration>): Mushro
   result.dormer = input?.dormer === true;
   result.interiorStairs = input?.interiorStairs === true;
   result.upperStorey = input?.upperStorey === true;
+  result.roomDivider = input?.roomDivider === true;
   result.spiralStairs = input?.spiralStairs === true;
   result.bridge = input?.bridge === true;
   if(Array.isArray(input?.windows)) result.windows=input.windows.slice(0,6).map(entry=>{
