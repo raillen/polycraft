@@ -12,6 +12,7 @@ export function bindMushroomControls(actions: Actions) {
   const geometry = elementById('inspector-geometry');
   const architecture = elementById('inspector-architecture');
   const legacyGeometry = [...geometry.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+  const wallTexture = document.querySelector<HTMLElement>('[data-pill-group="wallTexture"]')?.closest<HTMLElement>('.parameter-field');
   const legacyArchitecture = [...architecture.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
   const fields = document.createElement('section');
   fields.className = 'mushroom-fields inspector-section';
@@ -80,6 +81,16 @@ export function bindMushroomControls(actions: Actions) {
   fields.append(profileLabel);
   profile.addEventListener('change', () => commit('capProfile', profile.value === 'umbrella' || profile.value === 'bell' || profile.value === 'conical' ? profile.value : 'rounded'));
 
+  const finishLabel = document.createElement('label');
+  finishLabel.className = 'mushroom-control';
+  finishLabel.textContent = 'Acabamento do chapéu';
+  const finish = document.createElement('select');
+  finish.id = 'mushroom-capFinish';
+  finish.className = 'architecture-select';
+  finish.append(new Option('Natural acetinado', 'natural'), new Option('Aveludado', 'velvet'), new Option('Envelhecido', 'weathered'));
+  finishLabel.append(finish);
+  fields.append(finishLabel);
+  finish.addEventListener('change', () => commit('capFinish', finish.value === 'velvet' || finish.value === 'weathered' ? finish.value : 'natural'));
   const asymmetryLabel = document.createElement('label');
   asymmetryLabel.className = 'mushroom-control';
   asymmetryLabel.textContent = 'Assimetria do chapéu';
@@ -112,6 +123,7 @@ export function bindMushroomControls(actions: Actions) {
   });
   function refresh() {
     const mushroom = actions.getParameters().mushroom;
+    if (wallTexture) wallTexture.hidden = Boolean(mushroom);
     fields.hidden = !mushroom;
     note.hidden = !mushroom;
     for (const child of [...legacyGeometry, ...legacyArchitecture]) child.hidden = Boolean(mushroom);
@@ -120,6 +132,7 @@ export function bindMushroomControls(actions: Actions) {
     for (const { parameter, input } of numeric) input.value = String(Number((values[parameter] ?? 0).toFixed(3)));
     for (const { parameter, input } of toggles) input.checked = values[parameter] === true;
     profile.value = values.capProfile;
+    finish.value = values.capFinish ?? 'natural';
     asymmetry.value = String(values.capAsymmetry ?? 0.32);
   }
   return refresh;

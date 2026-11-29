@@ -15,6 +15,7 @@ export interface MushroomHouseParameters {
   gillCount?: number;
   windowCount: number;
   capSpots: boolean;
+  capFinish?: 'natural' | 'velvet' | 'weathered';
   capAsymmetry?: number;
   chimney?: boolean;
   lanterns: boolean;
@@ -24,7 +25,7 @@ export interface MushroomHouseParameters {
 export const mushroomDefaults: Readonly<MushroomHouseParameters> = {
   stemRadius: 2.05, stemHeight: 3.35, capOverhang: 1.28, capHeight: 1.85,
   capProfile: 'rounded', windowCount: 3, capSpots: true, lanterns: true, seed: 42,
-  capAsymmetry: 0.32, chimney: true,
+  capAsymmetry: 0.32, chimney: true, capFinish: 'natural',
   widthScale: 1,
   depthScale: 1,
   bendX: 0,
@@ -71,6 +72,7 @@ export function normalizeMushroom(parameters: MushroomHouseParameters): Mushroom
     capSpots: parameters.capSpots === true, lanterns: parameters.lanterns === true,
     capAsymmetry: Number.isFinite(parameters.capAsymmetry) ? Math.min(0.7, Math.max(0, parameters.capAsymmetry ?? 0.32)) : 0.32,
     chimney: parameters.chimney ?? true,
+    capFinish: parameters.capFinish === 'velvet' || parameters.capFinish === 'weathered' ? parameters.capFinish : 'natural',
   };
 }
 

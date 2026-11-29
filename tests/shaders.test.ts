@@ -23,6 +23,12 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
   const textures: ProceduralTextures = {
     none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
     roof: pair, pavement: pair, grass: pair, solar: pair,
+    fungalCap: pair,
+    fungalVelvet: pair,
+    fungalWeathered: pair,
+    fungalStem: pair,
+    fungalGill: pair,
+    fungalSpot: pair,
   };
   const normal = new Three.CanvasTexture({} as HTMLCanvasElement);
   const orm = new Three.CanvasTexture({} as HTMLCanvasElement);
@@ -30,6 +36,12 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
   const realisticTextures: RealisticTextures = {
     stucco: realistic, brick: realistic, concrete: realistic, wood: realistic,
     roof: realistic, pavement: realistic, grass: realistic, solar: realistic,
+    fungalCap: realistic,
+    fungalVelvet: realistic,
+    fungalWeathered: realistic,
+    fungalStem: realistic,
+    fungalGill: realistic,
+    fungalSpot: realistic,
   };
   const environment = new Three.CubeTexture();
   const materials = createMaterialSet({
@@ -90,4 +102,18 @@ test('normais usam diferenças periódicas nas bordas', () => {
   assert.ok((normal[0] ?? 0) > 128);
   assert.ok((normal[4] ?? 255) < 128);
   assert.ok((orm[0] ?? 255) < 255);
+});
+
+import { organicSurfaceKeys, createOrganicSurfacePixels, sampleOrganicSurface } from '../src/rendering/organic-surface-data';
+
+test('superfícies orgânicas periódicas, distintas e determinísticas', () => {
+  const signatures = new Set<string>();
+  for (const key of organicSurfaceKeys) {
+    const pixels = createOrganicSurfacePixels(key, 32);
+    assert.deepEqual(pixels, createOrganicSurfacePixels(key, 32));
+    signatures.add(pixels.height.join(','));
+    assert.deepEqual(sampleOrganicSurface(key, 0, 0.31), sampleOrganicSurface(key, 1, 0.31));
+    assert.deepEqual(sampleOrganicSurface(key, 0.42, 0), sampleOrganicSurface(key, 0.42, 1));
+  }
+  assert.equal(signatures.size, organicSurfaceKeys.length);
 });

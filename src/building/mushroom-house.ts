@@ -17,15 +17,15 @@ interface HouseShape {
 }
 type OrganicMaterials = ReturnType<typeof createOrganicMaterials>;
 
-function createOrganicMaterials(context: BuildingContext, createMaterial: CreateMaterial) {
+function createOrganicMaterials(context: BuildingContext, createMaterial: CreateMaterial, parameters: MushroomHouseParameters) {
   const { colors } = context.parameters;
   return {
-    stem: context.materials.wall,
-    cap: createMaterial(colors.roof, { textureKey: 'stucco', roughness: 0.77, bumpScale: 0.025 }),
-    rim: createMaterial(new Three.Color(colors.roof).lerp(new Three.Color('#e4ae82'), 0.28), { textureKey: 'stucco', roughness: 0.82 }),
-    gill: createMaterial('#b6926d', { textureKey: 'stucco', roughness: 0.88 }),
-    underside: createMaterial('#ecd8b6', { textureKey: 'stucco', roughness: 0.89 }),
-    spot: createMaterial('#f2d9ad', { textureKey: 'stucco', roughness: 0.87, bumpScale: 0.018 }),
+    stem: createMaterial(colors.wall, { textureKey: 'fungalStem', roughness: 0.78, metalness: 0, bumpScale: 0.05 }),
+    cap: createMaterial(colors.roof, { textureKey: parameters.capFinish === 'velvet' ? 'fungalVelvet' : parameters.capFinish === 'weathered' ? 'fungalWeathered' : 'fungalCap', roughness: parameters.capFinish === 'natural' ? 0.49 : 0.82, metalness: 0, bumpScale: 0.05 }),
+    rim: createMaterial(new Three.Color(colors.roof).lerp(new Three.Color('#e4ae82'), 0.28), { textureKey: 'fungalCap', roughness: 0.72 }),
+    gill: createMaterial('#b6926d', { textureKey: 'fungalGill', roughness: 0.88 }),
+    underside: createMaterial('#ecd8b6', { textureKey: 'fungalGill', roughness: 0.89 }),
+    spot: createMaterial('#f2d9ad', { textureKey: 'fungalSpot', roughness: 0.87, bumpScale: 0.04 }),
     trim: createMaterial(colors.frame, { textureKey: 'wood', roughness: 0.7, bumpScale: 0.025 }),
     reveal: createMaterial(colors.accent, { textureKey: 'stucco', roughness: 0.9, side: Three.DoubleSide }),
     ...{ door: context.materials.door, glass: context.materials.glass, interior: context.materials.interiorBack },
@@ -247,7 +247,7 @@ function buildLanterns(context: BuildingContext, shape: HouseShape) {
 export function buildMushroomHouse(context: BuildingContext, input: MushroomHouseParameters, createMaterial: CreateMaterial) {
   const parameters = normalizeMushroom(input);
   const shape = shapeFor(parameters);
-  const materials = createOrganicMaterials(context, createMaterial);
+  const materials = createOrganicMaterials(context, createMaterial, parameters);
   buildGround(context, shape);
   const groundParts = context.buildingGroup.children.length;
   buildStem(context, shape, planOpenings(shape, parameters.windowCount), materials);

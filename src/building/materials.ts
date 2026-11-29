@@ -6,7 +6,7 @@ export interface MaterialOptions {
   opacity?: number;
   emissive?: number;
   side?: Side;
-  textureKey?: 'none' | 'stucco' | 'brick' | 'concrete' | 'wood' | 'roof' | 'pavement' | 'grass' | 'solar';
+  textureKey?: 'none' | 'stucco' | 'brick' | 'concrete' | 'wood' | 'roof' | 'pavement' | 'grass' | 'solar' | 'fungalCap' | 'fungalVelvet' | 'fungalWeathered' | 'fungalStem' | 'fungalGill' | 'fungalSpot';
   bumpScale?: number;
   roughness?: number;
   metalness?: number;
