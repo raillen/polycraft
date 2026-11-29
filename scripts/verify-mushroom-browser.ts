@@ -42,6 +42,14 @@ try {
     await page.locator('#mushroom-capAsymmetry').fill('0.55');
     await page.locator('#mushroom-capAsymmetry').press('Tab');
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/umbrella-realistic.png' });
+    await page.locator('#mushroom-capProfile').selectOption('bell');
+    for (const [key, value] of [['widthScale', '1.45'], ['depthScale', '1.2'], ['bendX', '1.1'], ['bendZ', '-0.6'], ['twist', '18']]) {
+      await page.locator('#mushroom-' + key).fill(value);
+      await page.locator('#mushroom-' + key).press('Tab');
+    }
+    await page.locator('#mushroom-capFinish').selectOption('weathered');
+    await page.waitForTimeout(750);
+    await page.locator('#viewport-canvas').screenshot({ path: destination + '/bent-weathered.png' });
     await page.locator('#btn-day-night').click();
     await page.waitForTimeout(750);
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/umbrella-night.png' });

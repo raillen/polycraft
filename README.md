@@ -32,9 +32,11 @@ compatíveis com a publicação em um subdiretório.
 
 ## Arquitetura orgânica
 
+O refinamento v2 inclui seis superfícies orgânicas PBR, quatro perfis de chapéu, escala independente, bend, torção e controles de manchas/lamelas.
+
 [Prévia interativa da Casa-cogumelo](https://raillen.github.io/polycraft/mushroom-house/) (build experimental separado).
 
-A [Casa-cogumelo](docs/mushroom-house.md) tem gerador radial próprio, dois perfis de cobertura, vãos arqueados, jardim e controles exclusivos. A receita registra os parâmetros orgânicos; os quatro presets originais continuam preservados. Consulte o documento para limites e validação.
+A [Casa-cogumelo](docs/mushroom-house.md) tem gerador radial próprio, quatro perfis de cobertura, vãos arqueados, jardim e controles exclusivos. A receita registra os parâmetros orgânicos; os quatro presets originais continuam preservados. Consulte o documento para limites e validação.
 
 ## Shaders
 

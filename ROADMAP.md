@@ -15,6 +15,8 @@
 
 ## Próximos pontos de manutenção
 
+- Revisar capturas WebGL v2, especialmente deformações extremas, costuras e materiais orgânicos; manter a miniatura real e LOD como pendências.
+
 - Revisar visualmente a Casa-cogumelo, registrar miniatura real, avaliar LODs, claraboia e varanda; desenvolver cápsula e colmeia em etapas futuras.
 
 - Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.

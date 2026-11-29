@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Refinado o laboratório Casa-cogumelo com seis superfícies orgânicas PBR sob demanda, quatro perfis, dimensões ampliadas, escala independente, bend CPU em dois eixos, torção, contagem de manchas/lamelas e acabamento selecionável. Receita orgânica v2; modelos convencionais preservados.
+
 - Refinado o protótipo Casa-cogumelo com assimetria compartilhada entre chapéu, manchas e nervuras, chaminé opcional e inicialização dedicada da prévia em `/mushroom-house/`. Ajustado runner de verificação WebGL.
 
 - Implementado protótipo procedural Casa-cogumelo: categoria orgânica, formas radiais, dois perfis de cobertura, vãos arqueados, decoração seedada, controles, compatibilidade com materiais e exportação OBJ/JSON. Revisão visual, miniatura real, LOD e acessórios avançados permanecem pendentes.
