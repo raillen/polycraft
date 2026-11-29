@@ -202,3 +202,7 @@ As mudanças entregues estão no [changelog](CHANGELOG.md).
 
 A primeira entrega proposta é a árvore frondosa. A ordem artística das primeiras 25 famílias e as ondas de entrega estão no [índice do catálogo](docs/props/README.md). Marque um item concluído somente após implementação, revisão visual, testes e validação dos formatos de exportação.
 
+
+## Expansão Casa-cogumelo
+
+Veja [especificação das oito fases](docs/mushroom-decoration.md): portas/janelas, lanternas/chaminés, natureza, props, sockets, ampliações, magia e temas. Acompanhar entrega e validação por fase.

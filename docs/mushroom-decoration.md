@@ -1,0 +1,34 @@
+# Casa-cogumelo — expansão de arquitetura e decoração (fases 1–8)
+
+Estado inicial: especificação proposta; implementação e revisão visual por fase. A meta é qualidade comparável aos presets convencionais, não apenas quantidade de objetos. As oito fases compartilham uma receita determinística, slots de material e o motor de deformação. Referências de linguagem: [Tiny Glade](https://store.steampowered.com/app/2198150/Tiny_Glade/), [Storybook architecture](https://www.storybookers.com/), [RHS](https://www.rhs.org.uk/), [Blender Simple Deform](https://docs.blender.org/manual/en/latest/modeling/modifiers/deform/simple_deform.html). Não copiar assets nem alegar validação por imagens conceituais.
+
+## F1 — Portas e janelas
+Portas: circular, arqueada medieval, ogival, assimétrica, dupla, folha, vitral, portal de raízes e rúnica. Parâmetros: largura, altura, ângulo, espessura, tábuas, curvatura, maçaneta, dobradiças, moldura e abertura. Janelas: circular, oval, gótica, losangular, venezianas, rosácea, mansarda, folha, saliente. Controles de posição individual, vidros coloridos, cortinas, floreiras e iluminação individual. O contorno deve determinar o recorte real, moldura e vidro; impedir cruzamento de vãos e preservar soleira da porta. A mansarda exige recorte do chapéu próprio.
+
+## F2 — Iluminação e chaminés
+Lanternas: medieval de parede, suspensa em galho, cristal, cogumelo luminoso, pote de vaga-lumes e poste. Controlar tamanho, altura, cor, intensidade, corrente e modo noturno. Chaminés: pedra, curvada, espiral, cobre, orgânica e ornamentada; altura, posição e curvatura, boca escura, apoio real. Fumaça opcional, sem exportar partículas como geometria estática.
+
+## F3 — Natureza
+Musgo e líquens em cobertura/base, raízes estruturais, heras e cipós, samambaias, trevos, flores silvestres, cogumelos menores. Densidade e seed independentes; cobertura de musgo e desgaste reguláveis. Usar superfície ou ponto de apoio, reservar vãos, limitar triângulos. Desgaste por umidade/chuva e madeira envelhecida requer mapas ou máscaras coerentes com PBR.
+
+## F4 — Props
+Objetos cotidianos: barris, caixotes, cestos, sacos, lenha, baldes, regadores, vassouras e ferramentas. Mobiliário: bancos, mesas, cadeiras, banquinhos-cogumelo, balanços e redes. Sinalização: placas suspensas, letreiros, correio, números e brasões. Paisagismo: poços, fontes, cercas de galhos, portões, caminhos sinuosos, lagos, pedras e hortas. Magia: cristais, caldeirões, poções, livros, altares, sinos de vento e pedras rúnicas. Modelos low poly originais, materiais existentes, geometria apoiada; opção de desligar grupos.
+
+## F5 — Sockets e distribuição
+Contrato de socket: id, superfície (parede, chapéu, solo), posição, orientação, envelope de reserva, grupo e seed derivada. Separar sockets arquitetônicos de decoração; manter faixa livre na entrada e nos vãos. Distribuir por ângulo e distância, rejeitar colisão de envelopes. Usar o mesmo bend/torção/escala da casa para componentes anexados; solo não sofre bend. Reusar nos futuros geradores; teste de determinismo e de limites. Não alegar ausência universal de interseções apenas com reservas aproximadas.
+
+## F6 — Ampliação arquitetônica
+Varanda curva e guarda-corpo, escadas espirais com chegada à varanda, toldo de folha, chapéus secundários habitáveis, pontes suspensas entre volumes, raízes de apoio. Conectores e acesso contínuo, evitar interseção com chapéu e vãos. Distinguir prop visual de extensão habitável; interior completo e navegação não implícitos.
+
+## F7 — Magia e animação
+Lamelas e manchas emissivas com cor/intensidade, modo noturno, fumaça com origem na chaminé após deformação, esporos/partículas opcionais. Limitar emissão, contar partículas e evitar sombras indevidas; OBJ preserva só geometria estática, JSON guarda controles. Sem simulação de luz indireta real ou física de fluidos.
+
+## F8 — Temas
+Forest Cottage (madeira, pedra, flores, luz quente); Witch House (poções, chaminé curva, corvos, cristais); Elven Residence (ogivas, folhas, ouro); Bioluminescent (lamelas e manchas luminosas); Steampunk (cobre, tubos, engrenagens); Ancient Ruins (desgaste, hera, rachaduras); Winter Cottage (neve, gelo); Alien Habitat (membranas, biomateriais). Aplicar combinações de geometria, acessórios, paleta e materiais de forma explícita, permitindo edição posterior. Controles globais de densidade, musgo, desgaste e magia. Não sobrescrever escolhas sem seleção explícita de tema.
+
+## Aceite e execução
+- Preservar hashes e receitas dos quatro presets históricos; nova receita versionada, valores normalizados, seed estável.
+- Verificar contornos, suporte, normais, UV, finitude e exportação OBJ/JSON; testar combinações e extremos de bend, escala e torção.
+- Rodar npm test, npm run build e uma sessão WebGL; capturas dia/noite, Standard e Realistic Low Poly. Comparar com presets existentes, revisar manualmente artefatos e proporções.
+- Publicar apenas revisão fixa no laboratório /mushroom-house/; não mesclar gerador sem revisão.
+- Registrar entrega e pendências por fase. Variantes simplificadas não equivalem à implementação integral de todos os controles e acessórios.

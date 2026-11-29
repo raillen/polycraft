@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Documentado plano de decoração e arquitetura da Casa-cogumelo em oito fases, com critérios de aceitação.
+
 - Refinado o laboratório Casa-cogumelo com seis superfícies orgânicas PBR sob demanda, quatro perfis, dimensões ampliadas, escala independente, bend CPU em dois eixos, torção, contagem de manchas/lamelas e acabamento selecionável. Receita orgânica v2; modelos convencionais preservados.
 
 - Refinado o protótipo Casa-cogumelo com assimetria compartilhada entre chapéu, manchas e nervuras, chaminé opcional e inicialização dedicada da prévia em `/mushroom-house/`. Ajustado runner de verificação WebGL.

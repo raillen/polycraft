@@ -91,3 +91,5 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
 - [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no roadmap; não representa categorias já disponíveis no editor.
 
+
+- [Especificação de decoração da Casa-cogumelo (fases 1–8)](docs/mushroom-decoration.md).
