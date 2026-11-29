@@ -37,7 +37,8 @@ function shapeFor(parameters: MushroomHouseParameters): HouseShape {
   return { stemRadius, stemHeight, roofBase, capRadius: stemRadius + capOverhang,
     radiusAt: height => {
       const progress = Three.MathUtils.clamp((height - foundationHeight) / stemHeight, 0, 1);
-      return stemRadius * (1.06 - 0.16 * progress + 0.045 * Math.sin(progress * Math.PI));
+      // Linear taper keeps adjacent radial bands watertight even where their vertical subdivisions differ.
+      return stemRadius * (1.06 - 0.16 * progress);
     },
   };
 }

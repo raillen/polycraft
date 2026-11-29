@@ -30,9 +30,9 @@ function inspect(profile: 'rounded' | 'umbrella', extreme: 'min' | 'max' | 'defa
       const uv = geometry.getAttribute('uv');
       assert.equal(positions.count, normal.count);
       assert.equal(positions.count, uv.count);
-      for (const value of positions.array) assert.ok(Number.isFinite(value), object.name);
-      for (const value of normal.array) assert.ok(Number.isFinite(value), object.name);
-      for (const value of uv.array) assert.ok(Number.isFinite(value), object.name);
+      for (const value of Array.from(positions.array)) assert.ok(Number.isFinite(value), object.name);
+      for (const value of Array.from(normal.array)) assert.ok(Number.isFinite(value), object.name);
+      for (const value of Array.from(uv.array)) assert.ok(Number.isFinite(value), object.name);
       if (object.name === 'MushroomCap' || object.name.startsWith('StemWall') || object.name.startsWith('ArchWall')) {
         for (let i = 0; i < positions.count; i += 3) {
           const a = new Three.Vector3().fromBufferAttribute(positions, i);
