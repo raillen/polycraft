@@ -251,3 +251,5 @@ As mudanças entregues estão no [changelog](CHANGELOG.md).
 - [ ] Dioramas
 
 A primeira entrega proposta é a árvore frondosa. A ordem artística das primeiras 25 famílias e as ondas de entrega estão no [índice do catálogo](docs/props/README.md). Marque um item concluído somente após implementação, revisão visual, testes e validação dos formatos de exportação.
+
+- Revisar a prévia v5 da Casa-cogumelo isolada, priorizando qualidade, encaixes e exportação com materiais; composição de cenário fica fora do escopo deste gerador.

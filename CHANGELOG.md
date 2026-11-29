@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Fixada revisão v5 da prévia Casa-cogumelo, focada na construção isolada, com novos materiais e componentes arquitetônicos. Gerador permanece em branch experimental.
+
 - Integrado o modo Realistic Low Poly ao desgaste da fachada, com mapas PBR dimensionados para cada parede. Corrigidos os fixtures dos testes de materiais.
 - Adicionados telhados em L, T e U com rincões e uma laje inferior que fecha os recessos. As águas e os apoios dos acessórios usam a mesma superfície.
 - Adicionadas portas em arco e ogiva com recortes na parede, abertura adaptativa da entrada e opção de abrir o portão basculante. **Ver encaixes** mostra os bloqueios no giro.
