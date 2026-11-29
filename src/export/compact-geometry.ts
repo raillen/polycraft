@@ -4,7 +4,7 @@ import * as Three from 'three';
 export function compactGeometry(source:Three.BufferGeometry){
   const names=Object.keys(source.attributes).sort();
   const attributes=names.map(name=>source.getAttribute(name));
-  if(attributes.some(attribute=>!(attribute instanceof Three.BufferAttribute)))return source;
+  if(attributes.some(attribute=>!(attribute instanceof Three.BufferAttribute)||!(attribute.array instanceof Float32Array)))return source;
   const position=source.getAttribute('position');
   if(!position||position.count===0||attributes.some(attribute=>attribute.count!==position.count))return source;
   if(Object.keys(source.morphAttributes).length)return source;
@@ -20,7 +20,7 @@ export function compactGeometry(source:Three.BufferGeometry){
   if(representatives.length===position.count)return source;
   const result=source.clone();
   for(const [n,attribute] of attributes.entries()){
-    const array=attribute.array.slice(0,representatives.length*attribute.itemSize);
+    const array=new Float32Array(representatives.length*attribute.itemSize);
     for(const [newIndex,oldIndex] of representatives.entries())for(let c=0;c<attribute.itemSize;c++)array[newIndex*attribute.itemSize+c]=attribute.array[oldIndex*attribute.itemSize+c]!;
     result.setAttribute(names[n]!,new Three.BufferAttribute(array,attribute.itemSize,attribute.normalized));
   }
