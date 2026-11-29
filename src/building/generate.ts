@@ -33,12 +33,20 @@ import { buildFloorWindows } from './windows';
 import { buildMushroomHouse } from './mushroom-house';
 import { planFloorWindows } from './window-layout';
 
+export interface GeneratedBuilding {
+  buildingGroup: Three.Group;
+  smokeGroup: Three.Group;
+  smokePuffs: SmokePuff[];
+  facadeAdjustments: BayWindowAdjustment[];
+  diagnostics: BuildingDiagnostics;
+}
+
 export function generateBuilding(
   parameters: BuildingParameters,
   isNight: boolean,
   createMaterial: CreateMaterial,
   outlineMaterial: Three.ShaderMaterial | null = null,
-) {
+): GeneratedBuilding {
   const buildingGroup = new Three.Group();
   const smokeGroup = new Three.Group();
   const smokePuffs: SmokePuff[] = [];
@@ -49,16 +57,11 @@ export function generateBuilding(
   try {
     if (parameters.mushroom) {
       buildMushroomHouse(context, parameters.mushroom, createMaterial, isNight);
-      return {
-        buildingGroup,
-        smokeGroup,
-        smokePuffs,
-        facadeAdjustments: [],
-        diagnostics: {
-          floors: [],
-          roof: { footprints: [], adjustments: [], sample: () => undefined, baseY: 0, offsetZ: 0 },
-        },
+      const diagnostics: BuildingDiagnostics = {
+        floors: [],
+        roof: { footprints: [], adjustments: [], sample: () => undefined, baseY: 0, offsetZ: 0 },
       };
+      return { buildingGroup, smokeGroup, smokePuffs, facadeAdjustments: [], diagnostics };
     }
     const { facadeAdjustments, diagnostics } = assembleBuilding(context);
     return { buildingGroup, smokeGroup, smokePuffs, facadeAdjustments, diagnostics };
