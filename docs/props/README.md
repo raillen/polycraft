@@ -4,6 +4,10 @@
 
 Plano de expansão além de casas e prédios, consolidado da análise de 27/11/2026. **138 famílias e composições planejadas**, não assets já entregues. Variantes podem gerar muitos presets. A ordem é uma proposta estratégica baseada em reutilização, impacto visual e complexidade, não pesquisa de mercado.
 
+## Expansão arquitetônica complementar
+
+O [catálogo arquitetônico](../architecture/README.md) detalha 60 arquétipos de construções convencionais e experimentais. Há sobreposição com este catálogo de 138 famílias; não somar os totais como itens únicos. Reutilizar contratos, motores e geradores P0–P4 e manter o acompanhamento no roadmap.
+
 ## Documentos
 
 | Prioridade | Famílias | Guia | Objetivo |

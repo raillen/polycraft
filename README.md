@@ -123,6 +123,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
 - [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no roadmap; não representa categorias já disponíveis no editor.
 
+- [Catálogo de expansão arquitetônica](docs/architecture/README.md): 60 fichas propostas de edifícios convencionais, orgânicos, fantásticos e de ficção científica, com controles, motores, materiais, critérios de aceite e referências pesquisadas. Complementa P0–P4; não indica modelos implementados.
 
 - [Ficha da Casa-cogumelo](docs/mushroom-house.md) descreve controles, geometria, materiais, exportação e limites.
 - [Especificação das oito fases](docs/mushroom-decoration.md) registra a implementação transversal e as pendências de decoração.

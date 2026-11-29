@@ -259,3 +259,16 @@ A primeira entrega proposta é a árvore frondosa. A ordem artística das primei
 - [ ] Revisar desempenho real, máscaras PBR contínuas, colisões e compatibilidade GLB em outros motores.
 - [ ] Revisar circulação, divisórias, anexo habitável e encaixes universais.
 - [ ] Registrar miniatura real e manter a composição de cenário fora do escopo do gerador.
+
+## Expansão arquitetônica (planejada)
+
+O [catálogo arquitetônico](docs/architecture/README.md) documenta 60 arquétipos (30 convencionais e 30 experimentais), com sobreposição parcial ao catálogo P0–P4. Não somar os números como famílias únicas. A ordem é proposta, não cronograma.
+
+- [ ] A0: reconciliar Casa Terraço, encaixes, GLB e vegetação das branches existentes com a main e Realistic Low Poly.
+- [ ] A1: chalé, cafeteria, celeiro e taverna; validar reutilização do gerador atual.
+- [ ] A2: mansão, casa medieval, galpão e arranha-céu; layout e LOD modular.
+- [ ] A3: casa-cogumelo, casa-colmeia e cápsula futurista; validar motores de forma e conectores.
+- [ ] A4: casa enterrada, concha, biodomo e base marciana; validar cascas e terreno.
+- [ ] A5: catedral, castelo flutuante, base submarina e estação orbital; validar composição complexa.
+
+As demais famílias seguem as fichas [convencionais](docs/architecture/CONVENCIONAL.md) e [experimentais](docs/architecture/EXPERIMENTAL.md). A [fundação](docs/architecture/FUNDACAO.md) define qualidade, compatibilidade e exportação; [referências](docs/architecture/REFERENCIAS.md) orientam arte sem copiar assets. Nenhum novo gerador nesta entrega documental.
