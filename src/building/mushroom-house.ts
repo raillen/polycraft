@@ -2,6 +2,9 @@ import * as Three from 'three';
 import { createMushroomRandom, normalizeMushroom } from '../model/mushroom-house';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
+import { normalizeDecoration } from '../model/mushroom-decoration';
+import type { MushroomDecoration } from '../model/mushroom-decoration';
+import { buildOpeningOrnaments, buildStyledLantern, buildStyledChimney } from './mushroom-fixtures';
 import { deformMushroomAssembly } from './mushroom-deformation';
 import type { CreateMaterial } from './materials';
 import type { BuildingContext } from './parts';
@@ -10,7 +13,7 @@ import type { ProfilePoint, RadialSample } from './mushroom-geometry';
 
 const tau = Math.PI * 2;
 const foundationHeight = 0.22;
-interface Opening { angle: number; halfAngle: number; bottom: number; shoulder: number; rise: number; door: boolean }
+interface Opening { angle: number; halfAngle: number; bottom: number; shoulder: number; rise: number; door: boolean; style: string }
 interface HouseShape {
   stemRadius: number; stemHeight: number; roofBase: number; capRadius: number;
   radiusAt: (height: number) => number;
@@ -49,21 +52,34 @@ function addSurface(context: BuildingContext, geometry: Three.BufferGeometry, ma
 }
 
 function topOf(opening: Opening, angle: number) {
-  const position = Three.MathUtils.clamp((angle - opening.angle) / opening.halfAngle, -1, 1);
-  return opening.shoulder + opening.rise * Math.sqrt(Math.max(0, 1 - position * position));
+  const x = Three.MathUtils.clamp((angle - opening.angle) / opening.halfAngle, -1, 1);
+  const arc = Math.sqrt(Math.max(0,1-x*x));
+  const style = opening.style;
+  if (style === 'pointed' || style === 'gothic' || style === 'leaf') return opening.shoulder + opening.rise * (1-Math.abs(x));
+  if (style === 'diamond') return opening.shoulder + opening.rise * (1-Math.abs(x));
+  if (style === 'crooked') return opening.shoulder + opening.rise * arc + opening.rise * .24 * x;
+  return opening.shoulder + opening.rise * arc;
+}
+function bottomOf(opening: Opening, angle: number) {
+  const x = Three.MathUtils.clamp((angle-opening.angle)/opening.halfAngle,-1,1);
+  const round = ['round','oval','rose','leaf','diamond'].includes(opening.style);
+  if (!round) return opening.bottom;
+  const arc = opening.style === 'diamond' || opening.style === 'leaf' ? 1-Math.abs(x) : Math.sqrt(Math.max(0,1-x*x));
+  return opening.bottom + Math.max(0, opening.shoulder-opening.bottom-.22)*(1-arc);
 }
 
-function planOpenings(shape: HouseShape, count: number): Opening[] {
-  const doorWidth = Math.min(1.4, shape.stemRadius * 0.75);
+function planOpenings(shape: HouseShape, count: number, decor: MushroomDecoration): Opening[] {
+  const doorWidth = Math.min(1.4 * decor.doorWidth, shape.stemRadius * 0.75);
+  const doorHeight = Math.min(1.87 * decor.doorHeight, shape.stemHeight * .84);
   const door: Opening = { angle: Math.PI, halfAngle: doorWidth / (shape.stemRadius * 2),
-    bottom: foundationHeight, shoulder: foundationHeight + 1.37, rise: 0.5, door: true };
+    bottom: foundationHeight, shoulder: foundationHeight + doorHeight * .70, rise: doorHeight * .30, door: true, style: decor.door };
   // The door is positioned at +Z after shifting this ordered angular domain by pi.
   const windows = Array.from({ length: count }, (_, index): Opening => ({
     angle: Math.PI + (index + 1) * tau / (count + 1),
-    halfAngle: Math.min(0.30, 0.52 / shape.stemRadius),
-    bottom: foundationHeight + shape.stemHeight * 0.37,
+    halfAngle: Math.min(0.30, 0.52 * decor.windowSize / shape.stemRadius),
+    bottom: foundationHeight + shape.stemHeight * (0.50 - 0.13 * decor.windowSize),
     shoulder: foundationHeight + shape.stemHeight * 0.54,
-    rise: shape.stemHeight * 0.13, door: false,
+    rise: shape.stemHeight * 0.13 * decor.windowSize, door: false, style: decor.window,
   }));
   return [door, ...windows];
 }
@@ -85,18 +101,22 @@ function buildStem(context: BuildingContext, shape: HouseShape, openings: Openin
       band(previousEnd, start, segments, lower, upper, shape.radiusAt, materials.stem, 'StemWall_' + index);
     }
     const openingTop = (angle: number) => topOf(opening, angle);
-    if (opening.bottom > foundationHeight) band(start, end, 12, lower, () => opening.bottom, shape.radiusAt, materials.stem, 'SillWall_' + index);
+    if (opening.bottom > foundationHeight || ['round','leaf'].includes(opening.style)) band(start, end, 12, lower, angle => bottomOf(opening,angle), shape.radiusAt, materials.stem, 'SillWall_' + index);
     band(start, end, 12, openingTop, upper, shape.radiusAt, materials.stem, 'ArchWall_' + index);
     const boundary: RadialSample[] = [];
     const sample = (angle: number, height: number) => ({ angle: rotate(angle), radius: shape.radiusAt(height), height });
-    boundary.push(sample(start, opening.bottom));
+    boundary.push(sample(start, bottomOf(opening,start)));
     for (let step = 0; step <= 12; step++) {
       const angle = start + (end - start) * step / 12;
       boundary.push(sample(angle, openingTop(angle)));
     }
-    boundary.push(sample(end, opening.bottom), sample(start, opening.bottom));
+    for (let step = 12; step >= 0; step--) {
+      const angle = start + (end-start)*step/12;
+      boundary.push(sample(angle,bottomOf(opening,angle)));
+    }
     addSurface(context, createOpeningReveal(boundary, 0.16), materials.reveal, 'OpeningReveal_' + index);
     buildOpening(context, shape, opening, materials, index);
+    buildOpeningOrnaments(context, opening.style, opening.door, rotate(opening.angle), opening.halfAngle, opening.bottom, opening.shoulder+opening.rise, shape.radiusAt, index);
     previousEnd = end;
   });
   if (domainEnd > previousEnd) band(previousEnd, domainEnd, Math.max(2, Math.ceil((domainEnd - previousEnd) / tau * 48)),
@@ -107,13 +127,13 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
   const start = opening.angle - Math.PI - opening.halfAngle;
   const end = opening.angle - Math.PI + opening.halfAngle;
   const top = (angle: number) => topOf(opening, angle + Math.PI);
-  const bottom = () => opening.bottom;
+  const bottom = (angle: number) => bottomOf(opening,angle+Math.PI);
   const borderAngle = 0.055;
   const borderHeight = opening.door ? 0.11 : 0.09;
   const outerRadius = (height: number) => shape.radiusAt(height) + 0.045;
   const insetRadius = (height: number) => shape.radiusAt(height) - 0.075;
   const innerStart = start + borderAngle, innerEnd = end - borderAngle;
-  const innerBottom = () => opening.bottom + borderHeight;
+  const innerBottom = (angle: number) => bottom(angle) + borderHeight;
   const innerTop = (angle: number) => top(angle) - borderHeight;
   const name = opening.door ? 'Door' : 'Window_' + index;
   const add = (from: number, to: number, low: (angle: number) => number, high: (angle: number) => number,
@@ -122,8 +142,8 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
   add(start, innerStart, bottom, top, outerRadius, materials.trim, 'LeftTrim');
   add(innerEnd, end, bottom, top, outerRadius, materials.trim, 'RightTrim');
   add(innerStart, innerEnd, innerTop, top, outerRadius, materials.trim, 'ArchTrim');
-  if (!opening.door) add(innerStart, innerEnd, bottom, innerBottom, outerRadius, materials.trim, 'Sill');
-  add(innerStart, innerEnd, opening.door ? bottom : innerBottom, innerTop, insetRadius,
+  if (!opening.door || opening.style === 'round' || opening.style === 'leaf') add(innerStart, innerEnd, bottom, innerBottom, outerRadius, materials.trim, 'Sill');
+  add(innerStart, innerEnd, opening.door && opening.style !== 'round' && opening.style !== 'leaf' ? bottom : innerBottom, innerTop, insetRadius,
     opening.door ? materials.door : materials.glass, 'Inset');
   if (opening.door) {
     const height = opening.bottom + 0.86;
@@ -133,8 +153,8 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
     add(innerStart, innerEnd, innerBottom, innerTop, height => shape.radiusAt(height) - 0.16, materials.interior, 'Recess');
     const center = (innerStart + innerEnd) * 0.5;
     add(center - 0.018, center + 0.018, innerBottom, innerTop, outerRadius, materials.trim, 'Mullion');
-    const rail = opening.bottom + 0.24;
-    add(innerStart, innerEnd, () => rail, () => rail + 0.065, outerRadius, materials.trim, 'Crossbar');
+    const rail = (angle: number) => (innerBottom(angle)+innerTop(angle))*.5;
+    add(innerStart, innerEnd, angle => rail(angle)-.025, angle => rail(angle)+.025, outerRadius, materials.trim, 'Crossbar');
   }
 }
 
@@ -196,7 +216,11 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
   for (const part of context.buildingGroup.children.slice(firstCapPart)) {
     if (part instanceof Three.Mesh) deformMushroomCap(part.geometry, shape.capRadius, parameters.capAsymmetry ?? 0.32, parameters.seed * 0.01);
   }
-  if (parameters.chimney) buildChimney(context, shape, crown);
+  if (parameters.chimney) {
+    const position = radialPoint(-1.2, shape.capRadius*.38,0);
+    position.y = sampleProfileHeight(crown,Math.hypot(position.x,position.z));
+    buildStyledChimney(context, position, normalizeDecoration(parameters.decoration), parameters);
+  }
 }
 
 function buildGround(context: BuildingContext, shape: HouseShape) {
@@ -230,17 +254,10 @@ function buildGround(context: BuildingContext, shape: HouseShape) {
   }
 }
 
-function buildLanterns(context: BuildingContext, shape: HouseShape) {
-  const { addPart, buildingGroup: group, materials } = context;
-  for (const side of [-1, 1]) {
-    const angle = side * 0.56;
-    const height = foundationHeight + 1.42;
-    const position = radialPoint(angle, shape.radiusAt(height) + 0.20, height);
-    addPart(group, new Three.CylinderGeometry(0.12, 0.15, 0.07, 6), materials.darkMetal, [position.x, height - 0.13, position.z], [0, angle, 0], 'LanternBase', false);
-    addPart(group, new Three.CylinderGeometry(0.105, 0.11, 0.20, 6), materials.warmBulb, [position.x, height, position.z], [0, angle, 0], 'LanternGlow', false);
-    addPart(group, new Three.ConeGeometry(0.16, 0.12, 6), materials.darkMetal, [position.x, height + 0.15, position.z], [0, angle, 0], 'LanternRoof', false);
-    const support = radialPoint(angle, shape.radiusAt(height) + 0.08, height - 0.15);
-    addPart(group, createBeveledBox(0.08, 0.08, 0.28, 0.015), materials.darkMetal, [support.x, support.y, support.z], [0, angle, 0], 'LanternBracket', false);
+function buildLanterns(context: BuildingContext, shape: HouseShape, decor: MushroomDecoration) {
+  for (const side of [-1,1]) {
+    const angle = side*.56, height = foundationHeight+1.42;
+    buildStyledLantern(context,radialPoint(angle,shape.radiusAt(height)+.20,height),angle,decor);
   }
 }
 
@@ -250,21 +267,10 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   const materials = createOrganicMaterials(context, createMaterial, parameters);
   buildGround(context, shape);
   const groundParts = context.buildingGroup.children.length;
-  buildStem(context, shape, planOpenings(shape, parameters.windowCount), materials);
+  const decor = normalizeDecoration(parameters.decoration);
+  buildStem(context, shape, planOpenings(shape, parameters.windowCount, decor), materials);
   buildCap(context, shape, parameters, materials);
-  if (parameters.lanterns) buildLanterns(context, shape);
+  if (parameters.lanterns) buildLanterns(context, shape, decor);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
 }
 
-function buildChimney(context: BuildingContext, shape: HouseShape, crown: readonly ProfilePoint[]) {
-  const { addPart, buildingGroup: group, materials } = context;
-  const position = radialPoint(-1.2, shape.capRadius * 0.38, 0);
-  const y = sampleProfileHeight(crown, Math.hypot(position.x, position.z));
-  // Embed the stack in the crown; the cap deformation is zero this close to the center.
-  addPart(group, createBeveledBox(0.46, 0.76, 0.46, 0.045), materials.foundation,
-    [position.x, y + 0.20, position.z], [0, 0.2, 0], 'OrganicChimneyStack');
-  addPart(group, createBeveledBox(0.58, 0.12, 0.58, 0.025), materials.accent,
-    [position.x, y + 0.62, position.z], [0, 0.2, 0], 'OrganicChimneyCoping');
-  addPart(group, new Three.CylinderGeometry(0.13, 0.13, 0.015, 12), materials.dark,
-    [position.x, y + 0.69, position.z], [0, 0, 0], 'OrganicChimneyOpening', false);
-}

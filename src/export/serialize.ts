@@ -8,7 +8,7 @@ export function serializeRecipe(parameters: BuildingParameters, shader: ShaderSe
   return JSON.stringify({
     generator: 'PolyCraft Studio',
     category: parameters.mushroom ? 'Organic Architecture' : 'Houses & Buildings',
-    ...(parameters.mushroom ? { generatorId: 'mushroomHouse', generatorVersion: 2 } : {}),
+    ...(parameters.mushroom ? { generatorId: 'mushroomHouse', generatorVersion: 3 } : {}),
     shader,
     params: serializeRecipeParameters(parameters),
   }, null, 2);

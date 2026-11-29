@@ -224,5 +224,5 @@ export function isPresetName(value: string | undefined): value is PresetName {
 
 export function copyPreset(presetName: PresetName): BuildingParameters {
   const preset: BuildingParameters = presets[presetName];
-  return { ...preset, colors: { ...preset.colors }, ...(preset.mushroom ? { mushroom: { ...preset.mushroom } } : {}) };
+  return { ...preset, colors: { ...preset.colors }, ...(preset.mushroom ? { mushroom: { ...preset.mushroom, ...(preset.mushroom.decoration ? { decoration: { ...preset.mushroom.decoration } } : {}) } } : {}) };
 }

@@ -1,3 +1,6 @@
+import { decorationDefaults, normalizeDecoration } from './mushroom-decoration';
+import type { MushroomDecoration } from './mushroom-decoration';
+
 // A distinct recipe nested inside the legacy building envelope; old recipes
 // never acquire mushroom-specific fields.
 export interface MushroomHouseParameters {
@@ -20,6 +23,7 @@ export interface MushroomHouseParameters {
   chimney?: boolean;
   lanterns: boolean;
   seed: number;
+  decoration?: MushroomDecoration;
 }
 
 export const mushroomDefaults: Readonly<MushroomHouseParameters> = {
@@ -33,6 +37,7 @@ export const mushroomDefaults: Readonly<MushroomHouseParameters> = {
   twist: 0,
   spotDensity: 15,
   gillCount: 32,
+  decoration: { ...decorationDefaults },
 };
 
 export const mushroomRanges = {
@@ -72,6 +77,7 @@ export function normalizeMushroom(parameters: MushroomHouseParameters): Mushroom
     capSpots: parameters.capSpots === true, lanterns: parameters.lanterns === true,
     capAsymmetry: Number.isFinite(parameters.capAsymmetry) ? Math.min(0.7, Math.max(0, parameters.capAsymmetry ?? 0.32)) : 0.32,
     chimney: parameters.chimney ?? true,
+    decoration: normalizeDecoration(parameters.decoration),
     capFinish: parameters.capFinish === 'velvet' || parameters.capFinish === 'weathered' ? parameters.capFinish : 'natural',
   };
 }

@@ -2,6 +2,7 @@ import type { BuildingParameters } from '../model/parameters';
 import { mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { elementById } from './elements';
+import { bindMushroomDecoration } from './mushroom-decoration-controls';
 
 interface Actions {
   getParameters: () => BuildingParameters;
@@ -29,6 +30,7 @@ export function bindMushroomControls(actions: Actions) {
   note.hidden = true;
   geometry.prepend(fields);
   architecture.prepend(note);
+  const refreshDecoration = bindMushroomDecoration(architecture,actions);
 
   function commit<K extends keyof MushroomHouseParameters>(key: K, value: MushroomHouseParameters[K]) {
     const parameters = actions.getParameters();
@@ -127,6 +129,7 @@ export function bindMushroomControls(actions: Actions) {
     fields.hidden = !mushroom;
     note.hidden = !mushroom;
     for (const child of [...legacyGeometry, ...legacyArchitecture]) child.hidden = Boolean(mushroom);
+    refreshDecoration();
     if (!mushroom) return;
     const values = normalizeMushroom(mushroom);
     for (const { parameter, input } of numeric) input.value = String(Number((values[parameter] ?? 0).toFixed(3)));

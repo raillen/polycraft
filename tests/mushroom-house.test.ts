@@ -49,12 +49,12 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.equal(names.filter(name => /^Window_\d+_Inset$/.test(name)).length, input.windowCount);
     assert.equal(names.filter(name => name.startsWith('OpeningReveal_')).length, input.windowCount + 1);
     const stats = getBuildingStatistics(groups.buildingGroup);
-    assert.ok(stats.triangles > 1000 && stats.triangles < 55000, String(stats.triangles));
+    assert.ok(stats.triangles > 1000 && stats.triangles < 70000, String(stats.triangles));
     const bounds = new Three.Box3().setFromObject(groups.buildingGroup);
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
-    assert.equal(recipe.generatorVersion, 2);
+    assert.equal(recipe.generatorVersion, 3);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
