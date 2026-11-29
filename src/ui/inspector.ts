@@ -9,6 +9,7 @@ import { bindArchitectureOptions } from './architecture-options';
 import { elementById } from './elements';
 import { bindInspectorTabs } from './inspector-tabs';
 import { bindNumericParameter } from './numeric-parameter';
+import { bindMushroomControls } from './mushroom-controls';
 import type { ShowToast } from './feedback';
 
 interface InspectorActions {
@@ -41,6 +42,7 @@ export function bindInspector(actions: InspectorActions) {
     getParameters: () => actions.getState().parameters,
     setParameters: actions.setParameters,
   });
+  const refreshMushroom = bindMushroomControls({ getParameters: () => actions.getState().parameters, setParameters: actions.setParameters });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
@@ -59,6 +61,7 @@ export function bindInspector(actions: InspectorActions) {
     const state = actions.getState();
     refreshCatalog(state.activePreset);
     refreshArchitecture();
+    refreshMushroom();
     for (const refreshControl of controls) refreshControl?.();
     syncOptions(options, state.parameters);
     syncColors(colors, state.parameters.colors);

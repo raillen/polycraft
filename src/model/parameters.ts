@@ -1,4 +1,5 @@
 import type { ArchitectureOptions } from './architecture';
+import type { MushroomHouseParameters } from './mushroom-house';
 
 export const optionValues = {
   roofType: ['flat', 'gable', 'hip', 'shed'],
@@ -53,4 +54,5 @@ export interface BuildingParameters {
   glassOpacity: number;
   colors: AssetColors;
   architecture?: Partial<ArchitectureOptions>;
+  mushroom?: MushroomHouseParameters;
 }

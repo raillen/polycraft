@@ -1,4 +1,5 @@
 import type { AssetColors, BuildingParameters } from './parameters';
+import { mushroomDefaults } from './mushroom-house';
 
 export const palettes = [
   {
@@ -27,7 +28,7 @@ export const palettes = [
   }
 ] as const satisfies readonly { name: string; colors: AssetColors }[];
 
-export const presets = {
+const conventionalPresets = {
   modernHouse: {
     floors: 2,
     width: 6.4,
@@ -202,6 +203,19 @@ export const presets = {
   }
 } satisfies Record<string, BuildingParameters>;
 
+export const presets = {
+  ...conventionalPresets,
+  mushroomHouse: {
+    ...conventionalPresets.minimalLoft,
+    floors: 1, width: 4.1, depth: 4.1, floorHeight: 3.35, foundationHeight: 0.22,
+    hasChimney: false, hasSolarPanels: false, hasAwning: false, hasFlowerBoxes: false,
+    hasArchitecturalDetails: false, balconyType: 'none',
+    wallTexture: 'stucco', basePadding: 2.4, textureStrength: 0.8,
+    colors: { wall: '#f0dfbb', accent: '#9b8262', roof: '#a64230', frame: '#5c3828', door: '#9b572e', glass: '#a9d8cf' },
+    mushroom: { ...mushroomDefaults },
+  },
+} satisfies Record<string, BuildingParameters>;
+
 export type PresetName = keyof typeof presets;
 
 export function isPresetName(value: string | undefined): value is PresetName {
@@ -209,6 +223,6 @@ export function isPresetName(value: string | undefined): value is PresetName {
 }
 
 export function copyPreset(presetName: PresetName): BuildingParameters {
-  const preset = presets[presetName];
-  return { ...preset, colors: { ...preset.colors } };
+  const preset: BuildingParameters = presets[presetName];
+  return { ...preset, colors: { ...preset.colors }, ...(preset.mushroom ? { mushroom: { ...preset.mushroom } } : {}) };
 }

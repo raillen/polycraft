@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Implementado protótipo procedural Casa-cogumelo: categoria orgânica, formas radiais, dois perfis de cobertura, vãos arqueados, decoração seedada, controles, compatibilidade com materiais e exportação OBJ/JSON. Revisão visual, miniatura real, LOD e acessórios avançados permanecem pendentes.
+
 - Configurado workflow de publicação no GitHub Pages, com testes e build obrigatórios antes do deploy do diretório `dist/`.
 
 - Expandido o Realistic Low Poly com normal tangente e ORM (oclusão ambiente, rugosidade e metalicidade), UV secundária quando necessária, controle de intensidade e carregamento opcional de mapas locais com fallback procedural. Height não altera a malha. Os binários e a validação em WebGL ainda estão pendentes no repositório.

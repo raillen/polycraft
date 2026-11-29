@@ -56,7 +56,7 @@ function startStudio(showToast: ShowToast) {
   }
 
   function frameCurrentBuilding(preserveAngle = false) {
-    const bounds = state.parameters.architecture ? new Box3().setFromObject(building) : undefined;
+    const bounds = state.parameters.architecture || state.parameters.mushroom ? new Box3().setFromObject(building) : undefined;
     viewport.cameraControls.frameBuilding(state.parameters, preserveAngle, bounds);
   }
 

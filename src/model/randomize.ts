@@ -1,7 +1,9 @@
 import type { BuildingParameters } from './parameters';
 import { palettes } from './presets';
+import { randomizeMushroom } from './mushroom-house';
 
 export function randomizeBuilding(parameters: BuildingParameters, random = Math.random): BuildingParameters {
+  if (parameters.mushroom) return { ...parameters, colors: { ...parameters.colors }, mushroom: randomizeMushroom(parameters.mushroom, random) };
   const choose = <Value>(values: readonly [Value, ...Value[]]): Value =>
     values[Math.floor(random() * values.length)] ?? values[0];
   const sampleRange = (minimum: number, maximum: number, step = 0.2): number =>

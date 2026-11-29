@@ -19,6 +19,7 @@ import { getDoorCenterX } from './placement';
 import { buildRoof } from './roof';
 import { buildTerrain } from './terrain';
 import { buildFloorWindows } from './windows';
+import { buildMushroomHouse } from './mushroom-house';
 
 export function generateBuilding(
   parameters: BuildingParameters,
@@ -34,7 +35,8 @@ export function generateBuilding(
   const materials = createBuildingMaterials(parameters, isNight, createMaterial);
   const context = { parameters, materials, buildingGroup, smokeGroup, smokePuffs, addPart: createPartWriter(outlineMaterial) };
   try {
-    assembleBuilding(context);
+    if (parameters.mushroom) buildMushroomHouse(context, parameters.mushroom, createMaterial);
+    else assembleBuilding(context);
   } catch (error) {
     disposeBuildingGeometry(buildingGroup, smokeGroup);
     throw error;

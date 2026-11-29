@@ -30,6 +30,10 @@ compatíveis com a publicação em um subdiretório.
 - Arraste o controle deslizante ou digite um valor no campo ao lado. Pressione **Enter** para aplicar ou **Esc** para voltar ao último valor aplicado.
 - Use **Restaurar** para recuperar os parâmetros do modelo em uso. Salve os parâmetros em **Receita JSON** ou use **Exportar .OBJ** para baixar a malha.
 
+## Arquitetura orgânica
+
+A [Casa-cogumelo](docs/mushroom-house.md) tem gerador radial próprio, dois perfis de cobertura, vãos arqueados, jardim e controles exclusivos. A receita registra os parâmetros orgânicos; os quatro presets originais continuam preservados. Consulte o documento para limites e validação.
+
 ## Shaders
 
 O menu de shaders inclui **Realistic Low Poly**, uma alternativa ao PBR Studio com

@@ -1,0 +1,101 @@
+import type { BuildingParameters } from '../model/parameters';
+import { mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
+import type { MushroomHouseParameters } from '../model/mushroom-house';
+import { elementById } from './elements';
+
+interface Actions {
+  getParameters: () => BuildingParameters;
+  setParameters: (parameters: BuildingParameters) => boolean;
+}
+
+export function bindMushroomControls(actions: Actions) {
+  const geometry = elementById('inspector-geometry');
+  const architecture = elementById('inspector-architecture');
+  const legacyGeometry = [...geometry.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+  const legacyArchitecture = [...architecture.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+  const fields = document.createElement('section');
+  fields.className = 'mushroom-fields inspector-section';
+  fields.hidden = true;
+  const title = document.createElement('h3');
+  title.textContent = 'Forma orgânica';
+  title.className = 'font-bold text-sm';
+  const intro = document.createElement('p');
+  intro.textContent = 'Modele o caule, a cobertura e os vãos curvos da casa.';
+  fields.append(title, intro);
+  const note = document.createElement('p');
+  note.className = 'mushroom-fields inspector-section';
+  note.textContent = 'A Casa-cogumelo usa controles próprios na aba Geometria. Cores, materiais, terreno e shaders continuam disponíveis.';
+  note.hidden = true;
+  geometry.prepend(fields);
+  architecture.prepend(note);
+
+  function commit<K extends keyof MushroomHouseParameters>(key: K, value: MushroomHouseParameters[K]) {
+    const parameters = actions.getParameters();
+    if (!parameters.mushroom) return;
+    actions.setParameters({ ...parameters, mushroom: normalizeMushroom({ ...parameters.mushroom, [key]: value }) });
+    refresh();
+  }
+
+  const labels: Record<keyof typeof mushroomRanges, string> = {
+    stemRadius: 'Raio do caule (m)', stemHeight: 'Altura do caule (m)', capOverhang: 'Beiral do chapéu (m)',
+    capHeight: 'Altura do chapéu (m)', windowCount: 'Quantidade de janelas', seed: 'Semente da decoração',
+  };
+  const numeric = Object.entries(mushroomRanges).map(([key, range]) => {
+    const parameter = key as keyof typeof mushroomRanges;
+    const label = document.createElement('label');
+    label.className = 'mushroom-control';
+    label.textContent = labels[parameter];
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.id = 'mushroom-' + key;
+    input.min = String(range.min);
+    input.max = String(range.max);
+    input.step = String(range.step);
+    input.required = true;
+    input.className = 'parameter-exact';
+    label.append(input);
+    fields.append(label);
+    input.addEventListener('change', () => {
+      if (input.validity.valid && Number.isFinite(input.valueAsNumber)) commit(parameter, input.valueAsNumber);
+      else input.reportValidity();
+    });
+    input.addEventListener('keydown', event => { if (event.key === 'Escape') refresh(); });
+    return { parameter, input };
+  });
+  const profileLabel = document.createElement('label');
+  profileLabel.className = 'mushroom-control';
+  profileLabel.textContent = 'Perfil do chapéu';
+  const profile = document.createElement('select');
+  profile.id = 'mushroom-capProfile';
+  profile.className = 'architecture-select';
+  profile.append(new Option('Arredondado', 'rounded'), new Option('Guarda-chuva', 'umbrella'));
+  profileLabel.append(profile);
+  fields.append(profileLabel);
+  profile.addEventListener('change', () => commit('capProfile', profile.value === 'umbrella' ? 'umbrella' : 'rounded'));
+
+  const toggles = (['capSpots', 'lanterns'] as const).map(parameter => {
+    const label = document.createElement('label');
+    label.className = 'parameter-toggle';
+    label.textContent = parameter === 'capSpots' ? 'Manchas orgânicas' : 'Lanternas da entrada';
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.id = 'mushroom-' + parameter;
+    input.className = 'parameter-checkbox';
+    label.append(input);
+    fields.append(label);
+    input.addEventListener('change', () => commit(parameter, input.checked));
+    return { parameter, input };
+  });
+  function refresh() {
+    const mushroom = actions.getParameters().mushroom;
+    fields.hidden = !mushroom;
+    note.hidden = !mushroom;
+    for (const child of [...legacyGeometry, ...legacyArchitecture]) child.hidden = Boolean(mushroom);
+    if (!mushroom) return;
+    const values = normalizeMushroom(mushroom);
+    for (const { parameter, input } of numeric) input.value = String(Number(values[parameter].toFixed(3)));
+    for (const { parameter, input } of toggles) input.checked = values[parameter];
+    profile.value = values.capProfile;
+  }
+  return refresh;
+}

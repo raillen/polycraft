@@ -10,7 +10,7 @@ import { randomizeBuilding } from '../src/model/randomize';
 import { createInitialState } from '../src/model/studio';
 
 // As referências vieram dos botões de seleção e exportação do HTML original.
-assert.deepEqual(Object.keys(originalPresets), Object.keys(presets));
+assert.deepEqual(Object.keys(originalPresets), Object.keys(presets).filter(name => name !== 'mushroomHouse'));
 
 for (const presetName of Object.keys(originalPresets)) {
   test(`preserva a geometria e a receita de ${presetName}`, () => {
