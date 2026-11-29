@@ -30,7 +30,7 @@ export function buildOpeningOrnaments(context:BuildingContext,style:string,door:
     if(style==='stained') mesh(name+'_Glass',new Three.SphereGeometry(.20,12,8),m.glass,at(angle,top-height*.31,.06),angle).scale.set(1,1.2,.14);
     if(style==='roots') for(const sign of [-1,1]) tube(name+'_Root',[at(angle+sign*half*1.1,bottom),at(angle+sign*half*1.2,center),at(angle+sign*half*.7,top),at(angle,top+.15)],.075,m.trunk);
     if(style==='runic') for(let i=0;i<5;i++) mesh(name+'_Rune',new Three.OctahedronGeometry(.065),m.warmBulb,at(angle+(i-2)*half*.30,center+.28),angle);
-    for(const y of [bottom+height*.23,bottom+height*.64]) box(name+'_Hinge',.22,.06,.06,m.darkMetal,at(angle-half*.65,y),angle);
+    for(const y of [bottom+height*.23,bottom+height*.64]) mesh(name+'_HingePin',new Three.CylinderGeometry(.032,.032,.15,8),m.darkMetal,at(angle-half*.85,y,.035),angle);
   } else {
     if(curtains) for(const sign of [-1,1])for(let fold=0;fold<4;fold++){
       const a=angle+sign*half*(.22+fold*.16);

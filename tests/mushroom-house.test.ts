@@ -54,7 +54,7 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
-    assert.equal(recipe.generatorVersion, 6);
+    assert.equal(recipe.generatorVersion, 7);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
@@ -192,4 +192,12 @@ test('pátina localizada e determinística preserva materiais e UVs',()=>{
   const materials:Three.Material[]=[];const result=generateBuilding(p,false,()=>{const m=new Three.MeshStandardMaterial();materials.push(m);return m;});
   try{const cap=result.buildingGroup.getObjectByName('MushroomCap');assert.ok(cap instanceof Three.Mesh);assert.ok(cap.material.vertexColors);assert.equal(cap.geometry.getAttribute('color').count,cap.geometry.getAttribute('position').count);assert.ok(Array.from(cap.geometry.getAttribute('color').array).some(value=>typeof value==='number'&&value<.99));}
   finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);materials.forEach(material=>material.dispose());}
+});
+
+test('vitral geométrico e ferragens acompanham a porta articulada',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);p.mushroom.decoration=normalizeDecoration({stainedGlass:'jewel',doorHardware:'brass',doorOpening:45});
+  const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
+  try{for(const name of ['Window_1_StainedPane_0','Window_1_Leadwork','DoorHardware_Strap','DoorHardware_LockPlate'])assert.ok(result.buildingGroup.getObjectByName(name),name);
+    const strap=result.buildingGroup.getObjectByName('DoorHardware_Strap');assert.ok(strap);assert.ok(Math.abs(strap.rotation.y)>.5);
+  }finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
 });

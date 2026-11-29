@@ -20,6 +20,8 @@ export interface MushroomDecoration {
   doorWidth: number; doorHeight: number; windowSize: number;
   lanternSize: number; chimneyHeight: number; lanternIntensity: number; lanternColor: string;
   windows?: MushroomWindowOverride[];
+  stainedGlass?: 'none' | 'amber' | 'jewel' | 'forest';
+  doorHardware?: 'simple' | 'forged' | 'brass';
   skylight?: boolean;
   roofWindow?: boolean;
   dormer?: boolean;
@@ -34,6 +36,7 @@ export interface MushroomDecoration {
   balcony: boolean; awning: boolean; annex: boolean; smoke: boolean; gardenProps: boolean;
 }
 export const decorationDefaults: Readonly<MushroomDecoration> = {
+  stainedGlass: 'none', doorHardware: 'forged',
   door: 'arched', window: 'arched', lantern: 'iron', chimney: 'stone', theme: 'forest',
   density: .55, moss: .25, wear: .15, magic: .1, doorWidth: 1, doorHeight: 1, windowSize: 1,
   lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: false, skylight:false, roofWindow:false, dormer:false, interiorStairs:false, upperStorey:false, doorOpening:0, spiralStairs:false, bridge:false, lanternAngle:.56, chimneyAngle:-1.2, smokeDensity:.5,
@@ -58,6 +61,8 @@ export function normalizeDecoration(input?: Partial<MushroomDecoration>): Mushro
     if (typeof input?.[key] === 'boolean') result[key] = input[key];
   }
   if (typeof input?.lanternColor==='string' && /^#[0-9a-f]{6}$/i.test(input.lanternColor)) result.lanternColor=input.lanternColor;
+  result.stainedGlass = input?.stainedGlass === 'amber' || input?.stainedGlass === 'jewel' || input?.stainedGlass === 'forest' ? input.stainedGlass : 'none';
+  result.doorHardware = input?.doorHardware === 'simple' || input?.doorHardware === 'brass' ? input.doorHardware : 'forged';
   result.skylight = input?.skylight === true;
   result.roofWindow = input?.roofWindow === true;
   result.dormer = input?.dormer === true;

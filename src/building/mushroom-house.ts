@@ -3,10 +3,11 @@ import { capAsymmetryRange, createMushroomRandom, normalizeMushroom } from '../m
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
 import { buildOrganicUpperFloor } from './mushroom-interior';
+import { createStainedMaterials, buildStainedGlass } from './mushroom-stained-glass';
 import { applyMushroomPatina } from './mushroom-patina';
 import { normalizeDecoration } from '../model/mushroom-decoration';
 import type { MushroomDecoration } from '../model/mushroom-decoration';
-import { buildOpeningOrnaments, buildStyledLantern, buildStyledChimney } from './mushroom-fixtures';
+import { fixtureWriter, buildOpeningOrnaments, buildStyledLantern, buildStyledChimney } from './mushroom-fixtures';
 import { buildGardenDecor, buildWallNature, buildCapNature, buildOrganicExtensions } from './mushroom-garden';
 import { deformMushroomAssembly } from './mushroom-deformation';
 import type { CreateMaterial } from './materials';
@@ -30,6 +31,9 @@ function createOrganicMaterials(context: BuildingContext, createMaterial: Create
   const finishes = {natural:'fungalCap',velvet:'fungalVelvet',weathered:'fungalWeathered',veined:'fungalVeined',scaled:'fungalScaled',fibrous:'fungalFibrous',moss:'fungalMoss'} as const;
   const finish = decor.wear>.6 ? 'weathered' : parameters.capFinish ?? 'natural';
   return {
+    stained: createStainedMaterials(createMaterial,decor.stainedGlass,isNight),
+    hardware: createMaterial(decor.doorHardware==='brass'?'#b08b49':'#403b37',{roughness:.42,metalness:.72}),
+    hardwareStyle: decor.doorHardware,
     stem: createMaterial(colors.wall, { textureKey: 'fungalStem', roughness: 0.78, metalness: 0, bumpScale: 0.05 }),
     cap: createMaterial(colors.roof, { textureKey: finishes[finish], roughness: finish === 'natural' || finish === 'veined' ? 0.49 : 0.82, metalness: 0, bumpScale: 0.05 }),
     rim: createMaterial(new Three.Color(colors.roof).lerp(new Three.Color('#e4ae82'), 0.28), { textureKey: 'fungalCap', roughness: 0.72 }),
@@ -165,14 +169,20 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
   add(innerEnd, end, bottom, top, outerRadius, materials.trim, 'RightTrim');
   add(innerStart, innerEnd, innerTop, top, outerRadius, materials.trim, 'ArchTrim');
   if (!opening.door || opening.style === 'round' || opening.style === 'leaf') add(innerStart, innerEnd, bottom, innerBottom, outerRadius, materials.trim, 'Sill');
-  add(innerStart, innerEnd, opening.door && opening.style !== 'round' && opening.style !== 'leaf' ? bottom : innerBottom, innerTop, insetRadius,
-    opening.door ? materials.door : materials.glass, 'Inset');
+  if(!opening.door&&materials.stained){
+    buildStainedGlass(context,name,innerStart,innerEnd,innerBottom,innerTop,insetRadius,materials.stained);
+  }else{
+    add(innerStart, innerEnd, opening.door && opening.style !== 'round' && opening.style !== 'leaf' ? bottom : innerBottom, innerTop, insetRadius,
+      opening.door ? materials.door : materials.glass, 'Inset');
+  }
   if (opening.door) {
-    const height = opening.bottom + 0.86;
-    const knob = radialPoint(end - 0.15, insetRadius(height) + 0.09, height);
-    context.addPart(context.buildingGroup, new Three.SphereGeometry(0.065, 8, 6), context.materials.metal, [knob.x, knob.y, knob.z], [0, 0, 0], 'DoorHandle', false);
+    const height = opening.bottom + Math.min(.86,(opening.shoulder+opening.rise-opening.bottom)*.48);
+    const knob = radialPoint(innerEnd-(innerEnd-innerStart)*.20, insetRadius(height) + 0.09, height);
+    context.addPart(context.buildingGroup, new Three.SphereGeometry(0.065, 12, 8), materials.hardware, [knob.x, knob.y, knob.z], [0, 0, 0], 'DoorHandle', false);
+    if(materials.hardwareStyle!=='simple')buildDoorHardware(context,opening,shape,materials,innerStart,innerEnd);
   } else {
     add(innerStart, innerEnd, innerBottom, innerTop, height => shape.radiusAt(height) - 0.16, materials.interior, 'Recess');
+    if(materials.stained)return;
     const center = (innerStart + innerEnd) * 0.5;
     const mullionHalf=Math.min(.018,(innerEnd-innerStart)*.15);
     add(center - mullionHalf, center + mullionHalf, innerBottom, innerTop, outerRadius, materials.trim, 'Mullion');
@@ -342,8 +352,22 @@ function articulateDoor(context:BuildingContext,shape:HouseShape,opening:Opening
     .multiply(new Three.Matrix4().makeRotationY(-degrees*Math.PI/180))
     .multiply(new Three.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z));
   for(const part of context.buildingGroup.children){
-    if(part.name==='Door_Inset'||part.name==='DoorHandle'||/^DoorOrnament_(Glass|Rune|CenterSeam)$/.test(part.name)){
+    if(part.name==='Door_Inset'||part.name==='DoorHandle'||part.name.startsWith('DoorHardware_')||/^DoorOrnament_(Glass|Rune|CenterSeam)$/.test(part.name)){
       part.updateMatrix();part.matrix.premultiply(transform);part.matrix.decompose(part.position,part.quaternion,part.scale);
     }
   }
+}
+
+function buildDoorHardware(context:BuildingContext,opening:Opening,shape:HouseShape,materials:OrganicMaterials,start:number,end:number){
+  const {mesh,box,tube}=fixtureWriter(context);
+  const height=opening.shoulder+opening.rise-opening.bottom;
+  const at=(fraction:number,y:number,offset=.025)=>radialPoint(Three.MathUtils.lerp(start,end,fraction),shape.radiusAt(y)-.075+offset,y);
+  for(const level of [.24,.61]){
+    const y=opening.bottom+height*level;
+    tube('DoorHardware_Strap',[at(.04,y),at(.18,y+.015),at(.36,y),at(.49,y-.025)],.028,materials.hardware);
+    for(const fraction of [.08,.29,.45])mesh('DoorHardware_Rivet',new Three.SphereGeometry(.025,8,5),materials.hardware,at(fraction,y,.052));
+  }
+  const y=opening.bottom+height*.44,angle=Three.MathUtils.lerp(start,end,.78);
+  box('DoorHardware_LockPlate',.11,.18,.025,materials.hardware,at(.78,y,.035),angle);
+  mesh('DoorHardware_Keyhole',new Three.SphereGeometry(.022,8,6),context.materials.dark,at(.78,y-.025,.055)).scale.set(.6,1.25,.35);
 }

@@ -19,6 +19,12 @@ export function bindMushroomDecoration(panel:HTMLElement,actions:Actions){
     for(const value of decorationOptions[key])select.append(new Option(names[value]??value,value));
     row(labels[key],select);select.addEventListener('change',()=>commit(key,select.value as MushroomDecoration[typeof key]));readers.push(d=>{select.value=d[key]});
   }
+  const glassStyle=document.createElement('select');glassStyle.id='mushroom-stained-glass';glassStyle.className='architecture-select';
+  for(const [value,label] of [['none','Vidro padrão'],['amber','Âmbar e mel'],['jewel','Mosaico multicolorido'],['forest','Verde e turquesa']])glassStyle.append(new Option(label,value));
+  row('Vitral das janelas',glassStyle);glassStyle.addEventListener('change',()=>commit('stainedGlass',glassStyle.value as MushroomDecoration['stainedGlass']));readers.push(d=>{glassStyle.value=d.stainedGlass??'none'});
+  const hardware=document.createElement('select');hardware.id='mushroom-door-hardware';hardware.className='architecture-select';
+  for(const [value,label] of [['simple','Simples'],['forged','Ferro forjado'],['brass','Latão ornamental']])hardware.append(new Option(label,value));
+  row('Ferragens da porta',hardware);hardware.addEventListener('change',()=>commit('doorHardware',hardware.value as MushroomDecoration['doorHardware']));readers.push(d=>{hardware.value=d.doorHardware??'forged'});
   const theme=document.createElement('select');theme.className='architecture-select';theme.id='mushroom-decor-theme';
   for(const value of decorationOptions.theme)theme.append(new Option(names[value]??value,value));
   row('Tema (aplicar combinação)',theme);readers.push(d=>{theme.value=d.theme});

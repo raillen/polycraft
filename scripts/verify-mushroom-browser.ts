@@ -77,6 +77,9 @@ try {
     await page.locator('#mushroom-decor-upperStorey').check();
     await page.locator('#mushroom-decor-dormer').check();
     await page.locator('#mushroom-decor-interiorStairs').check();
+    await page.locator('#mushroom-stained-glass').selectOption('jewel');
+    await page.locator('#mushroom-door-hardware').selectOption('brass');
+    await page.locator('#viewport-canvas').screenshot({path:destination+'/stained-glass.png'});
     const glbDownload=page.waitForEvent('download');
     await page.locator('#btn-export-glb').click();
     await (await glbDownload).saveAs(destination+'/mushroom.glb');
