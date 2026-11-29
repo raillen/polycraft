@@ -259,3 +259,5 @@ A primeira entrega proposta é a árvore frondosa. A ordem artística das primei
 - Revisar a v7 da Casa-cogumelo: vitrais, ferragens e acabamento regional. Manter anexo habitável e encaixes universais como pendências.
 
 - Revisar a circulação e encaixes do anexo v8; priorizar otimização, máscaras contínuas e verificação de reimportação GLB.
+
+- Revisar a v9 da Casa-cogumelo: desempenho real, máscaras PBR contínuas, colisões e compatibilidade GLB em outros motores.

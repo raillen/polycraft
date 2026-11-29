@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Atualizada revisão fixa da prévia Casa-cogumelo para v9, com níveis de detalhe e compactação GLB.
+
 - Atualizada revisão fixa da prévia Casa-cogumelo para v8 (anexo arquitetônico, passagem e divisória interna).
 
 - Atualizada revisão fixa da prévia Casa-cogumelo para v7, com vitrais, ferragens e materiais regionais.
