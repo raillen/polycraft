@@ -11,6 +11,7 @@ import { elementById } from './elements';
 import { bindFacadeWindowOptions } from './facade-window-options';
 import { bindInspectorTabs } from './inspector-tabs';
 import { bindNumericParameter } from './numeric-parameter';
+import { bindMushroomControls } from './mushroom-controls';
 import { bindInspectorAccordions, bindInspectorDrawer } from './panel-interactions';
 import { bindParameterAvailability } from './parameter-availability';
 import { createOptionIcon, optionIcons } from './option-icons';
@@ -61,6 +62,7 @@ export function bindInspector(actions: InspectorActions) {
     refreshArchitecture();
     return changed;
   });
+  const refreshMushroom = bindMushroomControls({ getParameters: () => actions.getState().parameters, setParameters: actions.setParameters });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
@@ -82,6 +84,7 @@ export function bindInspector(actions: InspectorActions) {
     const state = actions.getState();
     refreshCatalog(state.activePreset, state.isVariation);
     refreshArchitecture();
+    refreshMushroom();
     refreshAvailability(state.parameters);
     refreshWindows();
     refreshFacadeAccessories();

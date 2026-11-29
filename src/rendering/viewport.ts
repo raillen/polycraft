@@ -93,28 +93,40 @@ export function createViewport(
     return geometry;
   }
 
-  function updateShader(shader: ShaderSettings) {
-    currentBuilding?.materials.updateUniforms(shader, viewport.isNight);
-    lighting.update(shader.sunAngle, viewport.isNight);
-  }
-
+  // Export an independent asset without shader outlines, stage or smoke.
   function createExportAsset(parameters: BuildingParameters, shader: ShaderSettings, settings: ViewportSettings) {
+    const usesOrganicPbr = Boolean(parameters.mushroom);
+    if (usesOrganicPbr && !realisticTextures) {
+      realisticTextures = createRealisticTextures(textures);
+      loadRealisticAssets(realisticTextures);
+    }
     const materials = createMaterialSet({
-      parameters, textures, environment,
-      shader: { ...shader, mode: 'standard' },
+      parameters,
+      shader: { ...shader, mode: usesOrganicPbr ? 'realisticLowPoly' : 'standard' },
       viewport: { ...settings, wireframe: false },
+      textures,
+      realisticTextures,
+      environment,
     });
     try {
-      const { buildingGroup, smokeGroup } = generateBuilding(parameters, settings.isNight, materials.createMaterial, null);
-      const dispose = () => {
-        disposeBuildingGeometry(buildingGroup, smokeGroup);
-        materials.dispose();
+      const geometry = generateBuilding(parameters, settings.isNight, materials.createMaterial, null);
+      if (usesOrganicPbr) prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
+      return {
+        buildingGroup: geometry.buildingGroup,
+        dispose() {
+          disposeBuildingGeometry(geometry.buildingGroup, geometry.smokeGroup);
+          materials.dispose();
+        },
       };
-      return { buildingGroup, dispose };
     } catch (error) {
       materials.dispose();
       throw error;
     }
+  }
+
+  function updateShader(shader: ShaderSettings) {
+    currentBuilding?.materials.updateUniforms(shader, viewport.isNight);
+    lighting.update(shader.sunAngle, viewport.isNight);
   }
 
   function applyViewportSettings(settings: ViewportSettings) {

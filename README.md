@@ -23,7 +23,7 @@ pode ser executado manualmente na aba Actions. Em Settings → Pages, a fonte
 de publicação deve ser GitHub Actions. O Vite mantém caminhos relativos,
 compatíveis com a publicação em um subdiretório.
 
-A [prévia experimental da Casa-cogumelo](https://raillen.github.io/polycraft/mushroom-house/) é publicada em um subdiretório separado, a partir de uma revisão fixa do protótipo. A revisão v4 traz materiais orgânicos, controles de bend, torção e escala, temas e decoração. O editor principal permanece compilado da main. O endereço depende da conclusão do workflow.
+Além do editor, a [prévia da Casa-cogumelo](https://raillen.github.io/polycraft/mushroom-house/) continua publicada em um subdiretório separado. A revisão v9 inclui materiais orgânicos, controles de bend, torção e escala, temas, decoração, níveis de detalhe e GLB compacto. O endereço depende da conclusão do workflow.
 
 ## Ajustar um modelo
 
@@ -47,11 +47,19 @@ O **HTML** abre diretamente em um navegador com WebGL, inclusive sem conexão. O
 
 Em **Casas e prédios**, abra **Casa Terraço** para explorar o edifício de referência. Ele reúne balanço, vidro de canto, acesso à sacada e pergolado na cobertura. [Como os encaixes funcionam](docs/casa-terraco.md)
 
+## Arquitetura orgânica
+
+Em **Modelos → Arquitetura orgânica**, abra **Casa-cogumelo**. A aba **Geometria** mostra os controles de caule, chapéu, contorções, manchas, lamelas e nível de detalhe. A aba **Arquitetura** reúne portas, janelas, lanternas, chaminé, temas, jardim, anexo e circulação interna.
+
+Os campos retangulares que não se aplicam ficam ocultos apenas para esse modelo. Cores, materiais, terreno e shaders continuam nas abas atuais. O menu **Exportar** mantém GLB, OBJ, JSON e HTML; o GLB orgânico usa materiais PBR e compactação sem perda de faces ou UVs.
+
+Consulte a [ficha da Casa-cogumelo](docs/mushroom-house.md) e a [especificação das oito fases](docs/mushroom-decoration.md) para limites e pendências.
+
 ## Shaders
 
 O menu de shaders inclui **Realistic Low Poly**, uma alternativa ao PBR Studio com
 base color, normal tangente OpenGL (+Y), ambient occlusion, roughness e metalness
-nas oito superfícies existentes. Mantém a geometria, as cores configuráveis, o
+nas oito superfícies convencionais e nas superfícies orgânicas adicionais. Mantém a geometria, as cores configuráveis, o
 vidro físico e a iluminação do estúdio. O PBR Studio continua como padrão.
 Os mapas procedurais são gerados na primeira seleção e reutilizados durante a sessão. O desgaste da fachada também é incorporado aos mapas PBR nesse modo.
 
@@ -117,16 +125,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 
 - [Catálogo de expansão arquitetônica](docs/architecture/README.md): 60 fichas propostas de edifícios convencionais, orgânicos, fantásticos e de ficção científica, com controles, motores, materiais, critérios de aceite e referências pesquisadas. Complementa P0–P4; não indica modelos implementados.
 
-O [laboratório Casa-cogumelo v9](https://raillen.github.io/polycraft/mushroom-house/) inclui a primeira passagem pelas oito fases de decoração; consulte a [especificação e matriz de pendências](https://github.com/raillen/polycraft/blob/feature/mushroom-house/docs/mushroom-decoration.md). A versão estável permanece separada.
+- [Ficha da Casa-cogumelo](docs/mushroom-house.md) descreve controles, geometria, materiais, exportação e limites.
+- [Especificação das oito fases](docs/mushroom-decoration.md) registra a implementação transversal e as pendências de decoração.
 
-A prévia v4 reduz as contorções e preserva dimensões manuais, com sorteio mais conservador e botão Zerar contorções.
-
-A prévia v5 prioriza o asset isolado e inclui paletas, materiais procedurais, vãos editáveis, claraboia, anexos e segundo pavimento opcional. O cenário é opcional. Consulte a documentação experimental para limitações.
-
-A v6 inclui exportação GLB PBR, mansarda, escada interna e pátina por vértice. A construção continua em revisão experimental.
-
-A v7 acrescenta vitrais geométricos, ferragens configuráveis e materiais PBR regionais de musgo/desgaste. O laboratório continua separado da versão estável.
-
-A prévia v8 acrescenta anexo oco, passagem com ponte e divisórias internas opcionais. Consulte as limitações e critérios de revisão na documentação experimental.
-
-A prévia v9 oferece três níveis de detalhe e compactação sem perda de faces no GLB; a validação de reimportação é exercitada pelo workflow experimental.
+A v9 oferece três níveis de detalhe e compactação GLB sem perda de faces ou UVs. A reimportação é exercitada em uma cena Three.js independente; a validação em outros motores e a revisão visual continuam pendentes.

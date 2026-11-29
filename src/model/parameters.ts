@@ -1,5 +1,6 @@
 import type { ArchitectureOptions } from './architecture';
 import type { FacadeWindowOverrides } from './facade-window-options';
+import type { MushroomHouseParameters } from './mushroom-house';
 import type { FacadeSide, WindowLayout } from './window-layout';
 
 export const optionValues = {
@@ -60,4 +61,5 @@ export interface BuildingParameters {
   glassOpacity: number;
   colors: AssetColors;
   architecture?: Partial<ArchitectureOptions>;
+  mushroom?: MushroomHouseParameters;
 }

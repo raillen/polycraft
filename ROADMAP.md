@@ -8,6 +8,7 @@
 - Acompanhar a compatibilidade dos quatro presets com regressões de geometria e receita.
 - Organizar a edição em abas e reunir os modelos em um catálogo com seletor de categorias.
 - Adicionar a aba Arquitetura com anexos, balanços, comércio, revestimentos por andar, aberturas, coberturas e acessos externos.
+- Integrar o laboratório Casa-cogumelo v9 ao catálogo e às abas atuais, com controles orgânicos, materiais PBR, receita própria e GLB compacto.
 - Registrar a linha de base visual e corrigir arcos, panorâmicas, apoios solares, conflito de chaminé com jardim e acesso a sacadas. Consulte a [validação geométrica](docs/geometria-fase-1.md).
 - Validar as regras de encaixe em um edifício de referência editável. A [Casa Terraço](docs/casa-terraco.md) combina aberturas na fachada e acessórios na cobertura.
 - Validar na [Casa Terraço](docs/casa-terraco.md) paredes com recortes e revestimento contínuo, diagnóstico da janela saliente e reimportação do GLB.
@@ -69,7 +70,7 @@ As mudanças entregues estão no [changelog](CHANGELOG.md). O [HTML da pesquisa]
 
 ## Próximos pontos de manutenção
 
-- Revisar o laboratório Casa-cogumelo v4 e a matriz das oito fases antes do merge do PR #3.
+- Revisar visualmente o laboratório Casa-cogumelo v9 integrado, especialmente encaixes, PBR, desempenho e reimportação GLB em outros motores.
 - Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura, desgaste da fachada e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
 - Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
 - Expandir as verificações de interação em navegadores e telas de toque.
@@ -252,15 +253,12 @@ As mudanças entregues estão no [changelog](CHANGELOG.md).
 
 A primeira entrega proposta é a árvore frondosa. A ordem artística das primeiras 25 famílias e as ondas de entrega estão no [índice do catálogo](docs/props/README.md). Marque um item concluído somente após implementação, revisão visual, testes e validação dos formatos de exportação.
 
-- Revisar a prévia v5 da Casa-cogumelo isolada, priorizando qualidade, encaixes e exportação com materiais; composição de cenário fica fora do escopo deste gerador.
+## Expansão Casa-cogumelo
 
-- Revisar a v6 da Casa-cogumelo, incluindo GLB em ferramentas externas, encaixes, pátina e circulação.
-
-- Revisar a v7 da Casa-cogumelo: vitrais, ferragens e acabamento regional. Manter anexo habitável e encaixes universais como pendências.
-
-- Revisar a circulação e encaixes do anexo v8; priorizar otimização, máscaras contínuas e verificação de reimportação GLB.
-
-- Revisar a v9 da Casa-cogumelo: desempenho real, máscaras PBR contínuas, colisões e compatibilidade GLB em outros motores.
+- [x] Integrar a v9 ao editor, com categoria própria, controles orgânicos, materiais PBR e GLB compacto.
+- [ ] Revisar desempenho real, máscaras PBR contínuas, colisões e compatibilidade GLB em outros motores.
+- [ ] Revisar circulação, divisórias, anexo habitável e encaixes universais.
+- [ ] Registrar miniatura real e manter a composição de cenário fora do escopo do gerador.
 
 ## Expansão arquitetônica (planejada)
 

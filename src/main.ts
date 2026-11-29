@@ -31,7 +31,17 @@ import { bindShaderControls } from './ui/shader-controls';
 import { bindToolbar } from './ui/toolbar';
 
 function startStudio(showToast: ShowToast) {
-  let state = createInitialState();
+  const isMushroomPreview = /\/mushroom-house(?:\/index\.html|\/)?$/.test(window.location.pathname);
+  let state = createInitialState(isMushroomPreview ? 'mushroomHouse' : 'modernHouse');
+  if (isMushroomPreview) {
+    state = { ...state, shader: { ...state.shader, mode: 'realisticLowPoly' }, viewport: { ...state.viewport, showGrid: false } };
+    document.title = 'Casa-cogumelo | PolyCraft Preview';
+    const link = document.createElement('a');
+    link.href = '../';
+    link.textContent = 'Voltar ao editor principal';
+    link.className = 'mushroom-preview-link';
+    document.body.append(link);
+  }
   const canvas = requireElement('#viewport-canvas', HTMLCanvasElement);
   const viewport = createViewport(canvas, elementById('viewport-wrapper'), state.viewport);
   const refreshDiagnosticInspector = bindDiagnosticInspector(canvas, {
@@ -70,7 +80,9 @@ function startStudio(showToast: ShowToast) {
   }
 
   function setParameters(parameters: BuildingParameters) {
-    return applyBuildingState({ ...state, parameters });
+    const applied = applyBuildingState({ ...state, parameters });
+    if (applied && parameters.mushroom) frameCurrentBuilding(true);
+    return applied;
   }
 
   function toggleViewport(setting: keyof ViewportSettings) {

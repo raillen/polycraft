@@ -2,6 +2,16 @@
 export const surfaceRoughness = {
   stucco: 0.86, brick: 0.87, concrete: 0.78, wood: 0.68,
   roof: 0.77, pavement: 0.83, grass: 0.91, solar: 0.23,
+  fungalCap: 0.49,
+  fungalVelvet: 0.86,
+  fungalWeathered: 0.78,
+  fungalStem: 0.78,
+  fungalGill: 0.9,
+  fungalSpot: 0.83,
+  fungalVeined: 0.39,
+  fungalScaled: 0.81,
+  fungalFibrous: 0.72,
+  fungalMoss: 0.88,
 } as const;
 
 function clampUnit(value: number) {

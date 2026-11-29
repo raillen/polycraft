@@ -32,6 +32,16 @@ const surfaceDetails = {
   pavement: { seed: 606, colorAmplitude: 12, bumpAmplitude: 24, grainWidth: 96, grainHeight: 96 },
   grass: { seed: 707, colorAmplitude: 23, bumpAmplitude: 33, grainWidth: 128, grainHeight: 64 },
   solar: { seed: 808, colorAmplitude: 5, bumpAmplitude: 3, grainWidth: 32, grainHeight: 32 },
+  fungalCap: { seed: 901, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalVelvet: { seed: 902, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalWeathered: { seed: 903, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalStem: { seed: 904, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalGill: { seed: 905, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalSpot: { seed: 906, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalVeined: { seed: 907, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalScaled: { seed: 908, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalFibrous: { seed: 909, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalMoss: { seed: 910, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
 } as const satisfies Record<SurfaceTexture, SurfaceDetail>;
 
 function sampleNoise(column: number, row: number, seed: number) {
@@ -104,8 +114,8 @@ function createDataTexture(data: Uint8ClampedArray, width: number, height: numbe
 
 function createRealisticPair(source: TexturePair, key: SurfaceTexture): RealisticTextureSet {
   const detail = surfaceDetails[key];
-  const map = addSurfaceDetail(source.map, detail, detail.colorAmplitude);
-  const height = addSurfaceDetail(source.bump, detail, detail.bumpAmplitude);
+  const map = detail.colorAmplitude === 0 ? source.map : addSurfaceDetail(source.map, detail, detail.colorAmplitude);
+  const height = detail.bumpAmplitude === 0 ? source.bump : addSurfaceDetail(source.bump, detail, detail.bumpAmplitude);
   const canvas = height.image;
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Expected a height canvas.');
   const pixels = requireDrawingContext(canvas).getImageData(0, 0, canvas.width, canvas.height);
@@ -119,7 +129,23 @@ function createRealisticPair(source: TexturePair, key: SurfaceTexture): Realisti
 
 // Keep the original texture set intact; the viewport caches this alternative on first use.
 export function createRealisticTextures(source: ProceduralTextures): RealisticTextures {
+  const cache = new Map<SurfaceTexture, RealisticTextureSet>();
+  function organic(key: SurfaceTexture) {
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const result = createRealisticPair(source[key], key); cache.set(key, result); return result;
+  }
   return {
+    get fungalCap() { return organic('fungalCap'); },
+    get fungalVelvet() { return organic('fungalVelvet'); },
+    get fungalWeathered() { return organic('fungalWeathered'); },
+    get fungalStem() { return organic('fungalStem'); },
+    get fungalGill() { return organic('fungalGill'); },
+    get fungalSpot() { return organic('fungalSpot'); },
+    get fungalVeined() { return organic('fungalVeined'); },
+    get fungalScaled() { return organic('fungalScaled'); },
+    get fungalFibrous() { return organic('fungalFibrous'); },
+    get fungalMoss() { return organic('fungalMoss'); },
     stucco: createRealisticPair(source.stucco, 'stucco'),
     brick: createRealisticPair(source.brick, 'brick'),
     concrete: createRealisticPair(source.concrete, 'concrete'),

@@ -3,6 +3,7 @@ import type { FacadeWindowOptions } from './facade-window-options';
 import { optionValues } from './parameters';
 import type { BuildingParameters } from './parameters';
 import { palettes } from './presets';
+import { randomizeMushroom } from './mushroom-house';
 import { shaderModes } from './settings';
 import type { StudioState } from './studio';
 import { facadeSides, maximumWindowColumns } from './window-layout';
@@ -26,7 +27,22 @@ function createSampler(random: () => number) {
 
 type Sampler = ReturnType<typeof createSampler>;
 
-export function randomizeBuilding(random = Math.random): BuildingParameters {
+export function randomizeBuilding(random?: () => number): BuildingParameters;
+export function randomizeBuilding(parameters: BuildingParameters, random?: () => number): BuildingParameters;
+export function randomizeBuilding(
+  parametersOrRandom?: BuildingParameters | (() => number),
+  random = Math.random,
+): BuildingParameters {
+  if (typeof parametersOrRandom === 'function' || parametersOrRandom === undefined) {
+    return createBuildingVariation(createSampler(parametersOrRandom ?? random));
+  }
+  if (parametersOrRandom.mushroom) {
+    return {
+      ...parametersOrRandom,
+      colors: { ...parametersOrRandom.colors },
+      mushroom: randomizeMushroom(parametersOrRandom.mushroom, random),
+    };
+  }
   return createBuildingVariation(createSampler(random));
 }
 
@@ -169,6 +185,13 @@ function sampleArchitecture(
 }
 
 export function randomizeStudio(state: StudioState, random = Math.random): StudioState {
+  if (state.parameters.mushroom) {
+    return {
+      ...state,
+      isVariation: true,
+      parameters: randomizeBuilding(state.parameters, random),
+    };
+  }
   const sampler = createSampler(random);
   const { choose, chance, sampleRange } = sampler;
   return {

@@ -40,8 +40,9 @@ export function createPartWriter(outlineMaterial: Three.ShaderMaterial | null) {
     name = 'Part',
     allowOutline = true,
     tileScale: number | null = 0.45,
+    preserveUV = false,
   ) {
-    const mesh = new Three.Mesh(tileScale === null ? geometry : prepareFlatGeometry(geometry, tileScale), material);
+    const mesh = new Three.Mesh(tileScale === null ? geometry : prepareFlatGeometry(geometry, tileScale, preserveUV), material);
     mesh.position.set(...position);
     mesh.rotation.set(...rotation);
     mesh.name = name;

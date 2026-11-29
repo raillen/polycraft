@@ -2,8 +2,9 @@
 
 ## Não publicado
 
+- Integrado o laboratório Casa-cogumelo v9 ao editor, preservando a interface, os modelos convencionais e o menu de exportação da main. A categoria orgânica reúne controles de forma, decoração, materiais PBR, níveis de detalhe e GLB compacto sem perda de faces ou UVs.
+- Corrigida a posição do link de retorno na prévia isolada e atualizado o verificador WebGL para usar o menu Exportar em GLB, JSON e OBJ.
 - Documentado catálogo complementar de expansão arquitetônica com 60 fichas (30 convencionais e 30 orgânicas, fantásticas e de ficção científica), contratos, motores, materiais, LOD, aceitação, referências externas e ondas de entrega. Nenhum novo gerador ou asset implementado.
-
 - Atualizada revisão fixa da prévia Casa-cogumelo para v9, com níveis de detalhe e compactação GLB.
 
 - Atualizada revisão fixa da prévia Casa-cogumelo para v8 (anexo arquitetônico, passagem e divisória interna).
