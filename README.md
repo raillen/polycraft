@@ -115,6 +115,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
 - [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no roadmap; não representa categorias já disponíveis no editor.
 
+- [Catálogo de expansão arquitetônica](docs/architecture/README.md): 60 fichas propostas de edifícios convencionais, orgânicos, fantásticos e de ficção científica, com controles, motores, materiais, critérios de aceite e referências pesquisadas. Complementa P0–P4; não indica modelos implementados.
 
 O [laboratório Casa-cogumelo v9](https://raillen.github.io/polycraft/mushroom-house/) inclui a primeira passagem pelas oito fases de decoração; consulte a [especificação e matriz de pendências](https://github.com/raillen/polycraft/blob/feature/mushroom-house/docs/mushroom-decoration.md). A versão estável permanece separada.
 

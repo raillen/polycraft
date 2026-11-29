@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Documentado catálogo complementar de expansão arquitetônica com 60 fichas (30 convencionais e 30 orgânicas, fantásticas e de ficção científica), contratos, motores, materiais, LOD, aceitação, referências externas e ondas de entrega. Nenhum novo gerador ou asset implementado.
+
 - Atualizada revisão fixa da prévia Casa-cogumelo para v9, com níveis de detalhe e compactação GLB.
 
 - Atualizada revisão fixa da prévia Casa-cogumelo para v8 (anexo arquitetônico, passagem e divisória interna).
