@@ -54,7 +54,7 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
-    assert.equal(recipe.generatorVersion, 8);
+    assert.equal(recipe.generatorVersion, 9);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
@@ -247,4 +247,28 @@ test('os portais do anexo deixam uma linha de passagem livre na altura do tronco
     const walls=result.buildingGroup.children.filter(o=>/^(Secondary)?(StemWall|InnerWall|SillWall|InnerSill|ArchWall|InnerArch|OpeningReveal)/.test(o.name));
     assert.equal(ray.intersectObjects(walls,false).length,0,'a passagem central deve estar livre de paredes');
   }finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
+});
+
+import { compactGeometry } from '../src/export/compact-geometry';
+test('níveis de detalhe reduzem triângulos mantendo elementos arquitetônicos',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);
+  p.mushroom.decoration=normalizeDecoration({annex:true,bridge:true,dormer:true});
+  const material=new Three.MeshBasicMaterial(),counts:number[]=[];
+  try{for(const detail of ['compact','standard','high'] as const){
+    p.mushroom.detail=detail;const result=generateBuilding(p,false,()=>material);
+    try{counts.push(getBuildingStatistics(result.buildingGroup).triangles);for(const name of ['MushroomCap','Door_Inset','DormerRoof','SecondaryCap','AnnexBridgePlank'])assert.ok(result.buildingGroup.getObjectByName(name),name);}
+    finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);}
+  }assert.ok(counts[0]!<counts[1]!&&counts[1]!<counts[2]!,JSON.stringify(counts));}
+  finally{material.dispose();}
+});
+test('compactação preserva atributos, grupos, faces e costuras UV',()=>{
+  const source=new Three.PlaneGeometry(1,1).toNonIndexed();
+  source.addGroup(0,3,0);source.addGroup(3,3,1);
+  const compact=compactGeometry(source);
+  try{assert.ok(compact.getAttribute('position').count<source.getAttribute('position').count);assert.equal(compact.index?.count,6);assert.deepEqual(compact.groups,source.groups);
+    for(const name of Object.keys(source.attributes)){
+      const expected=source.getAttribute(name),actual=compact.getAttribute(name);
+      for(let i=0;i<expected.count;i++)for(let c=0;c<expected.itemSize;c++)assert.equal(actual.array[compact.index!.getX(i)*actual.itemSize+c],expected.array[i*expected.itemSize+c]);
+    }
+  }finally{source.dispose();compact.dispose();}
 });

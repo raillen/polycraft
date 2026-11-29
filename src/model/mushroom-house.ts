@@ -5,7 +5,14 @@ import type { CapFinish } from './mushroom-palettes';
 
 // A distinct recipe nested inside the legacy building envelope; old recipes
 // never acquire mushroom-specific fields.
+export type MushroomDetail = 'compact' | 'standard' | 'high';
+export const mushroomDetailSettings = {
+  compact: { radial: 32, opening: 8, rows: 4, trimRows: 3, gillSteps: 4, gillSides: 3 },
+  standard: { radial: 48, opening: 12, rows: 10, trimRows: 10, gillSteps: 8, gillSides: 4 },
+  high: { radial: 72, opening: 18, rows: 14, trimRows: 12, gillSteps: 12, gillSides: 6 },
+} as const;
 export interface MushroomHouseParameters {
+  detail?: MushroomDetail;
   stemRadius: number;
   stemHeight: number;
   capOverhang: number;
@@ -31,7 +38,7 @@ export interface MushroomHouseParameters {
 export const capAsymmetryRange = { min: 0, max: 0.22, step: 0.01, defaultValue: 0.12 } as const;
 
 export const mushroomDefaults: Readonly<MushroomHouseParameters> = {
-  stemRadius: 2.05, stemHeight: 3.35, capOverhang: 1.28, capHeight: 1.85,
+  detail: 'standard', stemRadius: 2.05, stemHeight: 3.35, capOverhang: 1.28, capHeight: 1.85,
   capProfile: 'rounded', windowCount: 3, capSpots: true, lanterns: true, seed: 42,
   capAsymmetry: capAsymmetryRange.defaultValue, chimney: true, capFinish: 'natural',
   widthScale: 1,
@@ -67,6 +74,7 @@ export function normalizeMushroom(parameters: MushroomHouseParameters): Mushroom
     return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : (mushroomDefaults[key] ?? min);
   }
   return {
+    detail: parameters.detail === 'compact' || parameters.detail === 'high' ? parameters.detail : 'standard',
     stemRadius: number('stemRadius'), stemHeight: number('stemHeight'),
     capOverhang: number('capOverhang'), capHeight: number('capHeight'),
     capProfile: parameters.capProfile === 'umbrella' || parameters.capProfile === 'bell' || parameters.capProfile === 'conical' ? parameters.capProfile : 'rounded',

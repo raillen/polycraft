@@ -220,3 +220,5 @@ Veja [especificação das oito fases](docs/mushroom-decoration.md): portas/janel
 - Casa-cogumelo v7: validar acabamento regional e vitrais, revisar encaixes, anexo e circulação. Máscaras contínuas e otimização permanecem pendentes.
 
 - Revisar a circulação e proporções do anexo v8, divisórias e passagem, antes de ampliar o editor de interiores.
+
+- v9: revisar desempenho e níveis de detalhe, reimportação GLB e máscaras contínuas; manter composição de cenário fora do escopo.

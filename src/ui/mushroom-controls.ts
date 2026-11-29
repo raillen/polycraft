@@ -73,6 +73,11 @@ export function bindMushroomControls(actions: Actions) {
     input.addEventListener('keydown', event => { if (event.key === 'Escape') refresh(); });
     return { parameter, input };
   });
+  const detailLabel=document.createElement('label');detailLabel.className='mushroom-control';detailLabel.textContent='Nível de detalhe da malha';
+  const detail=document.createElement('select');detail.id='mushroom-detail';detail.className='architecture-select';
+  detail.append(new Option('Compacto (LOD simplificado)','compact'),new Option('Padrão','standard'),new Option('Alto detalhe','high'));
+  detailLabel.append(detail);fields.append(detailLabel);
+  detail.addEventListener('change',()=>commit('detail',detail.value==='compact'||detail.value==='high'?detail.value:'standard'));
   const profileLabel = document.createElement('label');
   profileLabel.className = 'mushroom-control';
   profileLabel.textContent = 'Perfil do chapéu';
@@ -163,6 +168,7 @@ export function bindMushroomControls(actions: Actions) {
     const values = normalizeMushroom(mushroom);
     for (const { parameter, input } of numeric) input.value = String(Number((values[parameter] ?? 0).toFixed(3)));
     for (const { parameter, input } of toggles) input.checked = values[parameter] === true;
+    detail.value = values.detail ?? 'standard';
     profile.value = values.capProfile;
     finish.value = values.capFinish ?? 'natural';
     palette.value=Object.entries(mushroomPalettes).find(([,entry])=>entry.color===actions.getParameters().colors.roof&&entry.finish===finish.value)?.[0]??'';

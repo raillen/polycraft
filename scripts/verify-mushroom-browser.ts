@@ -35,6 +35,11 @@ try {
     await page.waitForTimeout(1000);
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/rounded-realistic.png' });
     await page.locator('#inspector-tab-geometry').click();
+    await page.locator('#mushroom-detail').selectOption('compact');
+    await page.locator('#viewport-canvas').screenshot({path:destination+'/compact.png'});
+    await page.locator('#mushroom-detail').selectOption('high');
+    await page.locator('#viewport-canvas').screenshot({path:destination+'/high-detail.png'});
+    await page.locator('#mushroom-detail').selectOption('standard');
     await page.locator('#mushroom-capProfile').selectOption('umbrella');
     await page.locator('#mushroom-windowCount').fill('4');
     await page.locator('#mushroom-windowCount').press('Tab');

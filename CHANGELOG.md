@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Casa-cogumelo v9: três níveis de detalhe manuais, compactação GLB por atributos idênticos, testes de preservação de faces e UVs.
+
 - Casa-cogumelo v8: anexo oco com fundação, piso, aberturas e dimensões próprias, passagem em ambos os volumes, ponte apoiada e divisória interna opcional.
 
 - Casa-cogumelo v7: três paletas de vitral, três estilos de ferragens, articulação de ornamentos e materiais PBR regionais de musgo/desgaste sem alteração da geometria. Receita orgânica v7.

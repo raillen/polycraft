@@ -1,5 +1,5 @@
 import * as Three from 'three';
-import { capAsymmetryRange, createMushroomRandom, normalizeMushroom } from '../model/mushroom-house';
+import { capAsymmetryRange, createMushroomRandom, normalizeMushroom, mushroomDetailSettings } from '../model/mushroom-house';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
 import { buildOrganicUpperFloor, buildRoomDivider } from './mushroom-interior';
@@ -23,6 +23,7 @@ interface HouseShape {
   radiusAt: (height: number) => number;
 }
 type OrganicMaterials = ReturnType<typeof createOrganicMaterials>;
+type DetailSettings = typeof mushroomDetailSettings[keyof typeof mushroomDetailSettings];
 
 function createOrganicMaterials(context: BuildingContext, createMaterial: CreateMaterial, parameters: MushroomHouseParameters, isNight: boolean) {
   const { colors } = context.parameters;
@@ -100,7 +101,7 @@ function planOpenings(shape: HouseShape, count: number, decor: MushroomDecoratio
   return includeDoor?[door,...windows]:windows;
 }
 
-function buildStem(context: BuildingContext, shape: HouseShape, openings: Opening[], materials: OrganicMaterials, baseY=foundationHeight, indexOffset=0) {
+function buildStem(context: BuildingContext, shape: HouseShape, openings: Opening[], materials: OrganicMaterials, baseY=foundationHeight, indexOffset=0, detail:DetailSettings=mushroomDetailSettings.standard) {
   const lower = () => baseY;
   const upper = () => shape.roofBase;
   const interiorRadius = (height:number) => shape.radiusAt(height)-.16;
@@ -108,48 +109,48 @@ function buildStem(context: BuildingContext, shape: HouseShape, openings: Openin
   const band = (start: number, end: number, segments: number, bottom: (angle: number) => number,
     top: (angle: number) => number, radius: (height: number) => number, material: Three.Material, name: string, reverse = false) =>
     addSurface(context, createRadialBand(rotate(start), rotate(end), segments,
-      angle => bottom(angle + Math.PI), angle => top(angle + Math.PI), radius, reverse), material, name);
+      angle => bottom(angle + Math.PI), angle => top(angle + Math.PI), radius, reverse, detail.rows), material, name);
   let previousEnd = openings[0]!.angle - openings[0]!.halfAngle;
   const domainEnd = previousEnd + tau;
   openings.forEach((opening, localIndex) => {
     const index=localIndex+indexOffset;
     const start = opening.angle - opening.halfAngle, end = opening.angle + opening.halfAngle;
     if (start > previousEnd + 1e-7) {
-      const segments = Math.max(2, Math.ceil((start - previousEnd) / tau * 48));
+      const segments = Math.max(2, Math.ceil((start - previousEnd) / tau * detail.radial));
       band(previousEnd, start, segments, lower, upper, shape.radiusAt, materials.stem, 'StemWall_' + index);
       band(previousEnd,start,segments,lower,upper,interiorRadius,materials.reveal,'InnerWall_'+index,true);
     }
     const openingTop = (angle: number) => topOf(opening, angle);
     if (opening.bottom > baseY || ['round','leaf'].includes(opening.style)) {
-      band(start, end, 12, lower, angle => bottomOf(opening,angle), shape.radiusAt, materials.stem, 'SillWall_' + index);
-      band(start,end,12,lower,angle=>bottomOf(opening,angle),interiorRadius,materials.reveal,'InnerSill_'+index,true);
+      band(start, end, detail.opening, lower, angle => bottomOf(opening,angle), shape.radiusAt, materials.stem, 'SillWall_' + index);
+      band(start,end,detail.opening,lower,angle=>bottomOf(opening,angle),interiorRadius,materials.reveal,'InnerSill_'+index,true);
     }
-    band(start, end, 12, openingTop, upper, shape.radiusAt, materials.stem, 'ArchWall_' + index);
-    band(start,end,12,openingTop,upper,interiorRadius,materials.reveal,'InnerArch_'+index,true);
+    band(start, end, detail.opening, openingTop, upper, shape.radiusAt, materials.stem, 'ArchWall_' + index);
+    band(start,end,detail.opening,openingTop,upper,interiorRadius,materials.reveal,'InnerArch_'+index,true);
     const boundary: RadialSample[] = [];
     const sample = (angle: number, height: number) => ({ angle: rotate(angle), radius: shape.radiusAt(height), height });
     boundary.push(sample(start, bottomOf(opening,start)));
-    for (let step = 0; step <= 12; step++) {
-      const angle = start + (end - start) * step / 12;
+    for (let step = 0; step <= detail.opening; step++) {
+      const angle = start + (end - start) * step / detail.opening;
       boundary.push(sample(angle, openingTop(angle)));
     }
-    for (let step = 12; step >= 0; step--) {
-      const angle = start + (end-start)*step/12;
+    for (let step = detail.opening; step >= 0; step--) {
+      const angle = start + (end-start)*step/detail.opening;
       boundary.push(sample(angle,bottomOf(opening,angle)));
     }
     addSurface(context, createOpeningReveal(boundary, 0.16), materials.reveal, 'OpeningReveal_' + index);
-    buildOpening(context, shape, opening, materials, index);
+    buildOpening(context, shape, opening, materials, index,detail);
     if(!opening.passage)buildOpeningOrnaments(context, opening.style, opening.door, rotate(opening.angle), opening.halfAngle, opening.bottom, opening.shoulder+opening.rise, shape.radiusAt, index, opening.curtains, opening.flowerBox);
     previousEnd = end;
   });
   if (domainEnd > previousEnd) {
-    const segments=Math.max(2,Math.ceil((domainEnd-previousEnd)/tau*48));
+    const segments=Math.max(2,Math.ceil((domainEnd-previousEnd)/tau*detail.radial));
     band(previousEnd,domainEnd,segments,lower,upper,shape.radiusAt,materials.stem,'StemWall_Final_'+indexOffset);
     band(previousEnd,domainEnd,segments,lower,upper,interiorRadius,materials.reveal,'InnerWall_Final_'+indexOffset,true);
   }
 }
 
-function buildOpening(context: BuildingContext, shape: HouseShape, opening: Opening, materials: OrganicMaterials, index: number) {
+function buildOpening(context: BuildingContext, shape: HouseShape, opening: Opening, materials: OrganicMaterials, index: number, detail:DetailSettings) {
   const start = opening.angle - Math.PI - opening.halfAngle;
   const end = opening.angle - Math.PI + opening.halfAngle;
   const top = (angle: number) => topOf(opening, angle + Math.PI);
@@ -164,7 +165,7 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
   const name = opening.passage ? 'AnnexPassage' : opening.door ? 'Door' : 'Window_' + index;
   const add = (from: number, to: number, low: (angle: number) => number, high: (angle: number) => number,
     radius: (height: number) => number, material: Three.Material, label: string) =>
-    addSurface(context, createRadialBand(from, to, 12, low, high, radius), material, name + '_' + label);
+    addSurface(context, createRadialBand(from, to, detail.opening, low, high, radius, false, detail.trimRows), material, name + '_' + label);
   add(start, innerStart, bottom, top, outerRadius, materials.trim, 'LeftTrim');
   add(innerEnd, end, bottom, top, outerRadius, materials.trim, 'RightTrim');
   add(innerStart, innerEnd, innerTop, top, outerRadius, materials.trim, 'ArchTrim');
@@ -219,20 +220,21 @@ function capProfiles(shape: HouseShape, parameters: MushroomHouseParameters) {
 function buildCap(context: BuildingContext, shape: HouseShape, parameters: MushroomHouseParameters, materials: OrganicMaterials, createMaterial: CreateMaterial) {
   const firstCapPart = context.buildingGroup.children.length;
   const { underside, crown } = capProfiles(shape, parameters);
+  const detail=mushroomDetailSettings[parameters.detail??'standard'];
   const decor=normalizeDecoration(parameters.decoration);
   const skylight=decor.skylight;
-  const dormer=decor.dormer?createDormer(crown):undefined;
-  const roofWindow=dormer??(decor.roofWindow?createRoofWindow(crown):undefined);
+  const dormer=decor.dormer?createDormer(crown,detail.radial):undefined;
+  const roofWindow=dormer??(decor.roofWindow?createRoofWindow(crown,detail.radial):undefined);
   const skylightRadius=shape.capRadius*.12;
   if(skylight){
     const crownEdge=crown[crown.length-2]!;
-    addSurface(context,createRadialProfile(underside.slice(1).length>0?[{radius:skylightRadius,height:shape.roofBase-.03},...underside.slice(1)]:underside),materials.underside,'CapUnderside');
-    addSurface(context,createRadialProfile(crown.slice(0,-1),48,roofWindow?.omitCell),materials.cap,'MushroomCap');
-    addSurface(context,createRadialProfile([{radius:skylightRadius,height:crownEdge.height},{radius:skylightRadius*.94,height:crownEdge.height+.035},{radius:skylightRadius*.82,height:crownEdge.height+.035}]),materials.trim,'SkylightFrame');
-    addSurface(context,createRadialProfile([{radius:skylightRadius*.84,height:crownEdge.height+.02},{radius:skylightRadius*.55,height:crownEdge.height+.10},{radius:0,height:crownEdge.height+.15}]),materials.glass,'SkylightGlass');
+    addSurface(context,createRadialProfile(underside.slice(1).length>0?[{radius:skylightRadius,height:shape.roofBase-.03},...underside.slice(1)]:underside,detail.radial),materials.underside,'CapUnderside');
+    addSurface(context,createRadialProfile(crown.slice(0,-1),detail.radial,roofWindow?.omitCell),materials.cap,'MushroomCap');
+    addSurface(context,createRadialProfile([{radius:skylightRadius,height:crownEdge.height},{radius:skylightRadius*.94,height:crownEdge.height+.035},{radius:skylightRadius*.82,height:crownEdge.height+.035}],detail.radial),materials.trim,'SkylightFrame');
+    addSurface(context,createRadialProfile([{radius:skylightRadius*.84,height:crownEdge.height+.02},{radius:skylightRadius*.55,height:crownEdge.height+.10},{radius:0,height:crownEdge.height+.15}],detail.radial),materials.glass,'SkylightGlass');
   }else{
-    addSurface(context, createRadialProfile(underside), materials.underside, 'CapUnderside');
-    addSurface(context, createRadialProfile(crown,48,roofWindow?.omitCell), materials.cap, 'MushroomCap');
+    addSurface(context, createRadialProfile(underside,detail.radial), materials.underside, 'CapUnderside');
+    addSurface(context, createRadialProfile(crown,detail.radial,roofWindow?.omitCell), materials.cap, 'MushroomCap');
   }
   if(roofWindow){addSurface(context,roofWindow.frame,materials.trim,'RoofWindowFrame');addSurface(context,roofWindow.glass,materials.glass,'RoofWindowGlass');}
   if(dormer){addSurface(context,dormer.roof,materials.cap,'DormerRoof');addSurface(context,dormer.walls,materials.stem,'DormerWalls');}
@@ -240,7 +242,7 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
     { radius: shape.capRadius * 0.991, height: crown[0]!.height - 0.018 },
     { radius: shape.capRadius + 0.018, height: crown[0]!.height + 0.025 },
     { radius: shape.capRadius * 0.997, height: crown[0]!.height + 0.095 },
-  ]), materials.rim, 'CapRolledRim');
+  ],detail.radial), materials.rim, 'CapRolledRim');
   const gillCount = parameters.gillCount ?? 32;
   for (let index = 0; index < gillCount; index++) {
     const angle = index * tau / gillCount;
@@ -251,7 +253,7 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
       return radialPoint(angle + 0.045 * Math.sin(step / 5 * Math.PI), radius, sampleProfileHeight(underside, radius) - 0.025);
     });
     const curve = new Three.CatmullRomCurve3(points);
-    context.addPart(context.buildingGroup, new Three.TubeGeometry(curve, 8, 0.035, 4, false), materials.gill,
+    context.addPart(context.buildingGroup, new Three.TubeGeometry(curve, detail.gillSteps, 0.035, detail.gillSides, false), materials.gill,
       [0, 0, 0], [0, 0, 0], 'CapGill_' + index, false);
   }
   const random = createMushroomRandom(parameters.seed);
@@ -316,6 +318,7 @@ function buildLanterns(context: BuildingContext, shape: HouseShape, decor: Mushr
 export function buildMushroomHouse(context: BuildingContext, input: MushroomHouseParameters, createMaterial: CreateMaterial, isNight: boolean) {
   const parameters = normalizeMushroom(input);
   const shape = shapeFor(parameters);
+  const detail=mushroomDetailSettings[parameters.detail??'standard'];
   const materials = createOrganicMaterials(context, createMaterial, parameters, isNight);
   const decor = normalizeDecoration(parameters.decoration);
   buildGround(context, shape);
@@ -335,11 +338,11 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
     slot.shoulder=foundationHeight+passageHeight*.82;slot.rise=passageHeight*.18;
     slot.halfAngle=Math.min(tau/(parameters.windowCount+1)*.29,.56/shape.stemRadius);
   }
-  buildStem(context,lowerShape,openings,materials);
+  buildStem(context,lowerShape,openings,materials,foundationHeight,0,detail);
   if(secondFloor){
     const upperShape={...shape,stemHeight:shape.stemHeight-floorHeight};
     const upperOpenings=planOpenings(upperShape,parameters.windowCount,decor,lowerShape.roofBase,false);
-    buildStem(context,upperShape,upperOpenings,materials,lowerShape.roofBase,10);
+    buildStem(context,upperShape,upperOpenings,materials,lowerShape.roofBase,10,detail);
     openings.push(...upperOpenings);
     buildOrganicUpperFloor(context,shape.radiusAt(lowerShape.roofBase)-.17,lowerShape.roofBase,decor.interiorStairs===true&&shape.stemRadius>=1.9);
   }
@@ -349,7 +352,7 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   buildWallNature(context,shape,parameters,decor,openings.map(opening=>({angle:opening.angle-Math.PI,halfAngle:opening.halfAngle,bottom:opening.bottom,top:opening.shoulder+opening.rise})));
   buildOrganicExtensions(context,shape,decor,createMaterial);
   if(decor.roomDivider&&shape.stemRadius>=2.2)buildRoomDivider(context,lowerShape.radiusAt(lowerShape.roofBase)-.20,floorHeight,secondFloor&&decor.interiorStairs===true);
-  if(decor.annex)buildHabitableAnnex(context,shape,decor,materials,annexAngle);
+  if(decor.annex)buildHabitableAnnex(context,shape,decor,materials,annexAngle,detail);
   applyMushroomPatina(context.buildingGroup,materials.stem,materials.cap,shape.capRadius,shape.stemHeight,decor);
   applyRegionalPatina(context.buildingGroup,materials.stem,materials.cap,shape.capRadius,shape.stemHeight,decor,createMaterial);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
@@ -387,7 +390,7 @@ function buildDoorHardware(context:BuildingContext,opening:Opening,shape:HouseSh
 }
 
 /** Build a hollow single-room annex with the same aperture generator as the main house. */
-function buildHabitableAnnex(context:BuildingContext,shape:HouseShape,decor:MushroomDecoration,materials:OrganicMaterials,angle:number){
+function buildHabitableAnnex(context:BuildingContext,shape:HouseShape,decor:MushroomDecoration,materials:OrganicMaterials,angle:number,detail:DetailSettings){
   const radius=decor.annexRadius??1.3,height=decor.annexHeight??2.5;
   const roofRadius=radius+.50;
   // Conservative horizontal separation between roof envelopes, including bends.
@@ -402,10 +405,10 @@ function buildHabitableAnnex(context:BuildingContext,shape:HouseShape,decor:Mush
   const openings=planOpenings(annexShape,2,{...decor,door:'arched',window:'round',doorWidth:1.15,doorHeight:1,windowSize:.85,windows:[]});
   openings[0]!.passage=decor.bridge===true;
   // The portal faces the main house, and its threshold shares the bridge level.
-  buildStem(context,annexShape,openings,materials);
+  buildStem(context,annexShape,openings,materials,foundationHeight,0,detail);
   const base=annexShape.roofBase;
-  addSurface(context,createRadialProfile([{radius:roofRadius,height:base},{radius:roofRadius*.93,height:base+.35},{radius:roofRadius*.62,height:base+.78},{radius:roofRadius*.27,height:base+.98},{radius:0,height:base+1.03}],40),materials.cap,'Cap');
-  addSurface(context,createRadialProfile([{radius:0,height:base-.04},{radius:radius*.90,height:base-.04},{radius:roofRadius,height:base}],40),materials.underside,'Underside');
+  addSurface(context,createRadialProfile([{radius:roofRadius,height:base},{radius:roofRadius*.93,height:base+.35},{radius:roofRadius*.62,height:base+.78},{radius:roofRadius*.27,height:base+.98},{radius:0,height:base+1.03}],detail.radial),materials.cap,'Cap');
+  addSurface(context,createRadialProfile([{radius:0,height:base-.04},{radius:radius*.90,height:base-.04},{radius:roofRadius,height:base}],detail.radial),materials.underside,'Underside');
   if(!decor.bridge)box('EntranceStep',.86,.14,.40,m.pavement,new Three.Vector3(0,.07,annexShape.radiusAt(foundationHeight)+.16));
   const transform=new Three.Matrix4().makeTranslation(center.x,0,center.z).multiply(new Three.Matrix4().makeRotationY(angle+Math.PI));
   for(const part of context.buildingGroup.children.slice(first)){

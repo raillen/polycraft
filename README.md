@@ -107,3 +107,5 @@ A v6 acrescenta exportação GLB com materiais, mansarda volumétrica e escada i
 A v7 acrescenta vitrais geométricos, ferragens configuráveis e acabamento regional de musgo/desgaste em materiais PBR.
 
 A v8 acrescenta anexo com interior e passagem real, dimensões próprias e divisória interna opcional.
+
+A v9 oferece três níveis de detalhe da malha e compactação sem perda de faces no GLB.

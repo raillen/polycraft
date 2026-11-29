@@ -64,7 +64,7 @@ export function createRadialProfile(profile: readonly ProfilePoint[], segments =
 export function createRadialBand(
   start: number, end: number, segments: number,
   lower: (angle: number) => number, upper: (angle: number) => number,
-  radiusAt: (height: number) => number, reverse = false,
+  radiusAt: (height: number) => number, reverse = false, rows = 10,
 ) {
   const surface = new SurfaceBuilder();
   function vertex(angle: number, height: number): Vertex {
@@ -72,7 +72,6 @@ export function createRadialBand(
     return { position: radialPoint(angle, radius, height), u: angle / tau * Math.max(1,Math.round(tau * radiusAt(0) * 0.45)), v: height * 0.45 };
   }
   // Subdivide vertically so a curved stem is represented even between vãos.
-  const rows = 10;
   for (let column = 0; column < segments; column++) {
     const left = start + (end - start) * column / segments;
     const right = start + (end - start) * (column + 1) / segments;
@@ -151,7 +150,7 @@ export function deformMushroomCap(geometry: Three.BufferGeometry, radius: number
 
 /** Glazed roof opening spans exact crown cells, so the frame shares their boundary. */
 export function createRoofWindow(profile:readonly ProfilePoint[], segments=48) {
-  const row=3, first=segments/2-2,last=segments/2+2;
+  const row=3, half=Math.max(1,Math.round(segments/24)),first=segments/2-half,last=segments/2+half;
   const frame=new SurfaceBuilder(),glass=new SurfaceBuilder();
   const point=(r:number,c:number)=>radialPoint(c/segments*tau,profile[r]!.radius,profile[r]!.height);
   function vertex(row:number,col:number,offset:number):Vertex {
@@ -174,7 +173,7 @@ export function createRoofWindow(profile:readonly ProfilePoint[], segments=48) {
 
 /** A projecting gabled dormer sharing the roof window's exact cell reservation. */
 export function createDormer(profile:readonly ProfilePoint[],segments=48){
-  const row=3,first=segments/2-2,last=segments/2+2;
+  const row=3,half=Math.max(1,Math.round(segments/24)),first=segments/2-half,last=segments/2+half;
   const roof=new SurfaceBuilder(),walls=new SurfaceBuilder(),frame=new SurfaceBuilder(),glass=new SurfaceBuilder();
   const frontLeft=radialPoint(first/segments*tau,profile[row]!.radius,profile[row]!.height);
   const frontRight=radialPoint(last/segments*tau,profile[row]!.radius,profile[row]!.height);

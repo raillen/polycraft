@@ -75,3 +75,7 @@ Vitrais geométricos em três paletas, ferragens de porta com três opções e p
 ## v8
 
 Anexo oco com vãos reais, piso e cobertura próprios, dimensões configuráveis, ponte conectando portais e divisória interna inicial. Um vão de janela é substituído pela passagem quando conectada. Pendentes: revisão manual de circulação, interseções globais e proporções, edição avançada de plantas, máscaras contínuas PBR, LOD e validação externa GLB.
+
+## v9
+
+Níveis de detalhe selecionáveis e compactação sem perdas da geometria GLB; mantêm componentes da casa. Pendem máscaras PBR contínuas, colisões universais, validação em softwares externos e revisão artística.
