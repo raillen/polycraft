@@ -15,7 +15,7 @@ assert.deepEqual(Object.keys(originalPresets), Object.keys(presets).filter(name 
 for (const presetName of Object.keys(originalPresets)) {
   test(`preserva a geometria e a receita de ${presetName}`, () => {
     assert.ok(isPresetName(presetName));
-    assert.notEqual(presetName, 'mushroomHouse');
+    if (presetName === 'mushroomHouse') throw new Error('Unexpected organic fixture');
     const original = originalPresets[presetName];
     assert.ok(original);
     const parameters = copyPreset(presetName);
