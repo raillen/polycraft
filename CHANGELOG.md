@@ -2,6 +2,7 @@
 
 ## Não publicado
 
+- Incorporados 63 mapas PBR binários em 512 × 512 para as 21 superfícies convencionais e orgânicas. O carregamento usa o pacote completo e mantém o fallback procedural em caso de arquivo ausente ou inválido.
 - A placa fixa de neon virou um componente personalizável com texto de até 24 caracteres, largura adaptativa e opções Neon, Madeira e Metal. Pode ficar na cobertura, na fachada ou pendurada, com reservas para evitar janelas, portas, sacadas e equipamentos.
 - Refinado o pós-processamento PBR para linear/HDR, com SSAO, ACES, saída sRGB e FXAA. O controle de qualidade oferece Desempenho, Equilibrada e Alta, com kernels SSAO de 16, 24 e 32 amostras. Projetos carregados restauram essa qualidade sem duplicar o pixel ratio.
 - Ampliado o PBR para superfícies convencionais e orgânicas, incluindo metal, solo, folhagem e acabamentos fúngicos. Cobertura e equipamentos recebem desgaste com normal, ORM e AO próprios, e o controle de componentes ficou independente da fachada detalhada.

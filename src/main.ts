@@ -23,6 +23,7 @@ import { parseStudioDocument, serializeRecipeDocument } from './model/recipe-doc
 import type { ShaderMode, ShaderSettings, ViewportSettings } from './model/settings';
 import { createInitialState } from './model/studio';
 import type { StudioState } from './model/studio';
+import { loadRealisticAssets } from './rendering/realistic-assets';
 import { createViewport } from './rendering/viewport';
 import { elementById, requireElement } from './ui/elements';
 import { createToast, showBuildingStatistics, showFacadeAdjustments } from './ui/feedback';
@@ -46,7 +47,7 @@ function startStudio(showToast: ShowToast) {
     document.body.append(link);
   }
   const canvas = requireElement('#viewport-canvas', HTMLCanvasElement);
-  const viewport = createViewport(canvas, elementById('viewport-wrapper'), state.viewport);
+  const viewport = createViewport(canvas, elementById('viewport-wrapper'), state.viewport, loadRealisticAssets);
   const refreshDiagnosticInspector = bindDiagnosticInspector(canvas, {
     pick: viewport.pickDiagnostic, select: viewport.selectDiagnostic,
   });

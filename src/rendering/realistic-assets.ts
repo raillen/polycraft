@@ -43,7 +43,6 @@ async function loadSurfaceAssets(key: SurfaceTexture, textures: RealisticTexture
 
 export function loadRealisticAssets(textures: RealisticTextures) {
   for (const key of Object.keys(textures) as SurfaceTexture[]) {
-    if (key.startsWith('fungal')) continue; // Generated on demand; no external image override.
     void loadSurfaceAssets(key, textures[key]).catch(error => {
       console.warn('PolyCraft: using procedural PBR fallback for ' + key, error);
     });

@@ -47,13 +47,14 @@
 - Ampliar o PBR para onze superfícies, incluir desgaste com normal, ORM e AO em cobertura e equipamentos e oferecer quatro perfis artísticos.
 - Exportar o Triplanar para GLB por um bake aproximado de UV dominante, preservando materiais Standard, cores e mapas PBR.
 - Adicionar placa personalizada com texto adaptativo, materiais Neon, Madeira e Metal, posição em cobertura, fachada ou pendurada e reservas de colisão.
+- Incorporar os 63 mapas PBR binários das 21 superfícies convencionais e orgânicas, mantendo o fallback procedural e o carregamento por conjunto completo.
 
 ## O que falta na pesquisa técnica
 
 | Frente | Pendente |
 | --- | --- |
 | Fundação e validação | Medir a fluidez durante o arraste e ampliar a linha de base para outros navegadores e telas de toque. Planejar a atualização do Three.js. |
-| Materiais | Empacotar os onze mapas PBR como assets binários e expor uma escala de textura comum aos modos. |
+| Materiais | Revisar visualmente os mapas binários nos presets e expor uma escala de textura comum aos modos. |
 | Renderização e exportação | Adicionar HDRI, sombras de contato, captura PNG e conversão dos demais shaders personalizados em texturas exportáveis. O bake Triplanar atual é aproximado. |
 | Desempenho e catálogo | Implementar invalidação incremental, uso de workers quando medido, instâncias, níveis de detalhe, objetos de cena e um modo experimental de renderização com path tracing. |
 

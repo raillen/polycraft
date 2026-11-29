@@ -77,11 +77,7 @@ Com **Oclusão ambiente (SSAO)** ativa nos modos PBR compatíveis, o visor usa a
 
 Em **Aparência → Materiais da fachada**, o **Perfil artístico** altera paleta e acabamento. As opções são **Natural**, **Quente**, **Dramático** e **Monocromático**.
 
-Para usar mapas de imagem, coloque os arquivos em `src/assets/realistic/<material>/`
-conforme o [contrato dos assets](src/assets/realistic/README.md). Vite incorpora
-os mapas no build e o editor troca cada conjunto completo após seu carregamento.
-Na ausência de arquivos ou em caso de erro de carga, usa o conjunto procedural.
-O height é uma referência para derivar a normal, não desloca a geometria.
+O projeto inclui mapas PBR 512 × 512 para as 21 superfícies convencionais e orgânicas em `src/assets/realistic/<material>/`, conforme o [contrato dos assets](src/assets/realistic/README.md). Vite incorpora os mapas no build e o editor troca cada conjunto completo após seu carregamento. Para personalizar um material, substitua os três PNGs mantendo nomes, dimensões e canais. Na ausência de arquivos ou em caso de erro de carga, usa o conjunto procedural. O height é uma referência para derivar a normal, não desloca a geometria.
 
 O OBJ continua exportando somente a geometria. A receita JSON registra o modo selecionado, sem incorporar mapas de textura. O GLB Triplanar usa um bake aproximado por UV dominante, sem o shader injetado. A auditoria completa e a cobertura do botão **Aleatório** estão em [Shaders e renderização](docs/shaders.md).
 

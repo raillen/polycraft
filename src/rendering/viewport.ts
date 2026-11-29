@@ -12,7 +12,7 @@ import { createMaterialSet } from './materials';
 import { applySkyTheme, createSkyDome } from './sky';
 import { createProceduralTextures } from './textures';
 import { createRealisticTextures, disposeRealisticTextures } from './realistic-textures';
-import { loadRealisticAssets } from './realistic-assets';
+
 import { prepareAmbientOcclusionCoordinates } from './realistic-material';
 import { shaderDefinitions } from './shaders';
 import { createSsaoController } from './postprocessing';
@@ -36,6 +36,7 @@ export function createViewport(
   canvas: HTMLCanvasElement,
   wrapper: HTMLElement,
   initialViewport: ViewportSettings,
+  loadTextureAssets?: (textures: ReturnType<typeof createRealisticTextures>) => void,
 ) {
   const scene = new Three.Scene();
   const camera = new Three.PerspectiveCamera(40, 1, 0.1, 220);
@@ -67,7 +68,7 @@ export function createViewport(
     const nextEnvironment = themeChanged ? createEnvironmentTexture(nextViewport.isNight) : environment;
     if ((shader.mode === 'realisticLowPoly' || shader.mode === 'triplanar') && !realisticTextures) {
       realisticTextures = createRealisticTextures(textures);
-      loadRealisticAssets(realisticTextures);
+      loadTextureAssets?.(realisticTextures);
     }
     const materials = createMaterialSet({
       parameters, shader, viewport: nextViewport, textures, realisticTextures, environment: nextEnvironment,
@@ -154,7 +155,7 @@ export function createViewport(
     const usesOrganicPbr = Boolean(parameters.mushroom);
     if (usesOrganicPbr && !realisticTextures) {
       realisticTextures = createRealisticTextures(textures);
-      loadRealisticAssets(realisticTextures);
+      loadTextureAssets?.(realisticTextures);
     }
     const exportShader = shader.mode === 'triplanar' ? shader
       : { ...shader, mode: usesOrganicPbr ? 'realisticLowPoly' as const : 'standard' as const };
