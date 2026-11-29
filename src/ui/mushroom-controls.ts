@@ -39,6 +39,13 @@ export function bindMushroomControls(actions: Actions) {
   const labels: Record<keyof typeof mushroomRanges, string> = {
     stemRadius: 'Raio do caule (m)', stemHeight: 'Altura do caule (m)', capOverhang: 'Beiral do chapéu (m)',
     capHeight: 'Altura do chapéu (m)', windowCount: 'Quantidade de janelas', seed: 'Semente da decoração',
+    widthScale: 'Largura (×)',
+    depthScale: 'Profundidade (×)',
+    bendX: 'Curvatura lateral (m)',
+    bendZ: 'Curvatura frontal (m)',
+    twist: 'Torção (°)',
+    spotDensity: 'Quantidade de manchas',
+    gillCount: 'Quantidade de lamelas',
   };
   const numeric = Object.entries(mushroomRanges).map(([key, range]) => {
     const parameter = key as keyof typeof mushroomRanges;
@@ -68,10 +75,10 @@ export function bindMushroomControls(actions: Actions) {
   const profile = document.createElement('select');
   profile.id = 'mushroom-capProfile';
   profile.className = 'architecture-select';
-  profile.append(new Option('Arredondado', 'rounded'), new Option('Guarda-chuva', 'umbrella'));
+  profile.append(new Option('Arredondado', 'rounded'), new Option('Guarda-chuva', 'umbrella'), new Option('Sino', 'bell'), new Option('Cônico', 'conical'));
   profileLabel.append(profile);
   fields.append(profileLabel);
-  profile.addEventListener('change', () => commit('capProfile', profile.value === 'umbrella' ? 'umbrella' : 'rounded'));
+  profile.addEventListener('change', () => commit('capProfile', profile.value === 'umbrella' || profile.value === 'bell' || profile.value === 'conical' ? profile.value : 'rounded'));
 
   const asymmetryLabel = document.createElement('label');
   asymmetryLabel.className = 'mushroom-control';
@@ -110,7 +117,7 @@ export function bindMushroomControls(actions: Actions) {
     for (const child of [...legacyGeometry, ...legacyArchitecture]) child.hidden = Boolean(mushroom);
     if (!mushroom) return;
     const values = normalizeMushroom(mushroom);
-    for (const { parameter, input } of numeric) input.value = String(Number(values[parameter].toFixed(3)));
+    for (const { parameter, input } of numeric) input.value = String(Number((values[parameter] ?? 0).toFixed(3)));
     for (const { parameter, input } of toggles) input.checked = values[parameter] === true;
     profile.value = values.capProfile;
     asymmetry.value = String(values.capAsymmetry ?? 0.32);

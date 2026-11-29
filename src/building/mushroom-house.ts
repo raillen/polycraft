@@ -2,6 +2,7 @@ import * as Three from 'three';
 import { createMushroomRandom, normalizeMushroom } from '../model/mushroom-house';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
+import { deformMushroomAssembly } from './mushroom-deformation';
 import type { CreateMaterial } from './materials';
 import type { BuildingContext } from './parts';
 import { createCapSpot, createOpeningReveal, createRadialBand, createRadialProfile, deformMushroomCap, radialPoint, sampleProfileHeight } from './mushroom-geometry';
@@ -141,6 +142,8 @@ function capProfiles(shape: HouseShape, parameters: MushroomHouseParameters) {
   const { capRadius: radius, roofBase: base } = shape;
   const height = parameters.capHeight;
   const umbrella = parameters.capProfile === 'umbrella';
+  const bell = parameters.capProfile === 'bell';
+  const conical = parameters.capProfile === 'conical';
   const rim = base + (umbrella ? 0.08 : 0.16);
   const underside: ProfilePoint[] = [
     { radius: 0, height: base - 0.03 }, { radius: shape.radiusAt(base) * 0.86, height: base - 0.03 },
@@ -149,11 +152,11 @@ function capProfiles(shape: HouseShape, parameters: MushroomHouseParameters) {
   ];
   const crown: ProfilePoint[] = [
     { radius, height: rim }, { radius: radius * 0.995, height: rim + height * 0.13 },
-    { radius: radius * 0.92, height: base + height * (umbrella ? 0.25 : 0.43) },
-    { radius: radius * 0.77, height: base + height * (umbrella ? 0.48 : 0.69) },
-    { radius: radius * 0.56, height: base + height * (umbrella ? 0.70 : 0.86) },
-    { radius: radius * 0.30, height: base + height * (umbrella ? 0.89 : 0.96) },
-    { radius: radius * 0.12, height: base + height * 0.99 },
+    { radius: radius * 0.92, height: base + height * (umbrella ? 0.28 : bell ? 0.23 : conical ? 0.29 : 0.46) },
+    { radius: radius * 0.77, height: base + height * (umbrella ? 0.48 : bell ? 0.54 : conical ? 0.40 : 0.69) },
+    { radius: radius * 0.56, height: base + height * (umbrella ? 0.70 : bell ? 0.81 : conical ? 0.59 : 0.86) },
+    { radius: radius * 0.30, height: base + height * (umbrella ? 0.89 : bell ? 0.96 : conical ? 0.79 : 0.96) },
+    { radius: radius * 0.12, height: base + height * (conical ? 0.91 : 0.99) },
     { radius: 0, height: base + height },
   ];
   return { underside, crown };
@@ -169,8 +172,9 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
     { radius: shape.capRadius + 0.018, height: crown[0]!.height + 0.025 },
     { radius: shape.capRadius * 0.997, height: crown[0]!.height + 0.095 },
   ]), materials.rim, 'CapRolledRim');
-  for (let index = 0; index < 24; index++) {
-    const angle = index * tau / 24;
+  const gillCount = parameters.gillCount ?? 32;
+  for (let index = 0; index < gillCount; index++) {
+    const angle = index * tau / gillCount;
     const start = shape.radiusAt(shape.roofBase) + 0.035;
     const end = shape.capRadius * 0.93;
     const points = Array.from({ length: 6 }, (_, step) => {
@@ -182,10 +186,11 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
       [0, 0, 0], [0, 0, 0], 'CapGill_' + index, false);
   }
   const random = createMushroomRandom(parameters.seed);
-  for (let index = 0; parameters.capSpots && index < 15; index++) {
+  const spotCount = parameters.spotDensity ?? 15;
+  for (let index = 0; parameters.capSpots && index < spotCount; index++) {
     const angle = index * 2.399963 + random() * 0.14;
-    const distance = shape.capRadius * (0.13 + 0.66 * Math.sqrt((index + 0.5) / 15));
-    const radius = shape.capRadius * (0.045 + random() * 0.038);
+    const distance = shape.capRadius * (0.13 + 0.66 * Math.sqrt((index + 0.5) / spotCount));
+    const radius = shape.capRadius * (0.035 + random() * 0.035) * Math.min(1, Math.sqrt(15 / Math.max(1, spotCount)));
     addSurface(context, createCapSpot(Math.sin(angle) * distance, Math.cos(angle) * distance, radius, crown, random() * tau), materials.spot, 'CapSpot_' + index);
   }
   for (const part of context.buildingGroup.children.slice(firstCapPart)) {
@@ -244,9 +249,11 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   const shape = shapeFor(parameters);
   const materials = createOrganicMaterials(context, createMaterial);
   buildGround(context, shape);
+  const groundParts = context.buildingGroup.children.length;
   buildStem(context, shape, planOpenings(shape, parameters.windowCount), materials);
   buildCap(context, shape, parameters, materials);
   if (parameters.lanterns) buildLanterns(context, shape);
+  deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
 }
 
 function buildChimney(context: BuildingContext, shape: HouseShape, crown: readonly ProfilePoint[]) {

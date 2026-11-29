@@ -9,7 +9,7 @@ import { mushroomDefaults, mushroomRanges, normalizeMushroom } from '../src/mode
 import { randomizeBuilding } from '../src/model/randomize';
 import { isAssetMesh } from '../src/building/parts';
 
-function inspect(profile: 'rounded' | 'umbrella', extreme: 'min' | 'max' | 'default') {
+function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 'min' | 'max' | 'default') {
   const parameters = copyPreset('mushroomHouse');
   assert.ok(parameters.mushroom);
   const input = { ...parameters.mushroom, capProfile: profile };
@@ -49,11 +49,12 @@ function inspect(profile: 'rounded' | 'umbrella', extreme: 'min' | 'max' | 'defa
     assert.equal(names.filter(name => /^Window_\d+_Inset$/.test(name)).length, input.windowCount);
     assert.equal(names.filter(name => name.startsWith('OpeningReveal_')).length, input.windowCount + 1);
     const stats = getBuildingStatistics(groups.buildingGroup);
-    assert.ok(stats.triangles > 1000 && stats.triangles < 30000, String(stats.triangles));
+    assert.ok(stats.triangles > 1000 && stats.triangles < 55000, String(stats.triangles));
     const bounds = new Three.Box3().setFromObject(groups.buildingGroup);
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
+    assert.equal(recipe.generatorVersion, 2);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
@@ -66,7 +67,7 @@ function inspect(profile: 'rounded' | 'umbrella', extreme: 'min' | 'max' | 'defa
 }
 
 test('casa-cogumelo: perfis, extremos, vãos, UV e exportação', () => {
-  for (const profile of ['rounded', 'umbrella'] as const) {
+  for (const profile of ['rounded', 'umbrella', 'bell', 'conical'] as const) {
     for (const extreme of ['min', 'default', 'max'] as const) inspect(profile, extreme);
   }
 });
@@ -92,4 +93,13 @@ test('preview initial state can select the organic preset without changing the d
   assert.equal(createInitialState().activePreset, 'modernHouse');
   assert.equal(createInitialState('mushroomHouse').activePreset, 'mushroomHouse');
   assert.ok(createInitialState('mushroomHouse').parameters.mushroom);
+});
+
+import { deformOrganicPoint } from '../src/building/mushroom-deformation';
+
+test('bend, escala e torção preservam a base e deslocam o topo', () => {
+  const parameters = { ...mushroomDefaults, bendX: 1.5, bendZ: -1, widthScale: 2, depthScale: 1.5, twist: 25 };
+  assert.deepEqual(deformOrganicPoint(new Three.Vector3(1, 0.22, 2), parameters, false).toArray(), [2, 0.22, 3]);
+  assert.deepEqual(deformOrganicPoint(new Three.Vector3(0, 10, 0), parameters, false).toArray(), [1.5, 10, -1]);
+  assert.deepEqual(deformOrganicPoint(new Three.Vector3(0, 10, 0), parameters, true).toArray(), [0, 10, 0]);
 });

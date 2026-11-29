@@ -72,7 +72,7 @@ export function createRadialBand(
     return { position: radialPoint(angle, radius, height), u: angle * radiusAt(0) * 0.45, v: height * 0.45 };
   }
   // Subdivide vertically so a curved stem is represented even between vãos.
-  const rows = 6;
+  const rows = 10;
   for (let column = 0; column < segments; column++) {
     const left = start + (end - start) * column / segments;
     const right = start + (end - start) * (column + 1) / segments;

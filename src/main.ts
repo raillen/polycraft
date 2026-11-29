@@ -71,7 +71,9 @@ function startStudio(showToast: ShowToast) {
   }
 
   function setParameters(parameters: BuildingParameters) {
-    return applyBuildingState({ ...state, parameters });
+    const applied = applyBuildingState({ ...state, parameters });
+    if (applied && parameters.mushroom) frameCurrentBuilding(true);
+    return applied;
   }
 
   function toggleViewport(setting: keyof ViewportSettings) {

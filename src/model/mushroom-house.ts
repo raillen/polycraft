@@ -5,7 +5,14 @@ export interface MushroomHouseParameters {
   stemHeight: number;
   capOverhang: number;
   capHeight: number;
-  capProfile: 'rounded' | 'umbrella';
+  capProfile: 'rounded' | 'umbrella' | 'bell' | 'conical';
+  widthScale?: number;
+  depthScale?: number;
+  bendX?: number;
+  bendZ?: number;
+  twist?: number;
+  spotDensity?: number;
+  gillCount?: number;
   windowCount: number;
   capSpots: boolean;
   capAsymmetry?: number;
@@ -18,27 +25,48 @@ export const mushroomDefaults: Readonly<MushroomHouseParameters> = {
   stemRadius: 2.05, stemHeight: 3.35, capOverhang: 1.28, capHeight: 1.85,
   capProfile: 'rounded', windowCount: 3, capSpots: true, lanterns: true, seed: 42,
   capAsymmetry: 0.32, chimney: true,
+  widthScale: 1,
+  depthScale: 1,
+  bendX: 0,
+  bendZ: 0,
+  twist: 0,
+  spotDensity: 15,
+  gillCount: 32,
 };
 
 export const mushroomRanges = {
-  stemRadius: { min: 1.55, max: 3.1, step: 0.05 },
-  stemHeight: { min: 2.7, max: 4.6, step: 0.05 },
-  capOverhang: { min: 0.8, max: 2.0, step: 0.05 },
-  capHeight: { min: 1, max: 2.8, step: 0.05 },
-  windowCount: { min: 2, max: 4, step: 1 },
+  stemRadius: { min: 1.55, max: 5, step: 0.05 },
+  stemHeight: { min: 2.7, max: 7, step: 0.05 },
+  capOverhang: { min: 0.8, max: 3.5, step: 0.05 },
+  capHeight: { min: 1, max: 4.5, step: 0.05 },
+  windowCount: { min: 2, max: 6, step: 1 },
   seed: { min: 0, max: 999999, step: 1 },
+  widthScale: { min: 0.75, max: 2, step: 0.05 },
+  depthScale: { min: 0.75, max: 2, step: 0.05 },
+  bendX: { min: -1.5, max: 1.5, step: 0.05 },
+  bendZ: { min: -1.5, max: 1.5, step: 0.05 },
+  twist: { min: -25, max: 25, step: 1 },
+  spotDensity: { min: 0, max: 40, step: 1 },
+  gillCount: { min: 12, max: 64, step: 4 },
 } as const;
 
 export function normalizeMushroom(parameters: MushroomHouseParameters): MushroomHouseParameters {
   function number(key: keyof typeof mushroomRanges) {
     const { min, max } = mushroomRanges[key];
     const value = parameters[key];
-    return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : mushroomDefaults[key];
+    return typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : (mushroomDefaults[key] ?? min);
   }
   return {
     stemRadius: number('stemRadius'), stemHeight: number('stemHeight'),
     capOverhang: number('capOverhang'), capHeight: number('capHeight'),
-    capProfile: parameters.capProfile === 'umbrella' ? 'umbrella' : 'rounded',
+    capProfile: parameters.capProfile === 'umbrella' || parameters.capProfile === 'bell' || parameters.capProfile === 'conical' ? parameters.capProfile : 'rounded',
+    widthScale: number('widthScale'),
+    depthScale: number('depthScale'),
+    bendX: number('bendX'),
+    bendZ: number('bendZ'),
+    twist: number('twist'),
+    spotDensity: Math.round(number('spotDensity')),
+    gillCount: Math.round(number('gillCount')),
     windowCount: Math.round(number('windowCount')), seed: Math.round(number('seed')),
     capSpots: parameters.capSpots === true, lanterns: parameters.lanterns === true,
     capAsymmetry: Number.isFinite(parameters.capAsymmetry) ? Math.min(0.7, Math.max(0, parameters.capAsymmetry ?? 0.32)) : 0.32,
@@ -54,10 +82,17 @@ export function randomizeMushroom(parameters: MushroomHouseParameters, random: (
   return normalizeMushroom({
     ...parameters, stemRadius: sample('stemRadius'), stemHeight: sample('stemHeight'),
     capOverhang: sample('capOverhang'), capHeight: sample('capHeight'),
-    capProfile: random() > 0.5 ? 'umbrella' : 'rounded',
+    capProfile: (['rounded', 'umbrella', 'bell', 'conical'] as const)[Math.min(3, Math.floor(random() * 4))] ?? 'rounded',
     windowCount: sample('windowCount'), seed: sample('seed'),
     capSpots: random() > 0.15, lanterns: random() > 0.2,
     capAsymmetry: Math.round(random() * 14) / 20, chimney: random() > 0.2,
+    widthScale: sample('widthScale'),
+    depthScale: sample('depthScale'),
+    bendX: sample('bendX'),
+    bendZ: sample('bendZ'),
+    twist: sample('twist'),
+    spotDensity: sample('spotDensity'),
+    gillCount: sample('gillCount'),
   });
 }
 
