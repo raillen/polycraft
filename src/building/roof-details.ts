@@ -1,6 +1,7 @@
 import * as Three from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
-import { buildLetterSign, createPlacedGroup, placeBeam, placeBox } from './architectural-parts';
+import { createPlacedGroup, placeBeam, placeBox } from './architectural-parts';
+import { buildRoofSign } from './signs';
 import { buildPergola, pergolaPlatformOverhang, pergolaRafterOverhang } from './exterior-structures';
 import type { BuildingContext } from './parts';
 import { findFlatRoofPlacement, findPitchedRoofPlacement, recordRoofAdjustment, roofFootprint } from './roof-surface';
@@ -18,7 +19,9 @@ export function buildRoofDetails(
   if (architecture.hasWaterTank || architecture.hasElevatorTower || architecture.hasAntennas) {
     buildUrbanRoofDetails(context, roof, architecture, sampleRoof, reserved, adjustments);
   }
-  if (architecture.hasNeonSign) buildRoofSign(context, roof);
+  if (architecture.hasNeonSign && architecture.signPlacement === 'roof') {
+    buildRoofSign(context, roof, architecture, reserved, adjustments);
+  }
 }
 
 export function buildRoofPergola(
@@ -222,16 +225,4 @@ function buildAntennas(context: BuildingContext) {
     placeBeam(context, 'AntennaElement', metal, [position, 1.42, -length / 2], [position, 1.42, length / 2], 0.022);
   }
   placeBeam(context, 'AntennaWhip', darkMetal, [0.42, 0, -0.26], [0.42, 1.11, -0.26], 0.027);
-}
-
-function buildRoofSign(context: BuildingContext, roof: RoofDimensions) {
-  const { frame, signLetter, white } = context.materials;
-  const sign = createPlacedGroup(context,
-    [0, roof.roofBaseY + 0.29, roof.depth / 2 + Math.max(0.12, roof.overhang * 0.34)]);
-  const width = Math.min(1.65, roof.width * 0.45);
-  placeBox(sign, 'NeonSignPanel', frame, [width, 0.42, 0.11], [0, 0, 0]);
-  for (const side of [-1, 1]) {
-    placeBox(sign, 'NeonSignSupport', frame, [0.07, 0.57, 0.13], [side * width * 0.42, -0.17, -0.03]);
-  }
-  buildLetterSign(createPlacedGroup(sign, [0, 0, 0.067]), 'NeonTube', ['N', 'E', 'O', 'N'], signLetter ?? white, width * 0.052);
 }

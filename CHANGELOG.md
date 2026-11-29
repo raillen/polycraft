@@ -2,6 +2,7 @@
 
 ## Não publicado
 
+- A placa fixa de neon virou um componente personalizável com texto de até 24 caracteres, largura adaptativa e opções Neon, Madeira e Metal. Pode ficar na cobertura, na fachada ou pendurada, com reservas para evitar janelas, portas, sacadas e equipamentos.
 - Refinado o pós-processamento PBR para linear/HDR, com SSAO, ACES, saída sRGB e FXAA. O controle de qualidade oferece Desempenho, Equilibrada e Alta, com kernels SSAO de 16, 24 e 32 amostras. Projetos carregados restauram essa qualidade sem duplicar o pixel ratio.
 - Ampliado o PBR para superfícies convencionais e orgânicas, incluindo metal, solo, folhagem e acabamentos fúngicos. Cobertura e equipamentos recebem desgaste com normal, ORM e AO próprios, e o controle de componentes ficou independente da fachada detalhada.
 - Adicionados os perfis artísticos Natural, Quente, Dramático e Monocromático, com efeitos declarativos sobre paleta, albedo, textura, rugosidade e metalicidade.

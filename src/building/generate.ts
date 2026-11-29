@@ -32,6 +32,7 @@ import { buildTerrain } from './terrain';
 import { buildFloorWindows } from './windows';
 import { buildMushroomHouse } from './mushroom-house';
 import { planFloorWindows } from './window-layout';
+import { buildFacadeSign, planFacadeSign } from './signs';
 
 export interface GeneratedBuilding {
   buildingGroup: Three.Group;
@@ -195,10 +196,21 @@ function buildFloor(
   if (louver) reservations.front.push({ ...getLouverSpan(louver), source: 'louvers' });
   const { plan: windows, adjustments: windowAdjustments, shutterAdjustments } = planFloorWindows(
     parameters, floor, openings, reservations, architecture, balconyWings, stair);
+  const windowObstacles = windows.front.map(window => ({
+    left: window.centerX - window.width / 2,
+    right: window.centerX + window.width / 2,
+    source: 'ordinary-window' as const,
+    vertical: { minimum: window.centerY - window.height / 2, maximum: window.centerY + window.height / 2 },
+  }));
+  const signPlan = architecture.hasNeonSign && architecture.signPlacement !== 'roof' && !floorAbove
+    ? planFacadeSign(floor, parameters, architecture, [...openings.front, ...reservations.front, ...windowObstacles])
+    : undefined;
+  if (signPlan && signPlan.adjustment?.change !== 'omitted') reservations.front.push(signPlan.reservation);
 
   const hasInterior = buildFloorEnvelope(context, floor, wallMaterial, openings, architecture, windows);
   if (offsetZ) buildCantileverSoffit(context, floor, cantileverDepths[architecture.cantilever]);
   if (parameters.hasFloorTrim) buildFloorTrim(context, floor, hasInterior);
+  if (signPlan) buildFacadeSign(context, signPlan);
   if (parameters.hasCornerPillars) buildCornerPillars(context, floor, isCommercial, hasCornerGlazing);
   if (louver) buildFacadeLouvers(context, floor, louver);
   if (isSetback) buildPenthouseDeck(root, floor, hasInterior, stair);
@@ -214,7 +226,8 @@ function buildFloor(
     source: 'balcony-platform', side, change, blockers: ['annex'],
     preferred: { left: -width / 2, right: width / 2, bottom: 0, top: balconyWalkingHeight },
   }));
-  const facadePlacementAdjustments = [...deckAdjustments, ...(cornerAdjustments ?? []), ...louverAdjustments, ...windowAdjustments];
+  const facadePlacementAdjustments = [...deckAdjustments, ...(cornerAdjustments ?? []), ...louverAdjustments, ...windowAdjustments,
+    ...(signPlan?.adjustment ? [signPlan.adjustment] : [])];
   const diagnostics: FloorDiagnostics = {
     floor, openings, reservations, windows, facadePlacementAdjustments, shutterAdjustments, bayCirculation, rejectedBayWindow,
     entranceAdjustments: entrance?.adjustments ?? [],

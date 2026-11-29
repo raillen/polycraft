@@ -86,7 +86,8 @@ export function createBuildingMaterials(parameters: BuildingParameters, isNight:
       });
     },
     awningStripe: architecture.hasCommercialGroundFloor ? createMaterial(profileColor('#ac3447'), { roughness: 0.85 }) : undefined,
-    signLetter: architecture.hasNeonSign ? createMaterial(profileColor('#ff58a8'), { emissive: 1.15, roughness: 0.36 }) : undefined,
+    signLetter: architecture.hasNeonSign && architecture.signStyle === 'neon'
+      ? createMaterial(profileColor('#ff58a8'), { emissive: 1.15, roughness: 0.36 }) : undefined,
     accent: createMaterial(colors.accent, { textureKey: 'concrete', bumpScale: 0.03, roughness: 0.78, weathering: componentWeathering }),
     foundation: createMaterial(colors.accent, { textureKey: 'brick', bumpScale: 0.06, roughness: 0.88, weathering: componentWeathering }),
     roof: createMaterial(colors.roof, { textureKey: parameters.roofType === 'flat' ? 'concrete' : 'roof', bumpScale: 0.065, roughness: 0.75, weathering: componentWeathering }),

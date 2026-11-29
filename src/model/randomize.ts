@@ -5,6 +5,7 @@ import { optionValues } from './parameters';
 import type { BuildingParameters } from './parameters';
 import { palettes } from './presets';
 import { randomizeMushroom } from './mushroom-house';
+import { signPlacements, signStyles } from './signs';
 import type { StudioState } from './studio';
 import { facadeSides, maximumWindowColumns } from './window-layout';
 import type { FacadeSide, WindowLayout } from './window-layout';
@@ -155,6 +156,7 @@ function sampleArchitecture(
   const annexSide = choose(['none', 'none', 'left', 'right'] as const);
   const hasAnnexTerrace = annexSide !== 'none' && chance(0.57);
   const hasDetailedFacade = chance(0.74);
+  const hasNeonSign = chance(0.19);
   const canHaveRoofPergola = roofType === 'flat' || hasAnnexTerrace;
   const textures = ['inherit', 'inherit', ...optionValues.wallTexture] as const;
   const floorWallTextures: Partial<Record<number, BuildingParameters['wallTexture']>> = {};
@@ -189,7 +191,10 @@ function sampleArchitecture(
     hasWaterTank: chance(0.30),
     hasElevatorTower: chance(floors >= 3 ? 0.34 : 0.13),
     hasAntennas: chance(0.31),
-    hasNeonSign: chance(0.19),
+    hasNeonSign,
+    signText: choose(['NEON', 'LOJA', 'CAFE', 'BAR', 'CASA', 'STUDIO']),
+    signStyle: choose(signStyles),
+    signPlacement: choose(signPlacements),
     hasPorch: chance(0.34),
     hasExternalStair: floors > 1 && chance(0.29),
     stairLayout: floors > 1 ? choose(['straight', 'corner', 'switchback', 'spiral', 'cantilever']) : 'straight',

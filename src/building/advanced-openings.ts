@@ -1,6 +1,7 @@
 import * as Three from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
-import { buildLetterSign, createPlacedGroup, placeBox } from './architectural-parts';
+import { createPlacedGroup, placeBox } from './architectural-parts';
+import { buildLetterSign } from './sign-font';
 import { createFacadeWall } from './facade-wall';
 import { getEntranceProfile, hasCurvedEntrance } from './entrance-layout';
 import { planFacadeWear } from './facade-wear';
@@ -220,7 +221,7 @@ function buildStorefront(context: BuildingContext, width: number, height: number
     placeBox(context, 'ShopEntryStep', pavement, [width + 0.1, rise, 0.34], [0, -rise * 1.5, 0.68]);
   }
   placeBox(context, 'ShopFascia', windowFrame, [width + 0.12, 0.32, 0.14], [0, height + 0.12, 0.05]);
-  buildLetterSign(createPlacedGroup(context, [0, height + 0.12, 0.137]), 'ShopLetter', ['L', 'O', 'J', 'A'], white, 0.043);
+  buildLetterSign(createPlacedGroup(context, [0, height + 0.12, 0.137]), 'ShopLetter', 'LOJA', white, 0.043);
   if (!hasPorch) buildStripedAwning(context, width + 0.16, height - 0.025, awningStripe ?? metal, white);
 }
 

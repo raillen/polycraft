@@ -46,6 +46,7 @@
 - Adicionar o pipeline linear/HDR com SSAO, ACES, saída sRGB e FXAA, além de três perfis de qualidade.
 - Ampliar o PBR para onze superfícies, incluir desgaste com normal, ORM e AO em cobertura e equipamentos e oferecer quatro perfis artísticos.
 - Exportar o Triplanar para GLB por um bake aproximado de UV dominante, preservando materiais Standard, cores e mapas PBR.
+- Adicionar placa personalizada com texto adaptativo, materiais Neon, Madeira e Metal, posição em cobertura, fachada ou pendurada e reservas de colisão.
 
 ## O que falta na pesquisa técnica
 

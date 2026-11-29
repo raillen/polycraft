@@ -209,7 +209,7 @@ test('águas-furtadas, suportes técnicos, letreiro e alpendre funcionam com tel
   for (const roofType of ['gable', 'hip'] as const) {
     using model = prepareModel({ ...copyPreset('cartoonTownhouse'), roofType, architecture: options });
     for (const name of ['DormerGlass', 'RoofEquipmentSupport', 'ElevatorTower', 'WaterTank', 'AntennaMast',
-      'NeonTube', 'PorchColumn', 'PergolaBeam']) {
+      'SignLetter', 'PorchColumn', 'PergolaBeam']) {
       assert.ok(model.parts(name).length > 0, `${roofType}: ${name}`);
     }
   }

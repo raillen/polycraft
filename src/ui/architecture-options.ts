@@ -1,6 +1,7 @@
 import { getArchitectureOptions, resolveWeatheringLevel, setArchitectureOption } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
 import { hasBalconySelection } from '../model/balcony-sides';
+import { maximumSignTextLength, normalizeSignText } from '../model/signs';
 import type { BuildingParameters } from '../model/parameters';
 import { elementById } from './elements';
 import { bindFloorTextures } from './floor-textures';
@@ -172,7 +173,20 @@ const architectureSections = {
     toggle('hasWaterTank', 'Caixa d’água', 'cylinder'),
     toggle('hasElevatorTower', 'Torre de elevador', 'elevator'),
     toggle('hasAntennas', 'Antenas', 'broadcast'),
-    toggle('hasNeonSign', 'Letreiro de neon', 'signpost'),
+  ],
+  'architecture-sign': [
+    toggle('hasNeonSign', 'Exibir placa', 'text-aa'),
+    text('signText', 'Texto da placa', { availableWhen: (_parameters, options) => options.hasNeonSign, hideWhenUnavailable: true, descriptionId: 'architecture-sign-note' }),
+    choice('signStyle', 'Material da placa', [
+      { value: 'neon', label: 'Neon', icon: 'lightbulb' },
+      { value: 'wood', label: 'Madeira', icon: 'barcode' },
+      { value: 'metal', label: 'Metal', icon: 'building' },
+    ], { availableWhen: (_parameters, options) => options.hasNeonSign, hideWhenUnavailable: true }),
+    choice('signPlacement', 'Posição da placa', [
+      { value: 'roof', label: 'Cobertura', icon: 'caret-double-up' },
+      { value: 'facade', label: 'Fachada', icon: 'building' },
+      { value: 'hanging', label: 'Pendurada', icon: 'arrow-down' },
+    ], { availableWhen: (_parameters, options) => options.hasNeonSign, hideWhenUnavailable: true }),
   ],
 } satisfies Record<string, readonly OptionControl[]>;
 
@@ -218,6 +232,57 @@ function toggle(name: ToggleName, label: string, icon: string, availability: Con
       input.checked = options[name];
       input.disabled = !isAvailable;
       tile.hidden = Boolean(availability.hideWhenUnavailable && !isAvailable);
+    };
+  };
+}
+
+function text(name: 'signText', label: string, availability: ControlAvailability = {}): OptionControl {
+  return (container, editor) => {
+    const field = document.createElement('label');
+    field.className = 'parameter-field';
+    const heading = document.createElement('span');
+    heading.className = 'parameter-heading';
+    heading.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = `architecture-${name}`;
+    input.className = 'parameter-exact';
+    input.maxLength = maximumSignTextLength;
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.required = true;
+    describeInput(input, availability.descriptionId);
+    field.append(heading, input);
+    container.append(field);
+    function validateInput() {
+      const normalizedValue = normalizeSignText(input.value);
+      input.setCustomValidity(normalizedValue
+        ? ''
+        : 'Use pelo menos um caractere compatível com a placa.');
+      return normalizedValue;
+    }
+    input.addEventListener('input', validateInput);
+    input.addEventListener('change', () => {
+      const normalizedValue = validateInput();
+      if (!normalizedValue) {
+        input.reportValidity();
+        return;
+      }
+      editor.setOption(name, normalizedValue);
+    });
+    let currentValue = '';
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      input.value = currentValue;
+      input.setCustomValidity('');
+    });
+    return (parameters, options) => {
+      currentValue = options[name];
+      input.value = currentValue;
+      input.setCustomValidity('');
+      const isAvailable = availability.availableWhen?.(parameters, options) ?? true;
+      input.disabled = !isAvailable;
+      field.hidden = Boolean(availability.hideWhenUnavailable && !isAvailable);
     };
   };
 }

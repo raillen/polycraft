@@ -94,11 +94,14 @@ O OBJ continua exportando somente a geometria. A receita JSON registra o modo se
 | Fachada | Vãos reais, térreo comercial, frisos, pilares, ripado, calhas e luzes. |
 | Janelas e sacadas | Janelas salientes e de canto, venezianas e portas de correr para sacadas. |
 | Materiais da fachada | Escolha revestimentos para o térreo, os andares superiores ou um andar específico. |
-| Cobertura e terraço | Águas-furtadas em telhados de duas águas, quatro águas e com chanfros. Pergolado no quintal, em cobertura plana ou sobre o anexo. Caixa d’água, torre de elevador, antenas e letreiro de neon. |
+| Cobertura e terraço | Águas-furtadas em telhados de duas águas, quatro águas e com chanfros. Pergolado no quintal, em cobertura plana ou sobre o anexo. Caixa d’água, torre de elevador e antenas. |
+| Placa personalizada | Texto de até 24 caracteres, materiais Neon, Madeira ou Metal e posição na cobertura, fachada ou pendurada. A largura acompanha o texto e respeita os espaços livres. |
 
 O material de um andar específico tem prioridade sobre o material do grupo. As aberturas se ajustam ao espaço disponível na fachada. O botão de reenquadrar a câmera considera os novos volumes.
 
 A fachada detalhada recorta o contorno das janelas e instala o vidro dentro da parede. A opção vem ativa na Casa Terraço e pode ser ativada nos outros modelos.
+
+Em **Arquitetura → Placa personalizada**, ative a placa e escreva o texto. O editor normaliza acentos e maiúsculas, aumenta a placa conforme o texto e reduz ou reposiciona o conjunto quando encontra janelas, portas, sacadas ou equipamentos. Placas penduradas avançam para fora da fachada com suportes próprios.
 
 Em **Aparência → Materiais da fachada → Desgaste da fachada**, escolha **Leve** ou **Marcado** e ajuste intensidade, musgo e semente. Portas, janelas e cobertura/componentes têm níveis próprios e funcionam sem depender da fachada detalhada. O desgaste aparece em paredes, folhas de porta, caixilhos, peitoris, cobertura e equipamentos, sem atingir vidro ou ferragens. As marcas acompanham as aberturas e a base do térreo. O GLB Standard incorpora cores de vértice e mapas PBR de desgaste, incluindo normal, rugosidade e AO.
 

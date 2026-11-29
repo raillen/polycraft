@@ -1,4 +1,6 @@
 import type { BuildingParameters } from './parameters';
+import { defaultSignText } from './signs';
+import type { SignPlacement, SignStyle } from './signs';
 
 export type AnnexSide = 'none' | 'left' | 'right';
 export type WeatheringLevel = 'clean' | 'light' | 'strong';
@@ -32,7 +34,11 @@ export interface ArchitectureOptions {
   hasWaterTank: boolean;
   hasElevatorTower: boolean;
   hasAntennas: boolean;
+  /** Nome legado do campo que habilita a placa personalizada. */
   hasNeonSign: boolean;
+  signText: string;
+  signStyle: SignStyle;
+  signPlacement: SignPlacement;
   hasPorch: boolean;
   hasExternalStair: boolean;
   stairLayout: 'straight' | 'corner' | 'switchback' | 'spiral' | 'cantilever';
@@ -69,6 +75,9 @@ const architectureDefaults: Readonly<ArchitectureOptions> = {
   hasElevatorTower: false,
   hasAntennas: false,
   hasNeonSign: false,
+  signText: defaultSignText,
+  signStyle: 'neon',
+  signPlacement: 'roof',
   hasPorch: false,
   hasExternalStair: false,
   stairLayout: 'straight',

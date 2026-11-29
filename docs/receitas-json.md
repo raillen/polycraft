@@ -48,6 +48,8 @@ Os demais campos são iguais aos da receita.
 
 O perfil artístico e os níveis de desgaste ficam em `params.architecture`. O perfil aceita `natural`, `warm`, `dramatic` ou `monochrome`.
 
+A placa usa `hasNeonSign`, `signText`, `signStyle` e `signPlacement`. O texto aceita de 1 a 24 caracteres e é normalizado na geração. `signStyle` aceita `neon`, `wood` ou `metal`; `signPlacement` aceita `roof`, `facade` ou `hanging`.
+
 ## Compatibilidade
 
 O formato atual é `schemaVersion: 1`. Arquivos antigos, sem `schemaVersion`, são aceitos quando possuem `generator`, `category`, `shader` e `params`.
