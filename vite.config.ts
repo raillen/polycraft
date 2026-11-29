@@ -1,7 +1,12 @@
 import tailwind from 'tailwindcss';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, defineConfig } from 'vite';
 import type { Plugin } from 'vite';
+
+const packageVersion = (JSON.parse(
+  readFileSync(new URL('./package.json', import.meta.url), 'utf8'),
+) as { version: string }).version;
 
 function standalonePresentation(): Plugin {
   const moduleName = 'virtual:polycraft-presentation';
@@ -38,6 +43,7 @@ function standalonePresentation(): Plugin {
 
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(packageVersion) },
   plugins: [standalonePresentation()],
   css: {
     postcss: {

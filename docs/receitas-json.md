@@ -69,6 +69,8 @@ Se o alias e o nome canônico aparecerem com valores diferentes, o arquivo é re
 
 O botão **Aleatório** gera uma seed, deriva um PRNG determinístico e salva a seed na receita. A mesma seed e o mesmo estado inicial reproduzem parâmetros e desgaste. O shader é preservado do estado atual.
 
+Em **Modelos → Semente da geração**, copie a semente atual ou aplique um número para reconstruir a variação. As últimas seis sementes ficam no `localStorage` do navegador como apoio rápido; a receita JSON continua sendo o registro portátil e permanente.
+
 ## Validação
 
 O carregamento aceita arquivos de até 1 MB e valida:

@@ -22,6 +22,7 @@
           </div>
           <div class="leading-tight">
             <h1>PolyCraft <span>Studio</span></h1>
+            <p id="app-version" class="studio-version">Alpha</p>
           </div>
         </div>
 
@@ -255,6 +256,38 @@
             <div id="preset-buttons" class="preset-grid" role="group" aria-labelledby="preset-list-title"></div>
           </div>
         </div>
+
+        <details class="inspector-section seed-section" open>
+          <summary>
+            <span class="section-icon"><i class="ph-bold ph-hash" aria-hidden="true"></i></span>
+            <span class="section-heading">
+              <span class="section-title" id="seed-title">Semente da geração</span>
+              <span class="section-description">Copie ou aplique um número para repetir a variação</span>
+            </span>
+            <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+          </summary>
+          <div class="section-fields">
+            <div class="seed-current">
+              <span class="seed-current-label">Semente atual</span>
+              <code id="seed-current">Modelo base</code>
+              <button id="btn-copy-seed" type="button" class="seed-icon-button" aria-label="Copiar semente" title="Copiar semente" disabled>
+                <i class="ph-bold ph-copy" aria-hidden="true"></i>
+              </button>
+            </div>
+            <form id="seed-form" class="seed-form" novalidate>
+              <label for="seed-input">Aplicar uma semente</label>
+              <div class="seed-apply">
+                <input id="seed-input" type="text" inputmode="numeric" autocomplete="off" maxlength="10" spellcheck="false" placeholder="1 a 4294967295" aria-describedby="seed-error" />
+                <button type="submit" class="studio-button studio-button-primary">Aplicar</button>
+              </div>
+              <p id="seed-error" class="parameter-error" role="status"></p>
+            </form>
+            <div id="seed-history" class="seed-history" hidden>
+              <p class="seed-history-title">Sementes recentes</p>
+              <div id="seed-history-list" class="seed-history-list"></div>
+            </div>
+          </div>
+        </details>
       </section>
 
       <section id="inspector-geometry" class="inspector-page" role="tabpanel" aria-labelledby="inspector-tab-geometry" tabindex="0" hidden>

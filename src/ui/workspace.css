@@ -78,6 +78,15 @@
 .studio-brand > div { min-inline-size: 0; }
 .studio-brand h1 { font-size: 0.91rem; font-weight: 750; letter-spacing: -0.035em; white-space: nowrap; }
 .studio-brand h1 span { color: var(--studio-muted); font-weight: 550; }
+.studio-version {
+  margin-block-start: 0.15rem;
+  color: var(--studio-muted);
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1;
+  text-transform: uppercase;
+}
 
 .studio-brand-mark {
   display: grid;

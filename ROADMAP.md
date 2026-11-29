@@ -1,7 +1,12 @@
 # Roadmap
 
+> Backlog acionável e priorizado: [Pendências ativas](docs/pendencias.md).
+
 ## Entregue
 
+- Adicionar semente copiável e aplicável em **Modelos → Semente da geração**, com histórico das últimas seis seeds no navegador e reconstrução determinística da variação.
+- Exibir a versão alpha no cabeçalho. A versão atual é `0.2.0-alpha.1`.
+- Centralizar o backlog acionável em [Pendências ativas](docs/pendencias.md), apontado pelo README e por este roadmap.
 - Separar o protótipo HTML em módulos TypeScript para estado, geração, renderização, controles e exportação.
 - Empacotar bibliotecas, fontes, estilos e ícones localmente com Vite.
 - Documentar a estrutura e as normas de implementação. Incluir no projeto as skills instaladas que se aplicam à manutenção.
@@ -81,11 +86,7 @@ As mudanças entregues estão no [changelog](CHANGELOG.md). O [HTML da pesquisa]
 
 ## Próximos pontos de manutenção
 
-- Revisar visualmente o laboratório Casa-cogumelo v9 integrado, especialmente encaixes, PBR, desempenho e reimportação GLB em outros motores.
-- Validar visualmente o Realistic Low Poly nos cinco presets em WebGL, incluindo repetição, força da textura, desgaste da fachada e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
-- Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
-- Expandir as verificações de interação em navegadores e telas de toque.
-- Medir a frequência e o custo da reconstrução da cena durante o arraste de controles para identificar ajustes de desempenho.
+O backlog acionável, com prioridades e links para as fichas, fica em [Pendências ativas](docs/pendencias.md). As frentes de pesquisa e o pacote de expansão continuam nas seções abaixo.
 
 As mudanças entregues estão no [changelog](CHANGELOG.md).
 

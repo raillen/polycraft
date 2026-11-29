@@ -2,6 +2,9 @@
 
 ## Não publicado
 
+- Adicionada a **Semente da geração** em Modelos: copiar, aplicar e um histórico das últimas seis seeds no navegador. A mesma seed reconstrói a variação de forma determinística, inclusive na Casa-cogumelo.
+- O cabeçalho passou a exibir a versão alpha do projeto. A versão atual é `0.2.0-alpha.1`.
+- Criado o backlog [Pendências ativas](docs/pendencias.md), com a próxima construção, materiais, exportação, desempenho e validação. O roadmap e o README apontam para ele.
 - Incorporados 63 mapas PBR binários em 512 × 512 para as 21 superfícies convencionais e orgânicas. O carregamento usa o pacote completo e mantém o fallback procedural em caso de arquivo ausente ou inválido.
 - O HUD do visor passou a mostrar o tamanho aproximado da malha em MB, ao lado de triângulos e peças. A medida soma os buffers de geometria exportados, sem texturas. No mobile, os avisos temporários passaram a aparecer abaixo das estatísticas para não cobrir o novo valor.
 - Corrigido o travamento ao ativar Realistic Low Poly na Casa-cogumelo. O pacote PBR é pré-carregado ao abrir o menu de shaders, as texturas são criadas sob demanda e a troca de shader aguarda o carregamento terminar. A carga inicial continua sem baixar os PNGs.

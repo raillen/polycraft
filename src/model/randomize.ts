@@ -203,26 +203,30 @@ function sampleArchitecture(
   };
 }
 
-export function randomizeStudio(state: StudioState, random = Math.random): StudioState {
-  const seed = normalizeSeed(Math.floor(random() * 4_294_967_296));
-  const sampler = createSampler(createSeededRandom(seed));
+export function randomizeStudioFromSeed(state: StudioState, seed: number): StudioState {
+  const normalizedSeed = normalizeSeed(seed);
+  const sampler = createSampler(createSeededRandom(normalizedSeed));
   const { chance } = sampler;
   if (state.parameters.mushroom) {
     return {
       ...state,
-      documentName: `Variação ${seed}`,
-      seed,
+      documentName: `Variação ${normalizedSeed}`,
+      seed: normalizedSeed,
       isVariation: true,
-      parameters: randomizeBuilding(state.parameters, createSeededRandom(seed)),
+      parameters: randomizeBuilding(state.parameters, createSeededRandom(normalizedSeed)),
     };
   }
   return {
     ...state,
-    documentName: `Variação ${seed}`,
-    seed,
+    documentName: `Variação ${normalizedSeed}`,
+    seed: normalizedSeed,
     isVariation: true,
-    parameters: createBuildingVariation(sampler, seed),
+    parameters: createBuildingVariation(sampler, normalizedSeed),
     shader: state.shader,
     viewport: { ...state.viewport, isNight: chance(0.24) },
   };
+}
+
+export function randomizeStudio(state: StudioState, random = Math.random): StudioState {
+  return randomizeStudioFromSeed(state, Math.floor(random() * 4_294_967_296));
 }

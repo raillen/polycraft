@@ -11,14 +11,15 @@ import './ui/workspace.css';
 import './ui/inspector.css';
 
 import { Box3 } from 'three';
+import { appVersion, appVersionLabel } from './app-version';
 import { estimateModelMegabytes, getBuildingStatistics } from './building/generate';
 import { validateGeometryGroup } from './core/validation';
 import { exportStudioFile } from './export/studio-export';
 import { presetCatalog } from './model/catalog';
 import type { BuildingParameters } from './model/parameters';
-import { copyPreset } from './model/presets';
+import { copyPreset, isPresetName } from './model/presets';
 import type { PresetName } from './model/presets';
-import { randomizeStudio } from './model/randomize';
+import { randomizeStudio, randomizeStudioFromSeed } from './model/randomize';
 import { parseStudioDocument, serializeRecipeDocument } from './model/recipe-document';
 import type { ShaderMode, ShaderSettings, ViewportSettings } from './model/settings';
 import { createInitialState } from './model/studio';
@@ -30,6 +31,7 @@ import { createToast, showBuildingStatistics, showFacadeAdjustments } from './ui
 import type { ShowToast } from './ui/feedback';
 import { bindInspector } from './ui/inspector';
 import { bindDiagnosticInspector } from './ui/diagnostic-inspector';
+import { bindSeedControls } from './ui/seed-controls';
 import { bindShaderControls } from './ui/shader-controls';
 import { bindToolbar } from './ui/toolbar';
 import { bindProjectFeedbackClose, readStudioDocument, showProjectFeedback } from './ui/project-file';
@@ -39,6 +41,9 @@ function needsRealisticAssets(mode: ShaderMode) {
 }
 
 async function startStudio(showToast: ShowToast) {
+  const versionBadge = elementById('app-version');
+  versionBadge.textContent = appVersionLabel;
+  versionBadge.title = `Versão ${appVersion}`;
   const isMushroomPreview = /\/mushroom-house(?:\/index\.html|\/)?$/.test(window.location.pathname);
   let state = createInitialState(isMushroomPreview ? 'mushroomHouse' : 'modernHouse');
   if (isMushroomPreview) {
@@ -67,6 +72,7 @@ async function startStudio(showToast: ShowToast) {
   }
 
   let building = presentBuilding(viewport.rebuild(state.parameters, state.shader, state.viewport));
+  let refreshSeedControls = () => {};
 
   function applyBuildingState(nextState: StudioState, validateGeometry = false) {
     const previousState = state;
@@ -78,6 +84,7 @@ async function startStudio(showToast: ShowToast) {
       }
       building = presentBuilding(rebuilt);
       state = nextState;
+      refreshSeedControls();
       return true;
     } catch (error) {
       console.error('Erro ao gerar asset 3D:', error);
@@ -254,6 +261,24 @@ async function startStudio(showToast: ShowToast) {
       }
     },
   });
+
+  refreshSeedControls = bindSeedControls({
+    getSeed: () => state.seed,
+    getPreset: () => state.activePreset,
+    getPresetName: preset => preset !== null && isPresetName(preset) ? presetCatalog[preset].name : 'modelo atual',
+    applySeed: (seed, preset) => {
+      if (preset && isPresetName(preset) && !loadPreset(preset, true)) return false;
+      if (!applyBuildingState(randomizeStudioFromSeed(state, seed))) return false;
+      refreshInspector();
+      refreshShaderControls();
+      refreshToolbar();
+      frameCurrentBuilding(true);
+      showToast(`Variação restaurada com a seed ${state.seed}.`);
+      return true;
+    },
+    showToast,
+  });
+  refreshSeedControls();
 
   frameCurrentBuilding(false, true);
   viewport.renderFrame();

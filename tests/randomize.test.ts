@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { getArchitectureOptions } from '../src/model/architecture';
 import { optionValues } from '../src/model/parameters';
-import { randomizeStudio } from '../src/model/randomize';
+import { randomizeStudio, randomizeStudioFromSeed } from '../src/model/randomize';
 import { createInitialState } from '../src/model/studio';
 import { facadeSides, maximumWindowColumns } from '../src/model/window-layout';
 
@@ -50,6 +50,22 @@ test('o sorteio cobre modelo, arquitetura e aparência sem alterar o shader', ()
   }
   assert.ok(model.some(parameters => parameters.balconySides === undefined));
   assert.ok(model.every(parameters => parameters.floors > 1 || parameters.balconySides?.every(side => side === 'front') !== false));
+});
+
+test('a mesma seed restaura a mesma variação convencional e orgânica', () => {
+  const initial = createInitialState();
+  const first = randomizeStudioFromSeed(initial, 123_456_789);
+  const repeated = randomizeStudioFromSeed(createInitialState(), 123_456_789);
+  assert.deepEqual(repeated, first);
+  assert.equal(first.seed, 123_456_789);
+  assert.match(first.documentName, /123456789/);
+  assert.notDeepEqual(randomizeStudioFromSeed(initial, 123_456_790).parameters, first.parameters);
+
+  const mushroom = createInitialState('mushroomHouse');
+  const mushroomFirst = randomizeStudioFromSeed(mushroom, 42);
+  const mushroomRepeated = randomizeStudioFromSeed(createInitialState('mushroomHouse'), 42);
+  assert.deepEqual(mushroomRepeated.parameters, mushroomFirst.parameters);
+  assert.equal(mushroomFirst.seed, 42);
 });
 
 test('o sorteio usa combinações aplicáveis e preserva controles de câmera e inspeção', () => {
