@@ -391,21 +391,21 @@ function buildHabitableAnnex(context:BuildingContext,shape:HouseShape,decor:Mush
   const radius=decor.annexRadius??1.3,height=decor.annexHeight??2.5;
   const roofRadius=radius+.50;
   // Conservative horizontal separation between roof envelopes, including bends.
-  const distance=shape.capRadius+roofRadius+.45;
+  const distance=shape.capRadius+roofRadius+.65;
   const center=radialPoint(angle,distance,0);
   const annexShape:HouseShape={stemRadius:radius,stemHeight:height,roofBase:foundationHeight+height,capRadius:roofRadius,
     radiusAt:y=>radius*(1.03-.10*Three.MathUtils.clamp((y-foundationHeight)/height,0,1))};
   const first=context.buildingGroup.children.length;
   const {mesh,box,tube}=fixtureWriter(context),m=context.materials;
-  mesh('Foundation',new Three.CylinderGeometry(radius*1.07,radius*1.10,foundationHeight,40),m.foundation,new Three.Vector3(0,foundationHeight/2,0));
+  mesh('Foundation',new Three.CylinderGeometry(radius*1.07,radius*1.10,foundationHeight-.06,40),m.foundation,new Three.Vector3(0,(foundationHeight-.06)/2,0));
   mesh('Floor',new Three.CylinderGeometry(radius-.09,radius-.09,.06,40),m.woodAccent,new Three.Vector3(0,foundationHeight-.03,0));
   const openings=planOpenings(annexShape,2,{...decor,door:'arched',window:'round',doorWidth:1.15,doorHeight:1,windowSize:.85,windows:[]});
   openings[0]!.passage=decor.bridge===true;
   // The portal faces the main house, and its threshold shares the bridge level.
   buildStem(context,annexShape,openings,materials);
   const base=annexShape.roofBase;
-  mesh('Cap',createRadialProfile([{radius:roofRadius,height:base},{radius:roofRadius*.93,height:base+.35},{radius:roofRadius*.62,height:base+.78},{radius:roofRadius*.27,height:base+.98},{radius:0,height:base+1.03}],40),materials.cap,new Three.Vector3());
-  mesh('Underside',createRadialProfile([{radius:0,height:base-.04},{radius:radius*.90,height:base-.04},{radius:roofRadius,height:base}],40),materials.underside,new Three.Vector3());
+  addSurface(context,createRadialProfile([{radius:roofRadius,height:base},{radius:roofRadius*.93,height:base+.35},{radius:roofRadius*.62,height:base+.78},{radius:roofRadius*.27,height:base+.98},{radius:0,height:base+1.03}],40),materials.cap,'Cap');
+  addSurface(context,createRadialProfile([{radius:0,height:base-.04},{radius:radius*.90,height:base-.04},{radius:roofRadius,height:base}],40),materials.underside,'Underside');
   if(!decor.bridge)box('EntranceStep',.86,.14,.40,m.pavement,new Three.Vector3(0,.07,annexShape.radiusAt(foundationHeight)+.16));
   const transform=new Three.Matrix4().makeTranslation(center.x,0,center.z).multiply(new Three.Matrix4().makeRotationY(angle+Math.PI));
   for(const part of context.buildingGroup.children.slice(first)){
@@ -416,7 +416,7 @@ function buildHabitableAnnex(context:BuildingContext,shape:HouseShape,decor:Mush
   const start=shape.radiusAt(foundationHeight)-.12;
   const end=distance-annexShape.radiusAt(foundationHeight)+.12;
   const length=end-start,steps=Math.max(4,Math.ceil(length/.25));
-  const width=Math.min(.82,radius*.65);
+  const width=Math.min(.74,radius*.58);
   // Continuous deck is flush with both foundations. The supports reach the ground.
   for(let n=0;n<steps;n++)box('AnnexBridgePlank',width,.10,length/steps+.012,m.woodAccent,radialPoint(angle,start+(n+.5)*length/steps,foundationHeight-.05),angle);
   for(const sign of [-1,1]){

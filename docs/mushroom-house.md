@@ -53,3 +53,5 @@ Três paletas de vitral (âmbar, mosaico multicolorido, verde/turquesa) e opçã
 ## v8 — anexo arquitetônico e divisão interna
 
 O cogumelo secundário passa a usar o gerador de paredes ocas e vãos da casa principal, com fundação, piso, cobertura e janelas próprias; raio (1,1–1,8 m) e altura (2,3–3,2 m) configuráveis. A ponte opcional conecta dois portais sem painel, no mesmo nível de piso. Para evitar sobreposição, uma janela traseira existente cede seu lugar ao portal principal. A separação horizontal usa o envelope das coberturas; a ponte tem piso, postes, corrimãos e apoios. Divisória interna opcional em casas de raio ≥2,2 m, com vão central e reserva quando há escada. A divisão é simplificada e pode ser omitida quando não houver espaço. Ainda não há editor de plantas, navmesh, física ou garantia de colisão universal. A disposição é procedural, voltada ao asset e não ao cenário.
+
+A revisão dos encaixes inclui margem conservadora entre coberturas, piso do anexo sem sobreposição coplanar com a fundação e teste de raio horizontal entre os portais. O teste verifica a linha central, não toda a área de circulação.

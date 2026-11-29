@@ -232,3 +232,19 @@ test('anexo com paredes ocas, vãos reais, piso e passagem em ambos os volumes',
     const obj=serializeWavefrontObject(result.buildingGroup,'mushroomHouse',new Date(0));assert.ok(!obj.includes('NaN'));
   }finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
 });
+
+test('os portais do anexo deixam uma linha de passagem livre na altura do tronco',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);
+  p.mushroom.decoration=normalizeDecoration({annex:true,bridge:true,roomDivider:false});
+  const material=new Three.MeshBasicMaterial({side:Three.DoubleSide});const result=generateBuilding(p,false,()=>material);
+  try{
+    result.buildingGroup.updateMatrixWorld(true);
+    const floor=result.buildingGroup.getObjectByName('SecondaryFloor');assert.ok(floor);
+    const center=floor.getWorldPosition(new Three.Vector3());
+    const distance=Math.hypot(center.x,center.z);
+    const direction=new Three.Vector3(center.x,0,center.z).normalize();
+    const ray=new Three.Raycaster(new Three.Vector3(0,1.1,0),direction,.1,distance-.05);
+    const walls=result.buildingGroup.children.filter(o=>/^(Secondary)?(StemWall|InnerWall|SillWall|InnerSill|ArchWall|InnerArch|OpeningReveal)/.test(o.name));
+    assert.equal(ray.intersectObjects(walls,false).length,0,'a passagem central deve estar livre de paredes');
+  }finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
+});
