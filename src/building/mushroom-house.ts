@@ -5,6 +5,7 @@ import { createBeveledBox } from './geometry';
 import { normalizeDecoration } from '../model/mushroom-decoration';
 import type { MushroomDecoration } from '../model/mushroom-decoration';
 import { buildOpeningOrnaments, buildStyledLantern, buildStyledChimney } from './mushroom-fixtures';
+import { buildGardenDecor, buildWallNature, buildCapNature, buildOrganicExtensions } from './mushroom-garden';
 import { deformMushroomAssembly } from './mushroom-deformation';
 import type { CreateMaterial } from './materials';
 import type { BuildingContext } from './parts';
@@ -20,15 +21,17 @@ interface HouseShape {
 }
 type OrganicMaterials = ReturnType<typeof createOrganicMaterials>;
 
-function createOrganicMaterials(context: BuildingContext, createMaterial: CreateMaterial, parameters: MushroomHouseParameters) {
+function createOrganicMaterials(context: BuildingContext, createMaterial: CreateMaterial, parameters: MushroomHouseParameters, isNight: boolean) {
   const { colors } = context.parameters;
+  const decor=normalizeDecoration(parameters.decoration);
+  const glow=isNight ? decor.magic*.85 : decor.magic*.12;
   return {
     stem: createMaterial(colors.wall, { textureKey: 'fungalStem', roughness: 0.78, metalness: 0, bumpScale: 0.05 }),
-    cap: createMaterial(colors.roof, { textureKey: parameters.capFinish === 'velvet' ? 'fungalVelvet' : parameters.capFinish === 'weathered' ? 'fungalWeathered' : 'fungalCap', roughness: parameters.capFinish === 'natural' ? 0.49 : 0.82, metalness: 0, bumpScale: 0.05 }),
+    cap: createMaterial(colors.roof, { textureKey: parameters.capFinish === 'velvet' ? 'fungalVelvet' : parameters.capFinish === 'weathered' || decor.wear>.6 ? 'fungalWeathered' : 'fungalCap', roughness: parameters.capFinish === 'natural' ? 0.49 : 0.82, metalness: 0, bumpScale: 0.05 }),
     rim: createMaterial(new Three.Color(colors.roof).lerp(new Three.Color('#e4ae82'), 0.28), { textureKey: 'fungalCap', roughness: 0.72 }),
-    gill: createMaterial('#b6926d', { textureKey: 'fungalGill', roughness: 0.88 }),
+    gill: createMaterial(decor.magic>.5 ? '#76cfc8' : '#b6926d', { textureKey: 'fungalGill', roughness: 0.88, emissive:glow }),
     underside: createMaterial('#ecd8b6', { textureKey: 'fungalGill', roughness: 0.89 }),
-    spot: createMaterial('#f2d9ad', { textureKey: 'fungalSpot', roughness: 0.87, bumpScale: 0.04 }),
+    spot: createMaterial(decor.magic>.5 ? '#b5f6e6' : '#f2d9ad', { textureKey: 'fungalSpot', roughness: 0.87, bumpScale: 0.04, emissive:glow*.7 }),
     trim: createMaterial(colors.frame, { textureKey: 'wood', roughness: 0.7, bumpScale: 0.025 }),
     reveal: createMaterial(colors.accent, { textureKey: 'stucco', roughness: 0.9, side: Three.DoubleSide }),
     ...{ door: context.materials.door, glass: context.materials.glass, interior: context.materials.interiorBack },
@@ -213,6 +216,7 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
     const radius = shape.capRadius * (0.035 + random() * 0.035) * Math.min(1, Math.sqrt(15 / Math.max(1, spotCount)));
     addSurface(context, createCapSpot(Math.sin(angle) * distance, Math.cos(angle) * distance, radius, crown, random() * tau), materials.spot, 'CapSpot_' + index);
   }
+  buildCapNature(context,shape,parameters,normalizeDecoration(parameters.decoration),crown);
   for (const part of context.buildingGroup.children.slice(firstCapPart)) {
     if (part instanceof Three.Mesh) deformMushroomCap(part.geometry, shape.capRadius, parameters.capAsymmetry ?? 0.32, parameters.seed * 0.01);
   }
@@ -261,16 +265,19 @@ function buildLanterns(context: BuildingContext, shape: HouseShape, decor: Mushr
   }
 }
 
-export function buildMushroomHouse(context: BuildingContext, input: MushroomHouseParameters, createMaterial: CreateMaterial) {
+export function buildMushroomHouse(context: BuildingContext, input: MushroomHouseParameters, createMaterial: CreateMaterial, isNight: boolean) {
   const parameters = normalizeMushroom(input);
   const shape = shapeFor(parameters);
-  const materials = createOrganicMaterials(context, createMaterial, parameters);
-  buildGround(context, shape);
-  const groundParts = context.buildingGroup.children.length;
+  const materials = createOrganicMaterials(context, createMaterial, parameters, isNight);
   const decor = normalizeDecoration(parameters.decoration);
+  buildGround(context, shape);
+  buildGardenDecor(context,shape,parameters,decor);
+  const groundParts = context.buildingGroup.children.length;
   buildStem(context, shape, planOpenings(shape, parameters.windowCount, decor), materials);
   buildCap(context, shape, parameters, materials);
   if (parameters.lanterns) buildLanterns(context, shape, decor);
+  buildWallNature(context,shape,parameters,decor);
+  buildOrganicExtensions(context,shape,decor,createMaterial);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
 }
 

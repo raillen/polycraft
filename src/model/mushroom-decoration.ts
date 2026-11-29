@@ -44,3 +44,14 @@ export function normalizeDecoration(input?: Partial<MushroomDecoration>): Mushro
   }
   return result;
 }
+
+export const mushroomThemes: Record<DecorationStyle<'theme'>,{ colors:Record<'wall'|'accent'|'roof'|'frame'|'door'|'glass',string>; decoration:Partial<MushroomDecoration>; finish:'natural'|'velvet'|'weathered' }> = {
+  forest:{colors:{wall:'#f0dfbb',accent:'#9b8262',roof:'#a64230',frame:'#5c3828',door:'#9b572e',glass:'#a9d8cf'},decoration:{door:'arched',window:'shutters',lantern:'iron',chimney:'stone',moss:.35,magic:.1,wear:.15},finish:'natural'},
+  witch:{colors:{wall:'#d3c3ac',accent:'#66576e',roof:'#53345e',frame:'#342530',door:'#744936',glass:'#b99ce4'},decoration:{door:'runic',window:'gothic',lantern:'crystal',chimney:'curved',magic:.65,moss:.4,smoke:true},finish:'weathered'},
+  elven:{colors:{wall:'#e3e1ba',accent:'#a79c65',roof:'#547548',frame:'#927145',door:'#80613e',glass:'#c1dcb1'},decoration:{door:'leaf',window:'leaf',lantern:'branch',chimney:'ornate',awning:true,magic:.25,moss:.45},finish:'natural'},
+  bio:{colors:{wall:'#90a9bb',accent:'#405c79',roof:'#524a91',frame:'#273d56',door:'#415875',glass:'#71f4eb'},decoration:{door:'round',window:'rose',lantern:'mushroom',chimney:'organic',magic:1,moss:.2,annex:true},finish:'natural'},
+  steam:{colors:{wall:'#c3a77f',accent:'#8d725c',roof:'#a45c3b',frame:'#55515a',door:'#684d31',glass:'#a5c4c6'},decoration:{door:'double',window:'bay',lantern:'iron',chimney:'copper',smoke:true,wear:.45},finish:'natural'},
+  ruins:{colors:{wall:'#a9aa8b',accent:'#777969',roof:'#746b58',frame:'#4e4a39',door:'#655847',glass:'#82948a'},decoration:{door:'roots',window:'diamond',lantern:'branch',chimney:'stone',moss:1,wear:1,magic:0},finish:'weathered'},
+  winter:{colors:{wall:'#e7e4dc',accent:'#a6b1b5',roof:'#e2e9eb',frame:'#725f53',door:'#9e6744',glass:'#c2e0ed'},decoration:{door:'stained',window:'round',lantern:'iron',chimney:'stone',moss:0,wear:.1,smoke:true},finish:'velvet'},
+  alien:{colors:{wall:'#a7b5ad',accent:'#526961',roof:'#61518e',frame:'#3b5164',door:'#415d71',glass:'#88e8e9'},decoration:{door:'round',window:'oval',lantern:'crystal',chimney:'organic',magic:.9,annex:true,moss:.15},finish:'natural'},
+};

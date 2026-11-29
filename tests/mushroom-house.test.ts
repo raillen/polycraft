@@ -103,3 +103,25 @@ test('bend, escala e torção preservam a base e deslocam o topo', () => {
   assert.deepEqual(deformOrganicPoint(new Three.Vector3(0, 10, 0), parameters, false).toArray(), [1.5, 10, -1]);
   assert.deepEqual(deformOrganicPoint(new Three.Vector3(0, 10, 0), parameters, true).toArray(), [0, 10, 0]);
 });
+
+import { decorationOptions, normalizeDecoration, mushroomThemes } from '../src/model/mushroom-decoration';
+import { planGardenSockets } from '../src/building/mushroom-sockets';
+test('decoração: temas e sockets determinísticos com entrada reservada',()=>{
+  const a=planGardenSockets(42,3,2.4,1),b=planGardenSockets(42,3,2.4,1);
+  assert.deepEqual(a,b);assert.ok(a.length>0);
+  for(const [i,s] of a.entries()){assert.ok(!(s.position.z>0&&Math.abs(s.position.x)<.95));for(const other of a.slice(i+1))assert.ok(s.position.distanceTo(other.position)>=s.clearance+other.clearance);}
+  assert.equal(planGardenSockets(42,3,2,0).length,0);
+  for(const theme of decorationOptions.theme){const preset=mushroomThemes[theme];assert.equal(normalizeDecoration({...preset.decoration,theme}).theme,theme);}
+});
+test('decoração: todas as variantes de vãos e acessórios produzem malha exportável',()=>{
+  const material=new Three.MeshBasicMaterial();
+  try{
+    for(let i=0;i<9;i++){
+      const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);
+      p.mushroom.decoration=normalizeDecoration({door:decorationOptions.door[i%9],window:decorationOptions.window[i%9],lantern:decorationOptions.lantern[i%6],chimney:decorationOptions.chimney[i%6],density:.5,moss:.4,magic:.8,balcony:true,awning:true,annex:true,smoke:true});
+      const result=generateBuilding(p,true,()=>material);
+      try{assert.ok(result.smokePuffs.length===5);assert.ok(result.buildingGroup.getObjectByName('OrganicBalconyDeck'));assert.ok(result.buildingGroup.getObjectByName('SecondaryCap'));const obj=serializeWavefrontObject(result.buildingGroup,'mushroomHouse',new Date(0));assert.ok(!obj.includes('NaN'));assert.ok(!obj.includes('OrganicSmoke'));}
+      finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);}
+    }
+  }finally{material.dispose();}
+});

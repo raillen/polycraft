@@ -1,4 +1,4 @@
-import { decorationOptions, decorationRanges, normalizeDecoration } from '../model/mushroom-decoration';
+import { decorationDefaults, decorationOptions, decorationRanges, normalizeDecoration, mushroomThemes } from '../model/mushroom-decoration';
 import type { MushroomDecoration, DecorationKey } from '../model/mushroom-decoration';
 import type { BuildingParameters } from '../model/parameters';
 interface Actions { getParameters:()=>BuildingParameters; setParameters:(p:BuildingParameters)=>boolean }
@@ -19,13 +19,17 @@ export function bindMushroomDecoration(panel:HTMLElement,actions:Actions){
     for(const value of decorationOptions[key])select.append(new Option(names[value]??value,value));
     row(labels[key],select);select.addEventListener('change',()=>commit(key,select.value as MushroomDecoration[typeof key]));readers.push(d=>{select.value=d[key]});
   }
-  const numericLabels={doorWidth:'Largura da porta ×',doorHeight:'Altura da porta ×',windowSize:'Tamanho das janelas ×',lanternSize:'Tamanho das lanternas ×',chimneyHeight:'Altura da chaminé ×'};
+  const theme=document.createElement('select');theme.className='architecture-select';theme.id='mushroom-decor-theme';
+  for(const value of decorationOptions.theme)theme.append(new Option(names[value]??value,value));
+  row('Tema (aplicar combinação)',theme);readers.push(d=>{theme.value=d.theme});
+  theme.addEventListener('change',()=>{const p=actions.getParameters();if(!p.mushroom)return;const key=theme.value as MushroomDecoration['theme'];const preset=mushroomThemes[key];if(!preset)return;actions.setParameters({...p,colors:{...preset.colors},mushroom:{...p.mushroom,capFinish:preset.finish,decoration:normalizeDecoration({...decorationDefaults,...preset.decoration,theme:key})}});refresh()});
+  const numericLabels={density:'Densidade de props',moss:'Musgo e raízes',wear:'Desgaste',magic:'Intensidade mágica',doorWidth:'Largura da porta ×',doorHeight:'Altura da porta ×',windowSize:'Tamanho das janelas ×',lanternSize:'Tamanho das lanternas ×',chimneyHeight:'Altura da chaminé ×'};
   for(const key of Object.keys(numericLabels) as (keyof typeof numericLabels)[]){
     const input=document.createElement('input');input.type='number';input.className='parameter-exact';input.id='mushroom-decor-'+key;
     const [min,max,step]=decorationRanges[key];input.min=String(min);input.max=String(max);input.step=String(step);input.required=true;
     row(numericLabels[key],input);input.addEventListener('change',()=>{if(input.validity.valid)commit(key,input.valueAsNumber);else input.reportValidity()});readers.push(d=>{input.value=String(d[key])});
   }
-  const smoke=document.createElement('input');smoke.type='checkbox';smoke.id='mushroom-decor-smoke';row('Fumaça animada',smoke);smoke.addEventListener('change',()=>commit('smoke',smoke.checked));readers.push(d=>{smoke.checked=d.smoke});
+  for(const [key,label] of [['smoke','Fumaça animada'],['gardenProps','Props de jardim'],['awning','Toldo de folha'],['balcony','Deck elevado e acesso'],['annex','Cogumelo secundário']] as const){const input=document.createElement('input');input.type='checkbox';input.id='mushroom-decor-'+key;row(label,input);input.addEventListener('change',()=>commit(key,input.checked));readers.push(d=>{input.checked=d[key]});}
   function refresh(){const p=actions.getParameters();fields.hidden=!p.mushroom;if(p.mushroom)for(const read of readers)read(normalizeDecoration(p.mushroom.decoration));}
   return refresh;
 }

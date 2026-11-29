@@ -35,7 +35,7 @@ export function generateBuilding(
   const materials = createBuildingMaterials(parameters, isNight, createMaterial);
   const context = { parameters, materials, buildingGroup, smokeGroup, smokePuffs, addPart: createPartWriter(outlineMaterial) };
   try {
-    if (parameters.mushroom) buildMushroomHouse(context, parameters.mushroom, createMaterial);
+    if (parameters.mushroom) buildMushroomHouse(context, parameters.mushroom, createMaterial, isNight);
     else assembleBuilding(context);
   } catch (error) {
     disposeBuildingGeometry(buildingGroup, smokeGroup);
