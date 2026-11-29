@@ -190,6 +190,6 @@ test('pátina localizada e determinística preserva materiais e UVs',()=>{
   assert.deepEqual(samplePatina(1,.22,1,3,3,normalizeDecoration({moss:0,wear:0})),{moss:0,rain:0});
   const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);p.mushroom.decoration=decoration;
   const materials:Three.Material[]=[];const result=generateBuilding(p,false,()=>{const m=new Three.MeshStandardMaterial();materials.push(m);return m;});
-  try{const cap=result.buildingGroup.getObjectByName('MushroomCap');assert.ok(cap instanceof Three.Mesh);assert.ok(cap.material.vertexColors);assert.equal(cap.geometry.getAttribute('color').count,cap.geometry.getAttribute('position').count);assert.ok(Array.from(cap.geometry.getAttribute('color').array).some(value=>value<.99));}
+  try{const cap=result.buildingGroup.getObjectByName('MushroomCap');assert.ok(cap instanceof Three.Mesh);assert.ok(cap.material.vertexColors);assert.equal(cap.geometry.getAttribute('color').count,cap.geometry.getAttribute('position').count);assert.ok(Array.from(cap.geometry.getAttribute('color').array).some(value=>typeof value==='number'&&value<.99));}
   finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);materials.forEach(material=>material.dispose());}
 });
