@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-alpha.5 — 29/11/2026
+
+- Implementado o **A02 · Chalé de montanha** como preset editável, com variantes alpina, A-frame e refúgio.
+- Adicionados telhado A-frame, beirais largos com suportes de madeira, janela redonda da cumeeira, mansarda, varanda envolvente com postes e fundação de pedra.
+- Nova superfície **pedra** com textura procedural e mapas PBR 512 × 512, disponível para fachada e fundação.
+- Controles próprios do chalé na aba Arquitetura: variante, suportes do beiral, janela da cumeeira e fundação de pedra.
+- O sorteio e a seed preservam o arquétipo do chalé; a receita JSON valida o bloco `chalet`.
+- Exportação GLB, OBJ e HTML validada em WebGL; regressões dos presets existentes preservadas.
+- Roadmap, pendências e catálogo marcam A02 como implementado; próxima ficha sugerida é A07.
+
 ## 0.2.0-alpha.4 — 29/11/2026
 
 - Reorganizado o roadmap em um documento focado em construções e imóveis, com 72 entradas separadas por categoria e checkboxes de implementação por imóvel.

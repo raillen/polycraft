@@ -6,6 +6,7 @@ import type { PresetName } from '../model/presets';
 import type { StudioState } from '../model/studio';
 import { bindCatalog } from './catalog';
 import { bindArchitectureOptions } from './architecture-options';
+import { bindChaletControls } from './chalet-controls';
 import { bindBalconySides } from './balcony-sides';
 import { elementById } from './elements';
 import { bindFacadeWindowOptions } from './facade-window-options';
@@ -63,6 +64,14 @@ export function bindInspector(actions: InspectorActions) {
     return changed;
   });
   const refreshMushroom = bindMushroomControls({ getParameters: () => actions.getState().parameters, setParameters: actions.setParameters });
+  const refreshChalet = bindChaletControls({
+    getParameters: () => actions.getState().parameters,
+    setParameters: parameters => {
+      const changed = actions.setParameters(parameters);
+      refresh();
+      return changed;
+    },
+  });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
@@ -85,6 +94,7 @@ export function bindInspector(actions: InspectorActions) {
     refreshCatalog(state.activePreset, state.isVariation);
     refreshArchitecture();
     refreshMushroom();
+    refreshChalet();
     refreshAvailability(state.parameters);
     refreshWindows();
     refreshFacadeAccessories();

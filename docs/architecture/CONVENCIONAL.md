@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Fundação arquitetônica](FUNDACAO.md) · [Referências](REFERENCIAS.md)
 
-**Estado: planejado.** Fichas para modelos 3D procedurais, não projetos de engenharia ou construção real. Todos os parâmetros são sugestões de partida; cada família deve ter uma receita determinística, protótipo visual, LOD, testes e exportação antes de entrar no catálogo disponível. Os modelos compostos reutilizam os geradores de props e ambientes existentes no plano P0–P4.
+**Estado: planejado.** Fichas para modelos 3D procedurais, não projetos de engenharia ou construção real. Todos os parâmetros são sugestões de partida; cada família deve ter uma receita determinística, protótipo visual, LOD, testes e exportação antes de entrar no catálogo disponível. Os modelos compostos reutilizam os geradores de props e ambientes existentes no plano P0–P4. A exceção é **A02 · Chalé de montanha**, já integrado ao editor.
 
 ## Residenciais
 
@@ -17,6 +17,7 @@
 
 ### A02 · Chalé de montanha
 
+- **Estado:** implementado no editor como **Chalé de Montanha**, com variantes alpina, A-frame e refúgio, beirais com suportes, janela da cumeeira, varanda envolvente, fundação de pedra e receita própria.
 - **Variantes:** Alpino, A-frame, refúgio.
 - **Controles iniciais:** 6–14 m; inclinação 30–65°; beiral; varanda; base inclinada (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Reusar telhado de duas águas, extrusão triangular para A-frame, ajustar fundação ao terreno.

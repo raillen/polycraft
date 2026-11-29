@@ -27,7 +27,7 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
     getSurfaceMaps: () => ({ normalMap: surfaceNormal, roughnessMetalnessMap: surfaceRoughness }),
   };
   const textures: ProceduralTextures = {
-    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair, stone: pair,
     roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
     fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
     fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
@@ -36,7 +36,7 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
   const orm = new Three.CanvasTexture({} as HTMLCanvasElement);
   const realistic: RealisticTextureSet = { map, height: bump, normal, orm };
   const realisticTextures: RealisticTextures = {
-    stucco: realistic, brick: realistic, concrete: realistic, wood: realistic,
+    stucco: realistic, brick: realistic, concrete: realistic, wood: realistic, stone: realistic,
     roof: realistic, pavement: realistic, grass: realistic, solar: realistic,
     metal: realistic, soil: realistic, foliage: realistic,
     fungalCap: realistic, fungalVelvet: realistic, fungalWeathered: realistic, fungalStem: realistic,
@@ -112,7 +112,7 @@ test('o material estilizado recebe precisão e derivadas do renderer', () => {
   const bump = new Three.CanvasTexture({} as HTMLCanvasElement);
   const pair = { map, bump, getSurfaceMaps: () => ({ normalMap: map, roughnessMetalnessMap: bump }) };
   const textures: ProceduralTextures = {
-    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair, stone: pair,
     roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
     fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
     fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
@@ -168,14 +168,14 @@ test('Matcap, X-Ray e Triplanar criam os materiais esperados', () => {
   const orm = new Three.CanvasTexture({} as HTMLCanvasElement);
   const pair = { map, bump, getSurfaceMaps: () => ({ normalMap: map, roughnessMetalnessMap: bump }) };
   const textures: ProceduralTextures = {
-    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair, stone: pair,
     roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
     fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
     fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
   };
   const realisticSet: RealisticTextureSet = { map, height: bump, normal, orm };
   const realisticTextures: RealisticTextures = {
-    stucco: realisticSet, brick: realisticSet, concrete: realisticSet, wood: realisticSet,
+    stucco: realisticSet, brick: realisticSet, concrete: realisticSet, wood: realisticSet, stone: realisticSet,
     roof: realisticSet, pavement: realisticSet, grass: realisticSet, solar: realisticSet,
     metal: realisticSet, soil: realisticSet, foliage: realisticSet,
     fungalCap: realisticSet, fungalVelvet: realisticSet, fungalWeathered: realisticSet, fungalStem: realisticSet,
@@ -238,7 +238,7 @@ test('o Toon atualiza o gradientMap conforme a quantidade de bandas', () => {
   const bump = new Three.CanvasTexture({} as HTMLCanvasElement);
   const pair = { map, bump, getSurfaceMaps: () => ({ normalMap: map, roughnessMetalnessMap: bump }) };
   const textures: ProceduralTextures = {
-    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair, stone: pair,
     roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
     fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
     fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,

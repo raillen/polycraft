@@ -479,6 +479,51 @@ function fillRoundedRectangle(context: CanvasRenderingContext2D, left: number, t
   context.fill();
 }
 
+function createStoneTexture(size: number) {
+  const canvasPair = createCanvasPair(size);
+  const random = createSeededRandom(1212);
+  canvasPair.colorContext.fillStyle = '#77777c';
+  canvasPair.colorContext.fillRect(0, 0, size, size);
+  canvasPair.bumpContext.fillStyle = '#2c2c2c';
+  canvasPair.bumpContext.fillRect(0, 0, size, size);
+
+  const rows = 6;
+  const rowHeight = size / rows;
+  const gap = 5;
+  for (let rowIndex = 0; rowIndex < rows; rowIndex++) {
+    const rowY = rowIndex * rowHeight;
+    let blockX = -random() * 48;
+    while (blockX < size) {
+      const blockWidth = (size / 4) * (0.62 + random() * 0.76);
+      const shade = Math.floor(148 + random() * 72);
+      const bumpShade = Math.floor(118 + random() * 84);
+      const tint = Math.floor(random() * 14) - 7;
+      for (const wrapOffsetX of [-size, 0, size]) {
+        for (const wrapOffsetY of [-size, 0, size]) {
+          const x = blockX + wrapOffsetX + gap / 2;
+          const y = rowY + wrapOffsetY + gap / 2;
+          canvasPair.colorContext.fillStyle = `rgb(${shade + tint},${shade},${shade - tint})`;
+          canvasPair.colorContext.fillRect(x, y, blockWidth - gap, rowHeight - gap);
+          canvasPair.bumpContext.fillStyle = `rgb(${bumpShade},${bumpShade},${bumpShade})`;
+          canvasPair.bumpContext.fillRect(x, y, blockWidth - gap, rowHeight - gap);
+        }
+      }
+      for (let speckleIndex = 0; speckleIndex < 26; speckleIndex++) {
+        const speckleX = blockX + random() * blockWidth;
+        const speckleY = rowY + random() * rowHeight;
+        const speckleSize = 1 + random() * 2.5;
+        const dark = random() > 0.5;
+        canvasPair.colorContext.fillStyle = dark ? 'rgba(70,70,76,0.18)' : 'rgba(235,235,240,0.16)';
+        canvasPair.colorContext.fillRect(speckleX, speckleY, speckleSize, speckleSize);
+        canvasPair.bumpContext.fillStyle = dark ? 'rgba(80,80,80,0.2)' : 'rgba(190,190,190,0.2)';
+        canvasPair.bumpContext.fillRect(speckleX, speckleY, speckleSize, speckleSize);
+      }
+      blockX += blockWidth;
+    }
+  }
+  return finalizeTexturePair(canvasPair);
+}
+
 export function createProceduralTextures() {
   const size = 512;
   const organic = new Map<OrganicSurface, ReturnType<typeof finalizeTexturePair>>();
@@ -509,6 +554,7 @@ export function createProceduralTextures() {
     brick: createBrickTexture(size),
     concrete: createConcreteTexture(size),
     wood: createWoodTexture(size),
+    stone: createStoneTexture(size),
     roof: createRoofTexture(size),
     pavement: createPavementTexture(size),
     grass: createGrassTexture(size),

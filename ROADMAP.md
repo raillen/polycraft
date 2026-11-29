@@ -15,13 +15,13 @@
 | Grupo | Entradas | Implementadas | Pendentes |
 | --- | ---: | ---: | ---: |
 | Modelos-base atuais | 5 | 5 | 0 |
-| Catálogo convencional | 30 | 0 | 30 |
+| Catálogo convencional | 30 | 1 | 29 |
 | Catálogo experimental | 30 | 1 | 29 |
 | Estilos sem ficha própria | 7 | 0 | 7 |
-| **Total de entradas** | **72** | **6** | **66** |
-| **Catálogo de 60 arquétipos** | **60** | **1** | **59** |
+| **Total de entradas** | **72** | **7** | **65** |
+| **Catálogo de 60 arquétipos** | **60** | **2** | **58** |
 
-Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo é a única ficha do catálogo já implementada.
+Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo (O04) e o Chalé de montanha (A02) são as fichas do catálogo já implementadas.
 
 ## Base implementada
 
@@ -34,6 +34,7 @@ Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo é a 
 - [x] Fachada detalhada com vãos reais, peitoris, molduras e diagnóstico de encaixes.
 - [x] Materiais, paletas, PBR procedural e binário, desgaste, perfis artísticos e iluminação dia/noite.
 - [x] Placa personalizada, painéis solares, caixa d’água, torre, antena e acessórios de cobertura.
+- [x] Superfície de pedra com PBR e telhado A-frame.
 - [x] Receita JSON, projeto, seed determinística, validação e migração de formatos antigos.
 - [x] Exportação GLB, OBJ e HTML autônomo; testes de geometria e validação WebGL.
 - [ ] LODs automáticos em todos os modelos.
@@ -123,7 +124,7 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 ### Residenciais
 
-**Fichas:** 6 · **Implementadas:** 0 · **Pendentes:** 6 · [Guia](docs/architecture/CONVENCIONAL.md#residenciais)
+**Fichas:** 6 · **Implementadas:** 1 · **Pendentes:** 5 · [Guia](docs/architecture/CONVENCIONAL.md#residenciais)
 
 #### A01 · Mansão contemporânea
 
@@ -138,14 +139,16 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 #### A02 · Chalé de montanha
 
-**Estado:** planejado · **Complexidade:** baixa · **Ficha:** [A02](docs/architecture/CONVENCIONAL.md#a02--chalé-de-montanha) · **Próxima implementação**
+**Estado:** implementado · **Complexidade:** baixa · **Ficha:** [A02](docs/architecture/CONVENCIONAL.md#a02--chalé-de-montanha)
 
-- [ ] **Volume e planta:** alpino, A-frame ou refúgio; base inclinada, varanda e fundação.
-- [ ] **Cobertura e estrutura:** duas águas, beirais, cumeeira fechada e apoio no terreno.
-- [ ] **Fachada, vãos e acessos:** madeira, janelas, porta e varanda apoiada.
-- [ ] **Materiais e PBR:** madeira, pedra, telha e vidro.
-- [ ] **Encaixes e colisões:** telhado cobre as paredes, cumeeira fechada e acesso apoiado.
-- [ ] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
+- [x] **Volume e planta:** alpino, A-frame ou refúgio; varanda, fundação e variantes por parâmetros.
+- [x] **Cobertura e estrutura:** duas águas e A-frame, beirais largos, suportes, cumeeira fechada e mansarda.
+- [x] **Fachada, vãos e acessos:** madeira, pedra, janelas, porta, varanda envolvente com postes e janela da cumeeira.
+- [x] **Materiais e PBR:** madeira, pedra, telha e vidro, com mapas PBR e desgaste.
+- [x] **Encaixes e colisões:** telhado cobre as paredes, cumeeira fechada e acesso apoiado.
+- [x] **Receita, GLB e testes:** parâmetros, seed, variações, exportação e regressões.
+- [ ] **LODs automáticos.**
+- [ ] **Terreno inclinado e fundação escalonada.**
 
 #### A03 · Casa japonesa
 
@@ -974,7 +977,7 @@ Estes estilos aparecem no pacote de expansão, mas ainda não têm ficha complet
 ## Ordem recomendada
 
 - [x] **A0:** reconciliar Casa Terraço, encaixes, GLB e Realistic Low Poly na main.
-- [ ] **A1:** A02 chalé, A07 cafeteria, A19 celeiro e F08 taverna.
+- [ ] **A1:** A07 cafeteria, A19 celeiro e F08 taverna (A02 chalé concluído).
 - [ ] **A2:** A01 mansão, A04 medieval, A20 galpão e A09 torre.
 - [ ] **A3:** O04 concluída; faltam O06 colmeia e S01 cápsula.
 - [ ] **A4:** O02 casa enterrada, O01 concha, S05 biodomo e S04 base marciana.

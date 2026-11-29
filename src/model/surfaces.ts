@@ -1,5 +1,5 @@
 export const surfaceTextureKeys = [
-  'stucco', 'brick', 'concrete', 'wood', 'roof', 'pavement', 'grass', 'solar', 'metal', 'soil', 'foliage',
+  'stucco', 'brick', 'concrete', 'wood', 'stone', 'roof', 'pavement', 'grass', 'solar', 'metal', 'soil', 'foliage',
   'fungalCap', 'fungalVelvet', 'fungalWeathered', 'fungalStem', 'fungalGill', 'fungalSpot', 'fungalVeined',
   'fungalScaled', 'fungalFibrous', 'fungalMoss',
 ] as const;
@@ -23,6 +23,7 @@ export const surfaceDefinitions: Record<SurfaceTextureKey, SurfaceDefinition> = 
   brick: { seed: 202, colorAmplitude: 13, bumpAmplitude: 22, grainWidth: 96, grainHeight: 96, roughness: 0.87, metalness: 0, reliefStrength: 1 },
   concrete: { seed: 303, colorAmplitude: 10, bumpAmplitude: 20, grainWidth: 64, grainHeight: 64, roughness: 0.78, metalness: 0, reliefStrength: 1 },
   wood: { seed: 404, colorAmplitude: 17, bumpAmplitude: 19, grainWidth: 128, grainHeight: 8, roughness: 0.68, metalness: 0, reliefStrength: 1 },
+  stone: { seed: 1212, colorAmplitude: 14, bumpAmplitude: 30, grainWidth: 96, grainHeight: 64, roughness: 0.9, metalness: 0, reliefStrength: 1.1 },
   roof: { seed: 505, colorAmplitude: 11, bumpAmplitude: 18, grainWidth: 96, grainHeight: 96, roughness: 0.77, metalness: 0, reliefStrength: 1 },
   pavement: { seed: 606, colorAmplitude: 12, bumpAmplitude: 24, grainWidth: 96, grainHeight: 96, roughness: 0.83, metalness: 0, reliefStrength: 1 },
   grass: { seed: 707, colorAmplitude: 23, bumpAmplitude: 33, grainWidth: 128, grainHeight: 64, roughness: 0.91, metalness: 0, reliefStrength: 1 },

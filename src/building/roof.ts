@@ -35,6 +35,7 @@ export function buildRoof(context: BuildingContext, width: number, depth: number
 const roofBuilders = {
   flat: buildFlatRoof,
   gable: buildGableRoof,
+  aFrame: buildAFrameRoof,
   hip: buildHipRoof,
   shed: buildShedRoof,
   chamferedHip: buildChamferedRoof,
@@ -134,38 +135,97 @@ function buildSkylight(context: BuildingContext, { positionX, positionZ }: RoofP
   addPart(buildingGroup, new Three.BoxGeometry(width - 0.08, 0.035, depth - 0.08), materials.glass, [positionX, accessoryBaseY + 0.23, positionZ], [0, 0, 0], 'SkylightGlass', false);
 }
 
-function buildGableRoof(context: BuildingContext, { width, depth, roofBaseY, height: roofHeight, overhang }: RoofDimensions) {
-  const { addPart, materials, buildingGroup, parameters } = context;
+function buildGableRoof(context: BuildingContext, roof: RoofDimensions) {
+  const shell = buildGableShell(context, roof, roof.roofBaseY, roof.height);
+  addGableGutters(context, roof, roof.roofBaseY, shell.angle);
+  addChaletRoofDetails(context, roof, roof.roofBaseY, roof.height);
+  return { accessoryBaseY: roof.roofBaseY + roof.height * 0.55, faces: [shell.leftSlope, shell.rightSlope] };
+}
+
+// O A-frame desce a cumeeira até perto da fundação, mantendo o pavimento térreo útil.
+function buildAFrameRoof(context: BuildingContext, roof: RoofDimensions) {
+  const { parameters } = context;
+  const baseY = Math.max(parameters.foundationHeight, roof.roofBaseY - parameters.floorHeight);
+  const height = roof.roofBaseY + roof.height - baseY;
+  const shell = buildGableShell(context, roof, baseY, height);
+  addGableGutters(context, roof, baseY, shell.angle);
+  addChaletRoofDetails(context, roof, baseY, height);
+  return { accessoryBaseY: baseY + height * 0.55, faces: [shell.leftSlope, shell.rightSlope] };
+}
+
+function buildGableShell(context: BuildingContext, { width, depth, overhang }: RoofDimensions, baseY: number, height: number) {
+  const { addPart, materials, buildingGroup } = context;
   const gableShape = new Three.Shape();
   gableShape.moveTo(-width / 2, 0);
   gableShape.lineTo(width / 2, 0);
-  gableShape.lineTo(0, roofHeight);
+  gableShape.lineTo(0, height);
   gableShape.closePath();
 
   const gableGeometry = new Three.ExtrudeGeometry(gableShape, { depth, bevelEnabled: false });
   gableGeometry.translate(0, 0, -depth / 2);
-  addPart(buildingGroup, gableGeometry, materials.wall, [0, roofBaseY, 0], [0, 0, 0], 'GableWall', true, 0.48);
+  addPart(buildingGroup, gableGeometry, materials.wall, [0, baseY, 0], [0, 0, 0], 'GableWall', true, 0.48);
 
-  const slopeLength = Math.hypot(width / 2, roofHeight) + overhang * 1.15;
-  const angle = Math.atan2(roofHeight, width / 2);
+  const slopeLength = Math.hypot(width / 2, height) + overhang * 1.15;
+  const angle = Math.atan2(height, width / 2);
   const plateThickness = 0.2;
 
   const plateGeometry = createBeveledBox(slopeLength, plateThickness, depth + overhang * 2, 0.025);
   const plateX = (width / 4) + overhang * 0.25;
-  const plateY = roofBaseY + roofHeight / 2 + plateThickness * 0.45 - Math.sin(angle) * overhang * 0.2;
+  const plateY = baseY + height / 2 + plateThickness * 0.45 - Math.sin(angle) * overhang * 0.2;
 
   const leftSlope = addPart(buildingGroup, plateGeometry, materials.roof, [-plateX, plateY, 0], [0, 0, angle], 'GableSlopeL', true, 0.72);
   const rightSlope = addPart(buildingGroup, plateGeometry, materials.roof, [plateX, plateY, 0], [0, 0, -angle], 'GableSlopeR', true, 0.72);
 
-  addPart(buildingGroup, createBeveledBox(0.26, 0.24, depth + overhang * 2 + 0.08, 0.03), materials.frame, [0, roofBaseY + roofHeight + 0.11, 0], [0, 0, 0], 'RoofRidge');
+  addPart(buildingGroup, createBeveledBox(0.26, 0.24, depth + overhang * 2 + 0.08, 0.03), materials.frame, [0, baseY + height + 0.11, 0], [0, 0, 0], 'RoofRidge');
+  return { leftSlope, rightSlope, angle };
+}
 
-  if (parameters.hasArchitecturalDetails) {
-    const eaveX = width / 2 + overhang + 0.04;
-    const eaveY = roofBaseY - Math.sin(angle) * overhang + 0.02;
-    addPart(buildingGroup, createBeveledBox(0.11, 0.09, depth + overhang * 2 + 0.04, 0.015), materials.darkMetal, [-eaveX, eaveY, 0], [0, 0, 0], 'GutterL', false);
-    addPart(buildingGroup, createBeveledBox(0.11, 0.09, depth + overhang * 2 + 0.04, 0.015), materials.darkMetal, [eaveX, eaveY, 0], [0, 0, 0], 'GutterR', false);
+function addGableGutters(context: BuildingContext, { width, depth, overhang }: RoofDimensions, baseY: number, angle: number) {
+  const { addPart, materials, buildingGroup, parameters } = context;
+  if (!parameters.hasArchitecturalDetails) return;
+  const eaveX = width / 2 + overhang + 0.04;
+  const eaveY = baseY - Math.sin(angle) * overhang + 0.02;
+  addPart(buildingGroup, createBeveledBox(0.11, 0.09, depth + overhang * 2 + 0.04, 0.015), materials.darkMetal, [-eaveX, eaveY, 0], [0, 0, 0], 'GutterL', false);
+  addPart(buildingGroup, createBeveledBox(0.11, 0.09, depth + overhang * 2 + 0.04, 0.015), materials.darkMetal, [eaveX, eaveY, 0], [0, 0, 0], 'GutterR', false);
+}
+
+function addChaletRoofDetails(context: BuildingContext, { width, depth, overhang }: RoofDimensions, baseY: number, height: number) {
+  const chalet = context.parameters.chalet;
+  if (!chalet) return;
+  const { addPart, materials, buildingGroup } = context;
+  if (chalet.hasEaveBrackets) {
+    const bracketCount = Math.max(3, Math.round(depth / 1.15));
+    const angle = Math.atan2(height, width / 2);
+    const eaveY = baseY - Math.sin(angle) * overhang * 0.55;
+    for (const side of [-1, 1] as const) {
+      const bracketX = side * (width / 2 + overhang * 0.55);
+      for (let bracketIndex = 0; bracketIndex < bracketCount; bracketIndex++) {
+        const bracketZ = -depth / 2 + ((bracketIndex + 0.5) / bracketCount) * depth;
+        const suffix = side < 0 ? 'L' : 'R';
+        addPart(buildingGroup, createBeveledBox(0.1, 0.24, 0.12, 0.015), materials.woodAccent,
+          [bracketX, eaveY - 0.12, bracketZ], [0, 0, side * 0.18], `EaveBracket${suffix}_${bracketIndex}`, false);
+        addPart(buildingGroup, createBeveledBox(0.16, 0.06, 0.16, 0.012), materials.woodAccent,
+          [bracketX, eaveY - 0.26, bracketZ], [0, 0, 0], `EaveBracketCap${suffix}_${bracketIndex}`, false);
+      }
+    }
   }
-  return { accessoryBaseY: roofBaseY + roofHeight * 0.55, faces: [leftSlope, rightSlope] };
+  if (chalet.hasGableWindow) {
+    const centerY = baseY + height * 0.52;
+    const halfWidthAtCenter = (width / 2) * (1 - (centerY - baseY) / height);
+    const radius = Math.min(0.52, halfWidthAtCenter * 0.58);
+    for (const side of [-1, 1] as const) {
+      const suffix = side > 0 ? 'F' : 'B';
+      const windowZ = side * (depth / 2 + 0.035);
+      addPart(buildingGroup, new Three.TorusGeometry(radius, 0.065, 8, 24), materials.windowFrame,
+        [0, centerY, windowZ], [0, 0, 0], `GableWindowFrame_${suffix}`, false);
+      addPart(buildingGroup, new Three.CircleGeometry(radius - 0.04, 24), materials.glass,
+        [0, centerY, windowZ + side * 0.012], [0, side > 0 ? 0 : Math.PI, 0], `GableWindowGlass_${suffix}`, false);
+      addPart(buildingGroup, createBeveledBox(radius * 1.7, 0.05, 0.05, 0.008), materials.windowFrame,
+        [0, centerY, windowZ + side * 0.02], [0, 0, 0], `GableWindowMuntinH_${suffix}`, false);
+      addPart(buildingGroup, createBeveledBox(0.05, radius * 1.7, 0.05, 0.008), materials.windowFrame,
+        [0, centerY, windowZ + side * 0.02], [0, 0, 0], `GableWindowMuntinV_${suffix}`, false);
+    }
+  }
 }
 
 function buildHipRoof(context: BuildingContext, { width, depth, roofBaseY, height: roofHeight, overhang }: RoofDimensions) {

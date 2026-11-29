@@ -77,6 +77,18 @@ export function buildBalcony(
     addPart(wingGroup, createBeveledBox(wingWidth, slabHeight, wingDepth, 0.02), materials.accent, [0, slabHeight / 2, wingDepth / 2], [0, 0, 0], `BalconySlab_${floorIndex}`);
     addPart(wingGroup, new Three.BoxGeometry(wingWidth - 0.14, balconyDeckThickness, wingDepth - 0.14), materials.woodAccent, [0, balconyDeckCenter, wingDepth / 2], [0, 0, 0], `BalconyDeck_${floorIndex}`, false, 1.1);
 
+    if (parameters.chalet && parameters.railingType === 'bars') {
+      const postHeight = Math.max(0.4, baseY - parameters.foundationHeight);
+      const postCount = Math.max(2, Math.round(wingWidth / 1.55));
+      for (let postIndex = 0; postIndex < postCount; postIndex++) {
+        const postX = -wingWidth / 2 + ((postIndex + 0.5) / postCount) * wingWidth;
+        addPart(wingGroup, createBeveledBox(0.15, postHeight, 0.15, 0.02), materials.woodAccent,
+          [postX, -postHeight / 2, wingDepth - 0.2], [0, 0, 0], `VerandaPost_${floorIndex}_${postIndex}`, false);
+        addPart(wingGroup, createBeveledBox(0.22, 0.07, 0.22, 0.015), materials.woodAccent,
+          [postX, -postHeight + 0.035, wingDepth - 0.2], [0, 0, 0], `VerandaPostBase_${floorIndex}_${postIndex}`, false);
+      }
+    }
+
     const landingCenter = getBalconyLandingCenter(wing, stair);
     const useMiteredCap = parameters.architecture?.railingJoin === 'mitered';
     const outerDepth = wingDepth - balconyRailingInset;

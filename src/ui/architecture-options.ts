@@ -39,6 +39,7 @@ const textures = [
   { value: 'brick', label: 'Tijolinho', icon: 'wall' },
   { value: 'concrete', label: 'Concreto', icon: 'squares-four' },
   { value: 'wood', label: 'Madeira', icon: 'barcode' },
+  { value: 'stone', label: 'Pedra', icon: 'mountains' },
 ] as const;
 
 const hasAnnex: AvailableWhen = (_parameters, options) => options.annexSide !== 'none';

@@ -6,7 +6,8 @@
 
 ## Próxima implementação
 
-- [ ] **A02 · Chalé de montanha.** Criar uma tipologia residencial alpina com telhado de duas águas, beirais, varanda de madeira e fundação. Reutiliza os geradores atuais de telhado, fachada, acessos e materiais. Complexidade baixa. Ficha e critérios em [Arquitetura convencional](architecture/CONVENCIONAL.md#a02--chalé-de-montanha).
+- [ ] **A07 · Cafeteria e restaurante.** Próxima tipologia após o chalé. Reutiliza vitrine, letreiro, porta, toldo e terraço; valida a fachada comercial e a placa personalizada. Complexidade baixa. Ficha e critérios em [Arquitetura convencional](architecture/CONVENCIONAL.md#a07--cafeteria-e-restaurante).
+- [x] **A02 · Chalé de montanha.** Implementado com variantes alpina, A-frame e refúgio, beirais com suportes, janela da cumeeira, varanda envolvente, fundação de pedra, superfície PBR de pedra e receita própria.
 
 ## Interface e exportação
 
@@ -40,5 +41,6 @@ As frentes abaixo ainda não são um backlog de implementação; servem para ana
 
 ## Expansão planejada
 
-- [ ] Escolher e implementar a próxima ficha depois do A02. O [catálogo de 60 arquétipos](architecture/README.md) organiza as construções; o [roadmap de props e ambientes](roadmap-props-ambientes.md) acompanha as 138 famílias P0–P4.
+- [ ] Escolher e implementar a próxima ficha depois do A07. O [catálogo de 60 arquétipos](architecture/README.md) organiza as construções; o [roadmap de props e ambientes](roadmap-props-ambientes.md) acompanha as 138 famílias P0–P4.
+- [ ] Terreno inclinado e fundação escalonada do chalé de montanha.
 - [ ] Definir o contrato de `AssetRecipe` para a expansão procedural de props, reutilizando o PRNG determinístico e as receitas versionadas já existentes.

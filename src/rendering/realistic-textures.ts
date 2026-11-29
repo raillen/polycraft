@@ -140,6 +140,7 @@ export function createRealisticTextures(source: ProceduralTextures): RealisticTe
     get brick() { return pair('brick'); },
     get concrete() { return pair('concrete'); },
     get wood() { return pair('wood'); },
+    get stone() { return pair('stone'); },
     get roof() { return pair('roof'); },
     get pavement() { return pair('pavement'); },
     get grass() { return pair('grass'); },

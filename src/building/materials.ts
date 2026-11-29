@@ -89,7 +89,7 @@ export function createBuildingMaterials(parameters: BuildingParameters, isNight:
     signLetter: architecture.hasNeonSign && architecture.signStyle === 'neon'
       ? createMaterial(profileColor('#ff58a8'), { emissive: 1.15, roughness: 0.36 }) : undefined,
     accent: createMaterial(colors.accent, { textureKey: 'concrete', bumpScale: 0.03, roughness: 0.78, weathering: componentWeathering }),
-    foundation: createMaterial(colors.accent, { textureKey: 'brick', bumpScale: 0.06, roughness: 0.88, weathering: componentWeathering }),
+    foundation: createMaterial(colors.accent, { textureKey: parameters.chalet?.stoneFoundation ? 'stone' : 'brick', bumpScale: 0.06, roughness: 0.88, weathering: componentWeathering }),
     roof: createMaterial(colors.roof, { textureKey: parameters.roofType === 'flat' ? 'concrete' : 'roof', bumpScale: 0.065, roughness: 0.75, weathering: componentWeathering }),
     frame: createMaterial(colors.frame, { textureKey: 'metal', roughness: 0.42, metalness: 0.25, weathering: componentWeathering }),
     door: createMaterial(colors.door, { textureKey: 'wood', bumpScale: 0.045, roughness: 0.65, weathering: doorWeathering }),

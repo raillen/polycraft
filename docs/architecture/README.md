@@ -20,7 +20,7 @@
 | Onda | Famílias iniciais | Resultado técnico |
 | --- | --- | --- |
 | A0 | Casa Terraço (trabalho existente em outra branch) | Reconciliar encaixes, GLB, materiais e receitas antes de duplicar código |
-| A1 | A02 chalé, A07 cafeteria, A19 celeiro, F08 taverna | Validar reutilização de volume, fachada e cobertura |
+| A1 | A02 chalé (implementado), A07 cafeteria, A19 celeiro, F08 taverna | Validar reutilização de volume, fachada e cobertura |
 | A2 | A01 mansão, A04 medieval, A20 galpão, A09 torre | Layout modular, repetição, materiais e LOD |
 | A3 | O04 cogumelo (implementado), O06 colmeia, S01 cápsula | Revolution/Loft e conectores; primeira expansão visual experimental |
 | A4 | O02 casa enterrada, O01 concha, S05 biodomo, S04 base marciana | Casca espessa, recortes, topologia, terreno |

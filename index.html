@@ -319,7 +319,7 @@
                   <label id="label-width" for="range-width">Largura</label>
                   <input type="number" id="val-width" class="parameter-exact" aria-labelledby="label-width" inputmode="decimal" value="6.0" required />
                 </div>
-                <input type="range" id="range-width" data-param="width" min="3.2" max="12.0" step="0.2" class="inspector-range" />
+                <input type="range" id="range-width" data-param="width" min="3.2" max="14.0" step="0.2" class="inspector-range" />
                 <p id="error-width" class="parameter-error" role="status"></p>
               </div>
               <div class="parameter-field">
@@ -374,6 +374,7 @@
               <div class="option-grid" data-pill-group="roofType" role="group" aria-labelledby="label-roofType">
                 <button data-value="flat" class="inspector-option" type="button" aria-pressed="false">Plano</button>
                 <button data-value="gable" class="inspector-option" type="button" aria-pressed="false">Duas águas</button>
+                <button data-value="aFrame" class="inspector-option" type="button" aria-pressed="false">A-frame</button>
                 <button data-value="hip" class="inspector-option" type="button" aria-pressed="false">Quatro águas</button>
                 <button data-value="chamferedHip" class="inspector-option" type="button" aria-pressed="false">Com chanfros</button>
                 <button data-value="shed" class="inspector-option" type="button" aria-pressed="false">Uma água</button>
@@ -389,7 +390,7 @@
                   <label id="label-roofHeight" for="range-roofHeight">Altura do telhado</label>
                   <input type="number" id="val-roofHeight" class="parameter-exact" aria-labelledby="label-roofHeight" inputmode="decimal" value="1.4" required />
                 </div>
-                <input type="range" id="range-roofHeight" data-param="roofHeight" min="0.3" max="3.2" step="0.1" class="inspector-range" />
+                <input type="range" id="range-roofHeight" data-param="roofHeight" min="0.3" max="12.0" step="0.1" class="inspector-range" />
                 <p id="error-roofHeight" class="parameter-error" role="status"></p>
               </div>
               <div class="parameter-field">
@@ -397,7 +398,7 @@
                   <label id="label-roofOverhang" for="range-roofOverhang">Beiral</label>
                   <input type="number" id="val-roofOverhang" class="parameter-exact" aria-labelledby="label-roofOverhang" inputmode="decimal" value="0.35" required />
                 </div>
-                <input type="range" id="range-roofOverhang" data-param="roofOverhang" min="0.0" max="0.9" step="0.05" class="inspector-range" />
+                <input type="range" id="range-roofOverhang" data-param="roofOverhang" min="0.0" max="1.2" step="0.05" class="inspector-range" />
                 <p id="error-roofOverhang" class="parameter-error" role="status"></p>
               </div>
             </div>
@@ -777,6 +778,7 @@
                 <button data-value="brick" class="inspector-option" type="button" aria-pressed="false">Tijolinho</button>
                 <button data-value="concrete" class="inspector-option" type="button" aria-pressed="false">Placas de concreto</button>
                 <button data-value="wood" class="inspector-option" type="button" aria-pressed="false">Madeira ripada</button>
+                <button data-value="stone" class="inspector-option" type="button" aria-pressed="false">Pedra</button>
               </div>
             </div>
             <div id="appearance-wear">

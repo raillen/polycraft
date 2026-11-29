@@ -3,6 +3,7 @@ import type { BuildingParameters } from './parameters';
 import { isPresetName } from './presets';
 import type { PresetName } from './presets';
 import { renderQualities, shaderModes } from './settings';
+import { isChaletVariant } from './chalet';
 import { capAsymmetryRange, mushroomRanges } from './mushroom-house';
 import { capFinishes } from './mushroom-palettes';
 import { isValidSignText, signPlacements, signStyles } from './signs';
@@ -60,12 +61,12 @@ export type ParseResult<Document> =
 
 const numericRules = {
   floors: { minimum: 1, maximum: 10, integer: true },
-  width: { minimum: 3.2, maximum: 12 },
+  width: { minimum: 3.2, maximum: 14 },
   depth: { minimum: 3.2, maximum: 11 },
   floorHeight: { minimum: 1.8, maximum: 3.4 },
   foundationHeight: { minimum: 0.1, maximum: 1.2 },
-  roofHeight: { minimum: 0.3, maximum: 3.2 },
-  roofOverhang: { minimum: 0, maximum: 0.9 },
+  roofHeight: { minimum: 0.3, maximum: 12 },
+  roofOverhang: { minimum: 0, maximum: 1.2 },
   windowWidth: { minimum: 0.5, maximum: 2.4 },
   windowHeight: { minimum: 0.5, maximum: 2 },
   windowColumns: { minimum: 1, maximum: 6, integer: true },
@@ -85,7 +86,7 @@ const booleanKeys = [
 ] as const;
 
 const colorKeys = ['wall', 'accent', 'roof', 'frame', 'door', 'glass'] as const;
-const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom'] as const;
+const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet'] as const;
 const legacyAliases = {
   hasArchDetails: 'hasArchitecturalDetails',
   hasAcUnits: 'hasAirConditioningUnits',
@@ -321,6 +322,7 @@ function validateParameters(value: unknown, errors: ValidationMessage[]): Buildi
   validateBalconySides(value.balconySides, errors);
   validateArchitecture(value.architecture, value.floors, errors);
   validateMushroom(value.mushroom, errors);
+  validateChalet(value.chalet, errors);
   return errors.length > 0 ? undefined : value as unknown as BuildingParameters;
 }
 
@@ -441,6 +443,26 @@ function validateMushroom(value: unknown, errors: ValidationMessage[]) {
   }
   if (value.decoration !== undefined && !isRecord(value.decoration)) {
     errors.push(message('params.mushroom.decoration', 'params.mushroom.decoration', 'Decoração orgânica inválida.'));
+  }
+}
+
+function validateChalet(value: unknown, errors: ValidationMessage[]) {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    errors.push(message('params.chalet', 'params.chalet', 'Configuração de chalé inválida.'));
+    return;
+  }
+  const allowed = new Set<string>(['variant', 'hasEaveBrackets', 'hasGableWindow', 'stoneFoundation']);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) errors.push(message('params.chalet.unknown', `params.chalet.${key}`, 'Campo de chalé desconhecido.'));
+  }
+  if (value.variant !== undefined && !isChaletVariant(value.variant)) {
+    errors.push(message('params.chalet.variant', 'params.chalet.variant', 'Variante de chalé inválida.'));
+  }
+  for (const key of ['hasEaveBrackets', 'hasGableWindow', 'stoneFoundation']) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
+      errors.push(message('params.chalet.boolean', `params.chalet.${key}`, 'Valor booleano esperado.'));
+    }
   }
 }
 
