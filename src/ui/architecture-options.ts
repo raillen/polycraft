@@ -1,8 +1,10 @@
 import { getArchitectureOptions, setArchitectureOption } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
+import { hasBalconySelection } from '../model/balcony-sides';
 import type { BuildingParameters } from '../model/parameters';
 import { elementById } from './elements';
 import { bindFloorTextures } from './floor-textures';
+import { createOptionIcon } from './option-icons';
 
 type OptionName = keyof ArchitectureOptions;
 type ToggleName = { [Name in OptionName]: ArchitectureOptions[Name] extends boolean ? Name : never }[OptionName];
@@ -16,77 +18,133 @@ interface ArchitectureEditor {
 type OptionControl = (container: HTMLElement, editor: ArchitectureEditor) =>
   (parameters: BuildingParameters, options: ArchitectureOptions) => void;
 
+interface ControlAvailability {
+  availableWhen?: AvailableWhen;
+  hideWhenUnavailable?: boolean;
+  descriptionId?: string;
+}
+
+interface TileOption<Value extends string> {
+  value: Value;
+  label: string;
+  icon: string;
+  availableWhen?: AvailableWhen;
+}
+
 const textures = [
-  { value: 'inherit', label: 'Mesmo material da fachada' },
-  { value: 'concrete', label: 'Placas de concreto' },
-  { value: 'brick', label: 'Tijolinho' },
-  { value: 'stucco', label: 'Reboco' },
-  { value: 'wood', label: 'Madeira ripada' },
+  { value: 'inherit', label: 'Usar padrão', icon: 'copy' },
+  { value: 'stucco', label: 'Reboco', icon: 'wave-sine' },
+  { value: 'brick', label: 'Tijolinho', icon: 'wall' },
+  { value: 'concrete', label: 'Concreto', icon: 'squares-four' },
+  { value: 'wood', label: 'Madeira', icon: 'barcode' },
 ] as const;
 
 const hasAnnex: AvailableWhen = (_parameters, options) => options.annexSide !== 'none';
 const hasGarage: AvailableWhen = (parameters, options) => hasAnnex(parameters, options) && options.annexUse === 'garage';
 const hasSecondFloor: AvailableWhen = parameters => parameters.floors >= 2;
-const hasBalcony: AvailableWhen = parameters => parameters.floors >= 2 && parameters.balconyType !== 'none';
-const hasPitchedRoof: AvailableWhen = parameters => parameters.roofType === 'gable' || parameters.roofType === 'hip';
+const hasBalcony: AvailableWhen = (parameters, options) => hasSecondFloor(parameters, options)
+  && (hasBalconySelection(parameters) || parameters.topSetback);
+const hasPitchedRoof: AvailableWhen = parameters =>
+  parameters.roofType !== 'flat' && parameters.roofType !== 'shed';
 
 const architectureSections = {
-  'architecture-volumes': [
-    choice('annexSide', 'Anexo lateral', [
-      { value: 'none', label: 'Sem anexo' },
-      { value: 'left', label: 'Lado esquerdo' },
-      { value: 'right', label: 'Lado direito' },
+  'appearance-wear': [
+    choice('facadeWear', 'Desgaste da fachada', [
+      { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
+      { value: 'light', label: 'Leve', icon: 'drop-half' },
+      { value: 'strong', label: 'Marcado', icon: 'drop' },
+    ], { availableWhen: (_parameters, options) => options.hasDetailedFacade, descriptionId: 'facade-wear-note' }),
+  ],
+  'architecture-annex': [
+    choice('annexSide', 'Posição do anexo', [
+      { value: 'none', label: 'Sem anexo', icon: 'prohibit' },
+      { value: 'left', label: 'Esquerda', icon: 'align-left' },
+      { value: 'right', label: 'Direita', icon: 'align-right' },
     ]),
-    choice('annexUse', 'Uso do anexo', [
-      { value: 'garage', label: 'Garagem' },
-      { value: 'outbuilding', label: 'Edícula' },
-      { value: 'secondary', label: 'Volume secundário' },
-    ], hasAnnex),
+    choice('annexUse', 'Tipo de anexo', [
+      { value: 'garage', label: 'Garagem', icon: 'garage' },
+      { value: 'outbuilding', label: 'Edícula', icon: 'house' },
+      { value: 'secondary', label: 'Volume secundário', icon: 'cube' },
+    ], { availableWhen: hasAnnex, hideWhenUnavailable: true }),
     choice('garageDoor', 'Portão da garagem', [
-      { value: 'slatted', label: 'Madeira ripada' },
-      { value: 'tilt', label: 'Basculante' },
-      { value: 'open', label: 'Sem portão (vão aberto)' },
-    ], hasGarage),
-    toggle('hasAnnexTerrace', 'Terraço sobre o anexo', hasAnnex),
+      { value: 'slatted', label: 'Ripado', icon: 'barcode' },
+      { value: 'tilt', label: 'Basculante', icon: 'arrow-line-up' },
+      { value: 'raised', label: 'Basculante aberta', icon: 'door-open' },
+      { value: 'open', label: 'Vão aberto', icon: 'door-open' },
+    ], { availableWhen: hasGarage, hideWhenUnavailable: true }),
+  ],
+  'architecture-annex-features': [
+    toggle('hasAnnexTerrace', 'Terraço sobre o anexo', 'frame-corners', { availableWhen: hasAnnex, hideWhenUnavailable: true }),
+  ],
+  'architecture-access': [
     choice('cantilever', 'Avanço do segundo andar', [
-      { value: 'none', label: 'Sem balanço' },
-      { value: 'short', label: 'Balanço de 0,8' },
-      { value: 'deep', label: 'Balanço de 1,6' },
-    ], hasSecondFloor),
-    toggle('hasPorch', 'Alpendre frontal com colunas'),
-    toggle('hasExternalStair', 'Escada metálica para o segundo andar', hasSecondFloor),
+      { value: 'none', label: 'Sem balanço', icon: 'square' },
+      { value: 'short', label: '0,8 m', icon: 'arrow-right' },
+      { value: 'deep', label: '1,6 m', icon: 'arrows-out-line-horizontal' },
+    ], { availableWhen: hasSecondFloor, descriptionId: 'architecture-floor-rule' }),
+    choice('stairLayout', 'Traçado da escada externa', [
+      { value: 'straight', label: 'Reta', icon: 'stairs' },
+      { value: 'corner', label: 'Em L', icon: 'corners-out' },
+      { value: 'switchback', label: 'Em U', icon: 'arrow-u-up-left' },
+      { value: 'spiral', label: 'Helicoidal', icon: 'spiral' },
+      { value: 'cantilever', label: 'Em balanço', icon: 'stairs' },
+    ], { availableWhen: (parameters, options) => hasSecondFloor(parameters, options) && options.hasExternalStair, hideWhenUnavailable: true }),
+  ],
+  'architecture-access-features': [
+    toggle('hasPorch', 'Alpendre frontal', 'columns'),
+    toggle('hasExternalStair', 'Escada externa', 'stairs', { availableWhen: hasSecondFloor, descriptionId: 'architecture-floor-rule' }),
   ],
   'architecture-facade': [
-    toggle('hasCommercialGroundFloor', 'Térreo comercial com vitrines'),
+    toggle('hasCommercialGroundFloor', 'Térreo comercial', 'storefront'),
+    toggle('hasDetailedFacade', 'Vãos reais na fachada', 'frame-corners'),
+  ],
+  'appearance-wall-materials': [
     choice('groundWallTexture', 'Material do térreo', textures),
-    choice('upperWallTexture', 'Material dos andares superiores', textures, hasSecondFloor),
+    choice('upperWallTexture', 'Material dos andares superiores', textures, { availableWhen: hasSecondFloor, hideWhenUnavailable: true }),
+  ],
+  'architecture-opening-features': [
+    toggle('hasBayWindows', 'Janelas salientes', 'intersect'),
+    toggle('hasCornerWindows', 'Janelas de canto', 'corners-out'),
   ],
   'architecture-openings': [
-    toggle('hasBayWindows', 'Janelas salientes (bay windows)'),
-    toggle('hasCornerWindows', 'Janelas de canto em vidro contínuo'),
     choice('shutters', 'Venezianas externas', [
-      { value: 'none', label: 'Sem venezianas' },
-      { value: 'open', label: 'Abertas' },
-      { value: 'closed', label: 'Fechadas' },
+      { value: 'none', label: 'Sem venezianas', icon: 'prohibit' },
+      { value: 'open', label: 'Abertas', icon: 'arrows-out-line-horizontal' },
+      { value: 'closed', label: 'Fechadas', icon: 'barcode' },
+    ]),
+  ],
+  'geometry-balcony-access': [
+    choice('railingJoin', 'União do corrimão', [
+      { value: 'standard', label: 'Por trechos', icon: 'line-segment' },
+      { value: 'mitered', label: 'Chanfrada', icon: 'corners-out' },
     ]),
     choice('balconyDoors', 'Portas de correr para as sacadas', [
-      { value: 'none', label: 'Sem porta de correr' },
-      { value: 'closed', label: 'Porta fechada' },
-      { value: 'open', label: 'Porta aberta' },
-    ], hasBalcony),
+      { value: 'none', label: 'Sem porta', icon: 'prohibit' },
+      { value: 'closed', label: 'Fechada', icon: 'door' },
+      { value: 'open', label: 'Aberta', icon: 'door-open' },
+    ], { availableWhen: hasBalcony, hideWhenUnavailable: true }),
+  ],
+  'geometry-entrance-access': [
+    choice('entranceSwing', 'Abertura da porta', [
+      { value: 'closed', label: 'Fechada', icon: 'door' },
+      { value: 'inward', label: 'Para dentro', icon: 'arrow-line-down' },
+      { value: 'outward', label: 'Para fora', icon: 'door-open' },
+    ]),
   ],
   'architecture-roof': [
-    toggle('hasDormers', 'Águas-furtadas', hasPitchedRoof),
     choice('pergola', 'Pergolado de madeira', [
-      { value: 'none', label: 'Sem pergolado' },
-      { value: 'terrace', label: 'No terraço', availableWhen: (parameters, options) =>
-        parameters.roofType === 'flat' || (options.annexSide !== 'none' && options.hasAnnexTerrace) },
-      { value: 'yard', label: 'No quintal' },
-    ]),
-    toggle('hasWaterTank', 'Caixa d’água'),
-    toggle('hasElevatorTower', 'Torre de elevador'),
-    toggle('hasAntennas', 'Antenas'),
-    toggle('hasNeonSign', 'Letreiro de neon'),
+      { value: 'none', label: 'Sem pergolado', icon: 'prohibit' },
+      { value: 'terrace', label: 'No terraço', icon: 'buildings', availableWhen: (parameters, options) =>
+        parameters.roofType === 'flat' || (hasAnnex(parameters, options) && options.hasAnnexTerrace) },
+      { value: 'yard', label: 'No quintal', icon: 'tree' },
+    ], { descriptionId: 'architecture-pergola-rule' }),
+  ],
+  'architecture-roof-equipment': [
+    toggle('hasDormers', 'Águas-furtadas', 'house-line', { availableWhen: hasPitchedRoof, descriptionId: 'architecture-roof-rule' }),
+    toggle('hasWaterTank', 'Caixa d’água', 'cylinder'),
+    toggle('hasElevatorTower', 'Torre de elevador', 'elevator'),
+    toggle('hasAntennas', 'Antenas', 'broadcast'),
+    toggle('hasNeonSign', 'Letreiro de neon', 'signpost'),
   ],
 } satisfies Record<string, readonly OptionControl[]>;
 
@@ -97,7 +155,9 @@ export function bindArchitectureOptions(actions: {
   const editor: ArchitectureEditor = {
     setOption(name, value) {
       const parameters = actions.getParameters();
-      actions.setParameters(setArchitectureOption(parameters, name, value));
+      if (getArchitectureOptions(parameters.architecture)[name] !== value) {
+        actions.setParameters(setArchitectureOption(parameters, name, value));
+      }
       refresh();
     },
   };
@@ -118,64 +178,77 @@ export function bindArchitectureOptions(actions: {
   return refresh;
 }
 
-function toggle(name: ToggleName, label: string, availableWhen?: AvailableWhen): OptionControl {
+function toggle(name: ToggleName, label: string, icon: string, availability: ControlAvailability = {}): OptionControl {
   return (container, editor) => {
-    const input = document.createElement('input');
-    input.id = `architecture-${name}`;
-    input.className = 'parameter-checkbox';
-    input.type = 'checkbox';
-    const wrapper = createLabel(input, label);
-    wrapper.className = 'parameter-toggle';
-    wrapper.append(input);
-    container.append(wrapper);
+    const input = createTileInput(`architecture-${name}`, 'checkbox');
+    describeInput(input, availability.descriptionId);
+    const tile = createControlTile(input, label, icon, 'feature-tile');
+    container.append(tile);
     input.addEventListener('change', () => editor.setOption(name, input.checked));
     return (parameters, options) => {
+      const isAvailable = availability.availableWhen?.(parameters, options) ?? true;
       input.checked = options[name];
-      input.disabled = availableWhen ? !availableWhen(parameters, options) : false;
+      input.disabled = !isAvailable;
+      tile.hidden = Boolean(availability.hideWhenUnavailable && !isAvailable);
     };
   };
 }
 
 function choice<Name extends ChoiceName>(
-  name: Name,
-  label: string,
-  choices: readonly { value: ArchitectureOptions[Name]; label: string; availableWhen?: AvailableWhen }[],
-  availableWhen?: AvailableWhen,
+  name: Name, label: string, choices: readonly TileOption<ArchitectureOptions[Name]>[], availability: ControlAvailability = {},
 ): OptionControl {
   return (container, editor) => {
-    const select = document.createElement('select');
-    select.id = `architecture-${name}`;
-    select.className = 'architecture-select';
-    const wrapper = createLabel(select, label);
-    wrapper.className = 'architecture-choice';
-    wrapper.append(select);
-    container.append(wrapper);
-    const entries = choices.map(entry => {
-      const option = new Option(entry.label, entry.value);
-      select.add(option);
-      return { option, entry };
-    });
+    const group = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    const grid = document.createElement('div');
+    group.id = `architecture-${name}`;
+    group.className = 'architecture-choice';
+    legend.textContent = label;
+    grid.className = 'architecture-choice-grid';
+    group.append(legend, grid);
+    container.append(group);
 
-    select.addEventListener('change', () => {
-      const selection = entries.find(({ option }) => option.value === select.value && !option.disabled);
-      if (selection) editor.setOption(name, selection.entry.value);
+    const entries = choices.map(entry => {
+      const input = createTileInput(`${group.id}-${entry.value}`, 'radio');
+      input.name = group.id;
+      input.value = entry.value;
+      describeInput(input, availability.descriptionId);
+      input.addEventListener('change', () => {
+        if (input.checked) editor.setOption(name, entry.value);
+      });
+      grid.append(createControlTile(input, entry.label, entry.icon, 'choice-tile'));
+      return { entry, input };
     });
 
     return (parameters, options) => {
-      select.disabled = availableWhen ? !availableWhen(parameters, options) : false;
-      for (const { option, entry } of entries) {
-        option.disabled = entry.availableWhen ? !entry.availableWhen(parameters, options) : false;
+      const isAvailable = availability.availableWhen?.(parameters, options) ?? true;
+      group.hidden = Boolean(availability.hideWhenUnavailable && !isAvailable);
+      group.disabled = !isAvailable;
+      for (const { input, entry } of entries) {
+        input.disabled = !(entry.availableWhen?.(parameters, options) ?? true);
+        input.checked = options[name] === entry.value;
       }
-      select.value = options[name];
     };
   };
 }
 
-function createLabel(input: HTMLInputElement | HTMLSelectElement, title: string) {
+function createTileInput(identifier: string, type: 'checkbox' | 'radio') {
+  const input = document.createElement('input');
+  input.id = identifier;
+  input.type = type;
+  input.className = 'sr-only';
+  return input;
+}
+
+function describeInput(input: HTMLInputElement, descriptionId?: string) {
+  if (descriptionId) input.setAttribute('aria-describedby', descriptionId);
+}
+
+function createControlTile(input: HTMLInputElement, title: string, icon: string, className: string) {
   const label = document.createElement('label');
-  label.htmlFor = input.id;
+  label.className = className;
   const caption = document.createElement('span');
   caption.textContent = title;
-  label.append(caption);
+  label.append(input, createOptionIcon(icon), caption);
   return label;
 }

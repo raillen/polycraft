@@ -6,9 +6,15 @@ import type { PresetName } from '../model/presets';
 import type { StudioState } from '../model/studio';
 import { bindCatalog } from './catalog';
 import { bindArchitectureOptions } from './architecture-options';
+import { bindBalconySides } from './balcony-sides';
 import { elementById } from './elements';
+import { bindFacadeWindowOptions } from './facade-window-options';
 import { bindInspectorTabs } from './inspector-tabs';
 import { bindNumericParameter } from './numeric-parameter';
+import { bindInspectorAccordions, bindInspectorDrawer } from './panel-interactions';
+import { bindParameterAvailability } from './parameter-availability';
+import { createOptionIcon, optionIcons } from './option-icons';
+import { bindWindowLayout } from './window-layout';
 import type { ShowToast } from './feedback';
 
 interface InspectorActions {
@@ -31,21 +37,38 @@ type OptionParameter = keyof typeof optionValues;
 export function bindInspector(actions: InspectorActions) {
   const inspector = elementById('inspector');
   bindInspectorTabs(inspector);
+  bindInspectorDrawer(inspector);
+  bindInspectorAccordions(inspector);
   const refreshCatalog = bindCatalog(preset => {
     if (!actions.loadPreset(preset, true)) return;
     refresh();
     actions.showToast(`Modelo "${presetCatalog[preset].name}" carregado`);
   });
 
+  const refreshAvailability = bindParameterAvailability();
+  const refreshWindows = bindWindowLayout(() => actions.getState().parameters, actions.setParameters);
+  const refreshFacadeAccessories = bindFacadeWindowOptions(() => actions.getState().parameters, actions.setParameters);
   const refreshArchitecture = bindArchitectureOptions({
     getParameters: () => actions.getState().parameters,
-    setParameters: actions.setParameters,
+    setParameters(parameters) {
+      const changed = actions.setParameters(parameters);
+      refreshAvailability(actions.getState().parameters);
+      return changed;
+    },
+  });
+  const refreshBalconies = bindBalconySides(() => actions.getState().parameters, parameters => {
+    const changed = actions.setParameters(parameters);
+    refreshArchitecture();
+    return changed;
   });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
       const changed = actions.setParameters(parameters);
       refreshArchitecture();
+      refreshFacadeAccessories();
+      refreshBalconies();
+      refreshAvailability(actions.getState().parameters);
       return changed;
     },
   };
@@ -57,8 +80,12 @@ export function bindInspector(actions: InspectorActions) {
 
   function refresh() {
     const state = actions.getState();
-    refreshCatalog(state.activePreset);
+    refreshCatalog(state.activePreset, state.isVariation);
     refreshArchitecture();
+    refreshAvailability(state.parameters);
+    refreshWindows();
+    refreshFacadeAccessories();
+    refreshBalconies();
     for (const refreshControl of controls) refreshControl?.();
     syncOptions(options, state.parameters);
     syncColors(colors, state.parameters.colors);
@@ -94,10 +121,18 @@ function bindOptionGroup(group: HTMLElement, actions: InspectorActions) {
   if (!isOptionParameter(parameterName)) return;
 
   for (const button of group.querySelectorAll<HTMLButtonElement>('button[data-value]')) {
+    const value = optionValues[parameterName].find(option => option === button.dataset.value);
+    if (value === undefined) continue;
+    const icons: Partial<Record<string, string>> = optionIcons[parameterName];
+    const icon = icons[value];
+    if (icon) {
+      const label = document.createElement('span');
+      label.textContent = button.textContent;
+      button.replaceChildren(createOptionIcon(icon), label);
+    }
     button.addEventListener('click', () => {
-      const value = optionValues[parameterName].find(option => option === button.dataset.value);
-      if (value === undefined) return;
       const { parameters } = actions.getState();
+      if (parameters[parameterName] === value) return;
       if (actions.setParameters({ ...parameters, [parameterName]: value })) syncOptions([group], actions.getState().parameters);
     });
   }

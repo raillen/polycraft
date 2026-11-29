@@ -27,50 +27,52 @@ export const palettes = [
   }
 ] as const satisfies readonly { name: string; colors: AssetColors }[];
 
+const modernHouse = {
+  floors: 2,
+  width: 6.4,
+  depth: 5.2,
+  floorHeight: 2.4,
+  foundationHeight: 0.45,
+  hasFloorTrim: true,
+  hasCornerPillars: false,
+  hasLouvers: true,
+  hasArchitecturalDetails: true,
+  topSetback: true,
+  roofType: 'flat',
+  roofHeight: 0.5,
+  roofOverhang: 0.25,
+  hasChimney: false,
+  hasAirConditioningUnits: true,
+  hasSolarPanels: true,
+  hasRoofGarden: true,
+  windowType: 'panoramic',
+  windowWidth: 1.5,
+  windowHeight: 1.25,
+  windowColumns: 3,
+  windowFrame: 0.08,
+  hasFlowerBoxes: false,
+  windowGlow: false,
+  hasCurtains: true,
+  doorType: 'modern',
+  doorPosition: 'left',
+  doorWidth: 1.25,
+  doorHeight: 1.95,
+  hasAwning: true,
+  hasSteps: true,
+  balconyType: 'front',
+  railingType: 'glass',
+  balconyDepth: 1.15,
+  showBase: true,
+  showFoliage: true,
+  basePadding: 2.4,
+  wallTexture: 'stucco',
+  textureStrength: 0.85,
+  glassOpacity: 0.42,
+  colors: { ...palettes[0].colors }
+} satisfies BuildingParameters;
+
 export const presets = {
-  modernHouse: {
-    floors: 2,
-    width: 6.4,
-    depth: 5.2,
-    floorHeight: 2.4,
-    foundationHeight: 0.45,
-    hasFloorTrim: true,
-    hasCornerPillars: false,
-    hasLouvers: true,
-    hasArchitecturalDetails: true,
-    topSetback: true,
-    roofType: 'flat',
-    roofHeight: 0.5,
-    roofOverhang: 0.25,
-    hasChimney: false,
-    hasAirConditioningUnits: true,
-    hasSolarPanels: true,
-    hasRoofGarden: true,
-    windowType: 'panoramic',
-    windowWidth: 1.5,
-    windowHeight: 1.25,
-    windowColumns: 3,
-    windowFrame: 0.08,
-    hasFlowerBoxes: false,
-    windowGlow: false,
-    hasCurtains: true,
-    doorType: 'modern',
-    doorPosition: 'left',
-    doorWidth: 1.25,
-    doorHeight: 1.95,
-    hasAwning: true,
-    hasSteps: true,
-    balconyType: 'front',
-    railingType: 'glass',
-    balconyDepth: 1.15,
-    showBase: true,
-    showFoliage: true,
-    basePadding: 2.4,
-    wallTexture: 'stucco',
-    textureStrength: 0.85,
-    glassOpacity: 0.42,
-    colors: { ...palettes[0].colors }
-  },
+  modernHouse,
   cartoonTownhouse: {
     floors: 2,
     width: 5.8,
@@ -199,7 +201,35 @@ export const presets = {
     textureStrength: 0.85,
     glassOpacity: 0.4,
     colors: { ...palettes[5].colors }
-  }
+  },
+  terraceHouse: {
+    ...modernHouse,
+    width: 7.8,
+    depth: 6.4,
+    floorHeight: 2.6,
+    foundationHeight: 0.35,
+    topSetback: false,
+    roofHeight: 0.4,
+    roofOverhang: 0.3,
+    hasAirConditioningUnits: false,
+    hasLouvers: false,
+    windowColumns: 2,
+    windowWidth: 1.8,
+    hasAwning: false,
+    balconyDepth: 1.4,
+    glassOpacity: 0.38,
+    basePadding: 2.2,
+    colors: { wall: '#eddfcc', accent: '#a59987', roof: '#374342', frame: '#263938', door: '#995c33', glass: '#93c2bd' },
+    architecture: {
+      cantilever: 'short',
+      groundWallTexture: 'brick',
+      hasDetailedFacade: true,
+      hasBayWindows: true,
+      hasCornerWindows: true,
+      balconyDoors: 'open',
+      pergola: 'terrace',
+    },
+  },
 } satisfies Record<string, BuildingParameters>;
 
 export type PresetName = keyof typeof presets;
@@ -209,6 +239,15 @@ export function isPresetName(value: string | undefined): value is PresetName {
 }
 
 export function copyPreset(presetName: PresetName): BuildingParameters {
-  const preset = presets[presetName];
-  return { ...preset, colors: { ...preset.colors } };
+  const preset: BuildingParameters = presets[presetName];
+  const { architecture, windowLayout, facadeWindowOptions, balconySides } = preset;
+  const parameters = { ...preset, colors: { ...preset.colors } };
+  if (architecture) {
+    parameters.architecture = { ...architecture };
+    if (architecture.floorWallTextures) parameters.architecture.floorWallTextures = { ...architecture.floorWallTextures };
+  }
+  if (windowLayout) parameters.windowLayout = { ...windowLayout, counts: { ...windowLayout.counts } };
+  if (facadeWindowOptions) parameters.facadeWindowOptions = structuredClone(facadeWindowOptions);
+  if (balconySides) parameters.balconySides = [...balconySides];
+  return parameters;
 }

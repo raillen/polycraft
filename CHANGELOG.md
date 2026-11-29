@@ -4,6 +4,71 @@
 
 - Documentado catálogo complementar de expansão arquitetônica com 60 fichas (30 convencionais e 30 orgânicas, fantásticas e de ficção científica), contratos, motores, materiais, LOD, aceitação, referências externas e ondas de entrega. Nenhum novo gerador ou asset implementado.
 
+- Atualizada revisão fixa da prévia Casa-cogumelo para v9, com níveis de detalhe e compactação GLB.
+
+- Atualizada revisão fixa da prévia Casa-cogumelo para v8 (anexo arquitetônico, passagem e divisória interna).
+
+- Atualizada revisão fixa da prévia Casa-cogumelo para v7, com vitrais, ferragens e materiais regionais.
+
+- Atualizada revisão fixa do laboratório Casa-cogumelo para v6 (GLB, mansarda, escada interna e pátina).
+
+- Fixada revisão v5 da prévia Casa-cogumelo, focada na construção isolada, com novos materiais e componentes arquitetônicos. Gerador permanece em branch experimental.
+
+- Integrado o modo Realistic Low Poly ao desgaste da fachada, com mapas PBR dimensionados para cada parede. Corrigidos os fixtures dos testes de materiais.
+- Adicionados telhados em L, T e U com rincões e uma laje inferior que fecha os recessos. As águas e os apoios dos acessórios usam a mesma superfície.
+- Adicionadas portas em arco e ogiva com recortes na parede, abertura adaptativa da entrada e opção de abrir o portão basculante. **Ver encaixes** mostra os bloqueios no giro.
+- Adicionadas escadas em L, U, helicoidais e com degraus em balanço. Os novos traçados usam os mesmos patamares e acessos da escada reta.
+- Adicionadas quinas chanfradas aos corrimãos de sacadas e terraços. A busca de obstáculos das venezianas cruza fachadas vizinhas e usa uma grade espacial para reduzir o número de volumes consultados.
+
+- As venezianas verificam o percurso de cada folha junto a guarda-corpos, vãos e elementos da mesma fachada. Em caso de bloqueio, o gerador limita a abertura ou omite uma folha que colidiria mesmo fechada. **Ver encaixes** indica o obstáculo e o ângulo aplicado.
+
+- **Sacadas** ganhou seleção por fachada. Portas, guarda-corpos e escadas acompanham a posição do piso. O gerador busca uma faixa livre quando há um anexo e explica o ajuste em **Ver encaixes**. A seleção também entra no sorteio e na receita.
+
+- Reformulada a janela em arco com vidro recuado, moldura chanfrada, travessas radiais e peitoril escalonado. As folhas e ripas das venezianas seguem o perfil da janela, inclusive no arco e no círculo.
+- Adicionados controles de venezianas, floreiras e luz interna por fachada em **Geometria → Janelas**. As escolhas entram no sorteio e são salvas na receita.
+- Corrigida a sobreposição de superfícies dentro de ambientes visíveis pelas portas da sacada. Frisos, estrado do terraço e borda da fundação contornam o interior. O piso de acabamento cobre a junção das lajes.
+
+- Corrigidos o corte dos controles de dimensões, a rolagem horizontal e os limites dos controles de opacidade e terreno.
+- **Arquitetura** passou a agrupar anexos, acessos, fachada e cobertura em cartões com ícones. O tipo de anexo aparece após escolher um lado. As opções de portão aparecem para garagem.
+- **Janelas** ganhou distribuição por fachada, com quantidade por pavimento e vínculo entre as laterais. As janelas comuns procuram trechos livres junto aos obstáculos. A distribuição também pode ser sorteada e é registrada na receita JSON e na apresentação HTML.
+
+- **Aleatório** passou a sortear todas as opções de modelo e arquitetura, incluindo acabamentos de fachada e por andar, detalhes modulares, terreno, iluminação e estilo de renderização.
+- Reorganizados os controles de personalização. O painel inclui a porta de entrada, indica opções indisponíveis e leva o foco ao primeiro controle ao abrir uma seção. Em telas estreitas, **Personalizar** abre a gaveta e o visor ocupa a tela. As notificações passaram para o topo.
+- Reunidos **GLB**, **OBJ**, **JSON** e **HTML** no menu **Exportar**. A apresentação HTML inclui a cena com WebGL, o enquadramento, controles de câmera, a contagem de peças e triângulos e a marca PolyCraft Studio. O arquivo abre sem conexão.
+
+- A escada externa ganhou cálculo de degraus, patamares inferior e superior e alternativas de sentido e lado. A porta e o guarda-corpo se ajustam à conexão com o pavimento. O visor indica quando o trajeto inicial encontra um obstáculo.
+- A fachada detalhada passou a consultar altura e profundidade das reservas. As esquadrias usam molduras contínuas com arestas chanfradas. **Ver encaixes** explica também os ajustes de janelas comuns, vidro de canto e ripados.
+- Adicionado o telhado **Com chanfros**, com contorno poligonal convexo e apoios sobre a superfície inclinada. Na laje, claraboia, climatização e jardim disputam espaço com as demais peças. As posições ajustadas aparecem em **Ver encaixes**.
+
+- Adicionada a opção **Desgaste da fachada** com dois níveis de intensidade. A fachada detalhada ganha escorridos alinhados aos peitoris e marcas de umidade na base do térreo. O GLB incorpora o acabamento à textura.
+
+- Os contornos de **Ver encaixes** podem ser inspecionados no visor ou por uma lista acessível pelo teclado. O editor identifica a origem das reservas e explica quais faixas interferiram na posição original da janela saliente.
+
+- Adicionado **Ver encaixes** ao visor. A sobreposição mostra a distribuição das aberturas, as reservas da fachada e da cobertura e as posições rejeitadas de janelas salientes.
+
+- Anexos passaram a reservar a fachada lateral que ocupam. As janelas se ajustam ao espaço livre e as esquadrias de canto dependem de espaço nas duas paredes.
+- Colunas do alpendre se reposicionam para liberar a entrada. No térreo comercial, alpendre e toldo usam uma única cobertura.
+- Atualizadas as referências OBJ dos quatro presets com uma verificação separada das peças preservadas desde a revisão anterior.
+
+- A opção **Fachada detalhada com vãos reais** recorta janelas modernas, quadriculadas, panorâmicas, arqueadas e redondas e embute o vidro na parede. Pode ser ativada nos outros modelos.
+- Torre de elevador, caixa d’água, antena independente e águas-furtadas passaram a reservar espaço na cobertura. Na laje, painéis solares podem buscar outras posições ao disputar espaço com esses equipamentos.
+
+- A **Casa Terraço** ganhou paredes com recortes contínuos, porta da sacada recuada e revestimentos com escala fixa, mapas de normais e rugosidade. O editor explica quando a janela saliente é deslocada, reduzida ou omitida.
+- Adicionada exportação em **GLB** com coordenadas de textura, normais e materiais Standard.
+
+- Adicionada a **Casa Terraço** ao catálogo, com balanço, vidro de canto, sacada com porta de correr e pergolado.
+- Janelas salientes passaram a reaproveitar o espaço livre ao lado de outras aberturas. Pergolados em cobertura plana passaram a reservar espaço para evitar interferência com os painéis solares e os elementos fixos já mapeados.
+
+- Corrigidas a altura dos arcos largos, a interferência de janelas panorâmicas com o ripado e a largura e altura das passagens para sacadas.
+- Painéis solares, águas-furtadas e equipamentos consultam a geometria da cobertura. Jardim e chaminé passam a ocupar áreas distintas. Registradas as mudanças intencionais no OBJ e a linha de base dos quatro presets.
+- Fixada revisão v4 do laboratório experimental, com contorções suaves e restauração da simetria.
+
+- Atualizada a revisão fixa da prévia Casa-cogumelo para v3, com controles decorativos e temas; editor principal permanece estável.
+
+- Atualizada a revisão fixa do laboratório Casa-cogumelo no workflow Pages para v2; publicação isolada do editor principal.
+
+- Configurado build separado de uma revisão fixa da Casa-cogumelo em `/mushroom-house/` no GitHub Pages. O editor principal continua vindo da main; a publicação experimental não incorpora o gerador à main.
+
 - Configurado workflow de publicação no GitHub Pages, com testes e build obrigatórios antes do deploy do diretório `dist/`.
 
 - Expandido o Realistic Low Poly com normal tangente e ORM (oclusão ambiente, rugosidade e metalicidade), UV secundária quando necessária, controle de intensidade e carregamento opcional de mapas locais com fallback procedural. Height não altera a malha. Os binários e a validação em WebGL ainda estão pendentes no repositório.
@@ -11,7 +76,6 @@
 - Adicionado o modo **Realistic Low Poly** como alternativa PBR com microdetalhes de superfície e relevo reforçado. Preservados o modo padrão, as texturas originais e os contratos de exportação. Testes automatizados e build passaram no GitHub Actions; a validação visual permanece pendente.
 
 - Documentado o plano de expansão procedural com 138 famílias e composições P0–P4, fichas de implementação, motores compartilhados, ranking, orçamentos LOD e diagramas originais. Integrado ao README e ao roadmap; nenhum gerador novo foi implementado nesta entrega.
-
 - Adicionada a aba **Arquitetura** com anexo lateral em três usos, terraço, três configurações de portão, segundo andar em balanço, alpendre e escada metálica.
 - Adicionado térreo comercial com vitrines, toldo e letreiro, além de revestimentos para o térreo, os andares superiores e andares individuais.
 - Adicionadas janelas salientes e de canto, venezianas e portas de correr com vãos para as sacadas.

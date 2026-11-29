@@ -1,80 +1,34 @@
 import * as Three from 'three';
-import { buildShutters } from './advanced-openings';
-import { getArchitectureOptions } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
-import type { WallSide, WallOpening, WallOpenings } from './wall-layout';
-import { createBeveledBox, createArchShapeGeometry } from './geometry';
-import type { BuildingContext } from './parts';
-import type { FloorPlacement } from './parts';
-import { getLouverPlacement } from './placement';
+import { getFacadeWindowOptions } from '../model/facade-window-options';
+import type { BuildingParameters } from '../model/parameters';
+import { facadeSides } from '../model/window-layout';
+import { buildArchedWindow } from './arched-window';
+import { getFloorWalls } from './wall-layout';
+import { createBeveledBox } from './geometry';
+import type { BuildingContext, FloorPlacement } from './parts';
+import { buildShutters } from './shutters';
+import type { FloorWindowPlan, WindowPlacement } from './window-layout';
+import { createWindowProfile, extrudeWindowProfile } from './window-profiles';
 
-export function buildFloorWindows(context: BuildingContext, floor: FloorPlacement, doorCenterX: number, openings: WallOpenings, hasLouvers: boolean) {
-  const { parameters } = context;
-  const { width, depth } = floor;
-  const sideColumns = Math.max(1, Math.round(parameters.windowColumns * (depth / width)));
-  const frontColumns = floor.isSetback ? Math.max(1, parameters.windowColumns - 1) : parameters.windowColumns;
-
-  const walls: WallPlacement[] = [
-    { side: 'front', length: width, columns: frontColumns, isFront: true, rotationY: 0, centerX: 0, centerZ: depth / 2 },
-    { side: 'back', length: width, columns: frontColumns, isFront: false, rotationY: Math.PI, centerX: 0, centerZ: -depth / 2 },
-    { side: 'right', length: depth, columns: sideColumns, isFront: false, rotationY: Math.PI / 2, centerX: width / 2, centerZ: 0 },
-    { side: 'left', length: depth, columns: sideColumns, isFront: false, rotationY: -Math.PI / 2, centerX: -width / 2, centerZ: 0 },
-  ];
-  const architecture = getArchitectureOptions(parameters.architecture);
-  for (const wall of walls) {
-    const reserved = openings[wall.side];
-    if (!reserved.some(opening => opening.kind === 'shop')) {
-      buildWallWindows(context, floor, doorCenterX, wall, reserved, architecture.shutters, hasLouvers);
+export function buildFloorWindows(
+  context: BuildingContext, floor: FloorPlacement, plan: FloorWindowPlan, architecture: ArchitectureOptions,
+) {
+  const walls = getFloorWalls(floor);
+  for (const side of facadeSides) {
+    if (plan[side].length === 0) continue;
+    const { windowGlow } = getFacadeWindowOptions(context.parameters, side, architecture.shutters);
+    const { materials } = context;
+    const windowContext = windowGlow === undefined ? context
+      : { ...context, materials: { ...materials, ...materials.getWindowInterior(windowGlow) } };
+    for (const window of plan[side]) {
+      const wallGroup = createWallGroup(context.buildingGroup, walls[side], floor.baseY + window.centerY);
+      buildSingleWindow(windowContext, wallGroup, window, architecture.hasDetailedFacade);
     }
   }
 }
 
-interface WallPlacement {
-  side: WallSide;
-  length: number;
-  columns: number;
-  isFront: boolean;
-  rotationY: number;
-  centerX: number;
-  centerZ: number;
-}
-
-function buildWallWindows(context: BuildingContext, floor: FloorPlacement, doorCenterX: number, wall: WallPlacement, openings: readonly WallOpening[], shutters: ArchitectureOptions['shutters'], hasLouvers: boolean) {
-  const { parameters } = context;
-  const { length, columns, isFront } = wall;
-  const isGroundEntrance = floor.index === 0 && isFront;
-  const height = Math.min(parameters.windowHeight, parameters.floorHeight - 0.48);
-  const centerY = floor.baseY + parameters.floorHeight * 0.54;
-  if (columns <= 0) return;
-
-  if (parameters.windowType === 'panoramic' && !isGroundEntrance && !openings.length && shutters === 'none') {
-    const stripWidth = Math.min(length - 0.75, Math.max(parameters.windowWidth * columns * 0.72, length * 0.72));
-    if (stripWidth > 0.85) {
-      const wallGroup = createWallGroup(context.buildingGroup, wall, centerY);
-      buildSingleWindow(context, wallGroup, { centerX: 0, width: stripWidth, height, subdivisions: columns, allowFlowerBox: isFront });
-      return;
-    }
-  }
-
-  const usableWidth = length - 0.8;
-  const slotWidth = usableWidth / columns;
-  const width = Math.min(parameters.windowWidth, (slotWidth - 0.26) / (shutters === 'open' ? 1.5 : 1));
-  if (width < 0.35) return;
-
-  const louvers = hasLouvers && isFront ? getLouverPlacement(floor.width, doorCenterX) : null;
-  for (let columnIndex = 0; columnIndex < columns; columnIndex++) {
-    const centerX = -usableWidth / 2 + slotWidth * (columnIndex + 0.5);
-    // A abertura só cabe quando o vão inteiro fica fora da porta e do painel.
-    if (isGroundEntrance && Math.abs(centerX - doorCenterX) < parameters.doorWidth / 2 + 0.42 + width / 2) continue;
-    if (louvers && Math.abs(centerX - louvers.centerX) < louvers.panelWidth / 2 + width / 2 + 0.08) continue;
-    const halfWidth = width * (shutters === 'open' ? 0.94 : 0.5);
-    if (openings.some(opening => centerX + halfWidth + 0.11 > opening.left && centerX - halfWidth - 0.11 < opening.right)) continue;
-    const wallGroup = createWallGroup(context.buildingGroup, wall, centerY);
-    buildSingleWindow(context, wallGroup, { centerX, width, height, subdivisions: 1, allowFlowerBox: isFront }, shutters);
-  }
-}
-
-function createWallGroup(buildingGroup: Three.Group, wall: WallPlacement, centerY: number) {
+function createWallGroup(buildingGroup: Three.Group, wall: ReturnType<typeof getFloorWalls>['front'], centerY: number) {
   const wallGroup = new Three.Group();
   wallGroup.position.set(wall.centerX, centerY, wall.centerZ);
   wallGroup.rotation.y = wall.rotationY;
@@ -82,78 +36,77 @@ function createWallGroup(buildingGroup: Three.Group, wall: WallPlacement, center
   return wallGroup;
 }
 
-interface WindowPlacement {
-  centerX: number;
-  width: number;
-  height: number;
-  subdivisions: number;
-  allowFlowerBox: boolean;
-}
-
-function buildSingleWindow(context: BuildingContext, parent: Three.Group, window: WindowPlacement, shutters: ArchitectureOptions['shutters'] = 'none') {
+function buildSingleWindow(
+  context: BuildingContext, parent: Three.Group, window: WindowPlacement,
+  hasDetailedFacade: boolean,
+) {
   const windowGroup = new Three.Group();
   windowGroup.position.set(window.centerX, 0, 0);
   parent.add(windowGroup);
 
   const { parameters } = context;
-  const { width, height, subdivisions, allowFlowerBox } = window;
-  const frameThickness = parameters.windowFrame;
-  if (shutters !== 'none') buildShutters({ ...context, buildingGroup: windowGroup }, width, height, shutters);
+  const { width, height, allowFlowerBox } = window;
+  const { windowFrame: frameThickness, windowType } = parameters;
+  if (window.shutterAngles) buildShutters({ ...context, buildingGroup: windowGroup }, width, height, window.shutterAngles);
+  const frameGroup = hasDetailedFacade ? createRecessedFrameGroup(windowGroup) : windowGroup;
 
-  if (parameters.windowType === 'round') {
-    buildRoundWindow(context, windowGroup, width, height, frameThickness);
+  if (windowType === 'round') {
+    buildRoundWindow(context, frameGroup, width, height, frameThickness, hasDetailedFacade);
     return;
   }
 
-  if (parameters.windowType === 'arch') buildArchedWindow(context, windowGroup, width, height, frameThickness);
-  else buildRectangularWindow(context, windowGroup, width, height, frameThickness, subdivisions);
+  if (windowType === 'arch') buildArchedWindow(context, frameGroup, width, height, frameThickness);
+  else buildRectangularWindow(context, frameGroup, window, hasDetailedFacade);
 
-  if (parameters.hasFlowerBoxes && allowFlowerBox && width < 2.2) {
+  if (allowFlowerBox && width < 2.2) {
     buildFlowerBox(context, windowGroup, width, height, frameThickness);
   }
 }
 
-function buildRoundWindow(context: BuildingContext, windowGroup: Three.Group, width: number, height: number, frameThickness: number) {
+function createRecessedFrameGroup(windowGroup: Three.Group) {
+  const frame = new Three.Group();
+  frame.position.z = -0.143;
+  windowGroup.add(frame);
+  return frame;
+}
+
+function buildRoundWindow(
+  context: BuildingContext, windowGroup: Three.Group, width: number, height: number, frameThickness: number, hasDetailedFacade: boolean,
+) {
   const { addPart, materials } = context;
   const radius = Math.min(width, height) * 0.5;
 
-  addPart(windowGroup, new Three.CylinderGeometry(radius * 0.98, radius * 0.98, 0.04, 16), materials.interiorBack, [0, 0, 0.025], [Math.PI / 2, 0, 0], 'WinRoundBack', false);
-
-  addPart(windowGroup, new Three.TorusGeometry(radius + frameThickness * 0.4, frameThickness * 0.72, 8, 18), materials.frame, [0, 0, 0.085], [0, 0, 0], 'WinRoundFrame');
-
-  addPart(windowGroup, new Three.CylinderGeometry(radius, radius, 0.02, 16), materials.glass, [0, 0, 0.1], [Math.PI / 2, 0, 0], 'WinRoundGlass', false);
+  if (hasDetailedFacade) {
+    const profile = createWindowProfile('round', width, height);
+    buildProfileFrame(context, windowGroup, 'round', width, height, frameThickness, 'WinRoundFrame');
+    addPart(windowGroup, extrudeWindowProfile(profile, 0.028), materials.interiorBack, [0, 0, 0.018], undefined, 'WinRoundBack', false);
+    addPart(windowGroup, extrudeWindowProfile(profile, 0.016), materials.glass, [0, 0, 0.105], undefined, 'WinRoundGlass', false);
+  } else {
+    addPart(windowGroup, new Three.CylinderGeometry(radius * 0.98, radius * 0.98, 0.04, 16), materials.interiorBack, [0, 0, 0.025], [Math.PI / 2, 0, 0], 'WinRoundBack', false);
+    addPart(windowGroup, new Three.TorusGeometry(radius + frameThickness * 0.4, frameThickness * 0.72, 8, 18), materials.frame, [0, 0, 0.085], [0, 0, 0], 'WinRoundFrame');
+    addPart(windowGroup, new Three.CylinderGeometry(radius, radius, 0.02, 16), materials.glass, [0, 0, 0.1], [Math.PI / 2, 0, 0], 'WinRoundGlass', false);
+  }
 
   addPart(windowGroup, new Three.BoxGeometry(radius * 1.95, frameThickness * 0.55, 0.035), materials.frame, [0, 0, 0.115], [0, 0, 0], 'WinCrossH', false);
   addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.55, radius * 1.95, 0.035), materials.frame, [0, 0, 0.115], [0, 0, 0], 'WinCrossV', false);
 }
 
-function buildArchedWindow(context: BuildingContext, windowGroup: Three.Group, width: number, height: number, frameThickness: number) {
-  const { addPart, materials, parameters } = context;
-  const depth = 0.16;
-  addPart(windowGroup, createArchShapeGeometry(width + frameThickness * 2, height + frameThickness * 2, depth), materials.frame, [0, 0, depth * 0.32], [0, 0, 0], 'WinArchFrame');
-
-  addPart(windowGroup, createArchShapeGeometry(width, height, 0.03), materials.interiorBack, [0, 0, 0.045], [0, 0, 0], 'WinArchBack', false);
-  if (parameters.hasCurtains) {
-
-    const curtainWidth = width * 0.22;
-    addPart(windowGroup, new Three.BoxGeometry(curtainWidth, height * 0.62, 0.03), materials.curtain, [-width / 2 + curtainWidth / 2 + 0.02, -height * 0.14, 0.072], [0, 0, 0], 'ArchCurtainL', false);
-    addPart(windowGroup, new Three.BoxGeometry(curtainWidth, height * 0.62, 0.03), materials.curtain, [width / 2 - curtainWidth / 2 - 0.02, -height * 0.14, 0.072], [0, 0, 0], 'ArchCurtainR', false);
-  }
-
-  addPart(windowGroup, createArchShapeGeometry(width, height, 0.02), materials.glass, [0, 0, 0.11], [0, 0, 0], 'WinArchGlass', false);
-
-  addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.55, height * 0.96, 0.04), materials.frame, [0, 0, 0.12], [0, 0, 0], 'WinArchBar', false);
-
-  addPart(windowGroup, createBeveledBox(width + frameThickness * 2 + 0.16, frameThickness * 1.15, 0.26, 0.015), materials.accent, [0, -height / 2 - frameThickness, 0.09], [0, 0, 0], 'WinSill', false);
+function buildProfileFrame(
+  { addPart, materials }: Pick<BuildingContext, 'addPart' | 'materials'>, group: Three.Group,
+  style: BuildingParameters['windowType'], width: number, height: number, frameThickness: number, name: string,
+) {
+  const glazing = createWindowProfile(style, width, height);
+  const outline = createWindowProfile(style, width, height, frameThickness);
+  const bevel = Math.min(0.008, frameThickness / 5);
+  addPart(group, extrudeWindowProfile(outline, 0.12, glazing, bevel), materials.frame, [0, 0, 0.07], undefined, name);
 }
 
-function buildRectangularWindow(context: BuildingContext, windowGroup: Three.Group, width: number, height: number, frameThickness: number, subdivisions: number) {
+function buildRectangularWindow(context: BuildingContext, windowGroup: Three.Group, window: WindowPlacement, detailed: boolean) {
   const { addPart, materials, parameters } = context;
-  const depth = 0.16;
-  addPart(windowGroup, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.frame, [0, height / 2 + frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameT');
-  addPart(windowGroup, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.frame, [0, -height / 2 - frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameB');
-  addPart(windowGroup, createBeveledBox(frameThickness, height, depth, 0.012), materials.frame, [-width / 2 - frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameL');
-  addPart(windowGroup, createBeveledBox(frameThickness, height, depth, 0.012), materials.frame, [width / 2 + frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameR');
+  const { width, height, subdivisions } = window;
+  const frameThickness = parameters.windowFrame;
+  if (detailed) buildProfileFrame(context, windowGroup, parameters.windowType, width, height, frameThickness, 'WinProfileFrame');
+  else buildLegacyRectangularFrame(context, windowGroup, width, height, frameThickness);
 
   addPart(windowGroup, new Three.BoxGeometry(width, height, 0.03), materials.interiorBack, [0, 0, 0.025], [0, 0, 0], 'WinInteriorBack', false);
 
@@ -182,6 +135,15 @@ function buildRectangularWindow(context: BuildingContext, windowGroup: Three.Gro
 
     addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.5, height, 0.045), materials.frame, [width * 0.16, 0, 0.105], [0, 0, 0], 'WinModBar', false);
   }
+}
+
+function buildLegacyRectangularFrame(context: BuildingContext, group: Three.Group, width: number, height: number, frameThickness: number) {
+  const { addPart, materials } = context;
+  const depth = 0.16;
+  addPart(group, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.frame, [0, height / 2 + frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameT');
+  addPart(group, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.frame, [0, -height / 2 - frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameB');
+  addPart(group, createBeveledBox(frameThickness, height, depth, 0.012), materials.frame, [-width / 2 - frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameL');
+  addPart(group, createBeveledBox(frameThickness, height, depth, 0.012), materials.frame, [width / 2 + frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameR');
 }
 
 function buildFlowerBox(context: BuildingContext, windowGroup: Three.Group, width: number, height: number, frameThickness: number) {

@@ -52,4 +52,4 @@ Hipóteses de prototipagem, não metas comprovadas. Medir triângulos, draw call
 
 ## Entrega por família
 
-Um PR pequeno: protótipo, contrato, testes, integração UI e exportação, miniatura do editor e documentação. Usar as fichas como requisitos de arte e invariantes, não como promessa de funcionalidades. A primeira entrega experimental recomendada é O04 casa-cogumelo, com Revolution e cobertura parametrizada, seguida de S01 cápsula e O06 colmeia. 
+Um PR pequeno: protótipo, contrato, testes, integração UI e exportação, miniatura do editor e documentação. Usar as fichas como requisitos de arte e invariantes, não como promessa de funcionalidades. A primeira entrega experimental recomendada é O04 casa-cogumelo, com Revolution e cobertura parametrizada, seguida de S01 cápsula e O06 colmeia.
