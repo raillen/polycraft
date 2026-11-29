@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Documentado catálogo complementar de expansão arquitetônica com 60 fichas (30 convencionais e 30 orgânicas, fantásticas e de ficção científica), contratos, motores, materiais, LOD, aceitação, referências externas e ondas de entrega. Nenhum novo gerador ou asset implementado.
+
 - Configurado workflow de publicação no GitHub Pages, com testes e build obrigatórios antes do deploy do diretório `dist/`.
 
 - Expandido o Realistic Low Poly com normal tangente e ORM (oclusão ambiente, rugosidade e metalicidade), UV secundária quando necessária, controle de intensidade e carregamento opcional de mapas locais com fallback procedural. Height não altera a malha. Os binários e a validação em WebGL ainda estão pendentes no repositório.
