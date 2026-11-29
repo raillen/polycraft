@@ -1,6 +1,7 @@
 import type { Color, Material, Side } from 'three';
 import { getArchitectureOptions } from '../model/architecture';
 import type { BuildingParameters } from '../model/parameters';
+import type { FacadeWear } from './facade-wear';
 
 export interface MaterialOptions {
   opacity?: number;
@@ -12,6 +13,8 @@ export interface MaterialOptions {
   metalness?: number;
   isGlass?: boolean;
   flatShading?: boolean;
+  hasSurfaceMaps?: boolean;
+  facadeWear?: FacadeWear;
 }
 
 export type CreateMaterial = (color: Color | string | number, options?: MaterialOptions) => Material;
@@ -23,7 +26,7 @@ export function createBuildingMaterials(parameters: BuildingParameters, isNight:
   const groundTexture = architecture.groundWallTexture === 'inherit' && architecture.hasCommercialGroundFloor
     ? 'concrete'
     : architecture.groundWallTexture;
-  const wallOptions = { bumpScale: 0.045, roughness: 0.84 };
+  const wallOptions = { bumpScale: 0.045, roughness: 0.84, hasSurfaceMaps: architecture.hasDetailedFacade };
   const wallMaterials = new Map<BuildingParameters['wallTexture'], Material>();
   function createWall(texture: BuildingParameters['wallTexture']) {
     const existing = wallMaterials.get(texture);
@@ -32,16 +35,30 @@ export function createBuildingMaterials(parameters: BuildingParameters, isNight:
     wallMaterials.set(texture, material);
     return material;
   }
-  const floorWalls = new Map<number, Material>();
-  for (const [name, texture] of Object.entries(architecture.floorWallTextures)) {
-    const floor = Number(name);
-    if (texture && Number.isInteger(floor) && floor > 0 && floor <= parameters.floors) floorWalls.set(floor, createWall(texture));
+  function getFloorTexture(index: number) {
+    const zone = index === 0 ? groundTexture : architecture.upperWallTexture;
+    return architecture.floorWallTextures[index + 1] ?? (zone === 'inherit' ? parameters.wallTexture : zone);
   }
+  const interiorMaterials = new Map<boolean, { interiorBack: Material; curtain: Material }>();
+  function getWindowInterior(isLit = isLitInside) {
+    const existing = interiorMaterials.get(isLit);
+    if (existing) return existing;
+    const interior = {
+      interiorBack: createMaterial(isLit ? '#ffe7a0' : '#232e3f', { emissive: isLit ? 0.9 : 0, roughness: 0.95 }),
+      curtain: createMaterial(isLit ? '#fff5db' : '#dde3ec', { emissive: isLit ? 0.35 : 0, roughness: 0.9 }),
+    };
+    interiorMaterials.set(isLit, interior);
+    return interior;
+  }
+
   return {
     wall: createWall(parameters.wallTexture),
-    groundFloorWall: groundTexture === 'inherit' ? undefined : createWall(groundTexture),
-    upperFloorWall: architecture.upperWallTexture === 'inherit' ? undefined : createWall(architecture.upperWallTexture),
-    floorWalls,
+    getFloorWall(index: number) {
+      return createWall(getFloorTexture(index));
+    },
+    createWeatheredWall(index: number, facadeWear: FacadeWear) {
+      return createMaterial(colors.wall, { ...wallOptions, textureKey: getFloorTexture(index), facadeWear });
+    },
     awningStripe: architecture.hasCommercialGroundFloor ? createMaterial('#ac3447', { roughness: 0.85 }) : undefined,
     signLetter: architecture.hasNeonSign ? createMaterial('#ff58a8', { emissive: 1.15, roughness: 0.36 }) : undefined,
     accent: createMaterial(colors.accent, { textureKey: 'concrete', bumpScale: 0.03, roughness: 0.78 }),
@@ -54,14 +71,8 @@ export function createBuildingMaterials(parameters: BuildingParameters, isNight:
     glass: createMaterial(colors.glass, { isGlass: true, opacity: parameters.glassOpacity }),
     balconyGlass: createMaterial(colors.glass, { isGlass: true, opacity: Math.min(0.45, parameters.glassOpacity * 0.85) }),
 
-    interiorBack: createMaterial(
-      isLitInside ? '#ffe7a0' : '#232e3f',
-      { emissive: isLitInside ? 0.9 : 0.0, roughness: 0.95 }
-    ),
-    curtain: createMaterial(
-      isLitInside ? '#fff5db' : '#dde3ec',
-      { emissive: isLitInside ? 0.35 : 0.0, roughness: 0.9 }
-    ),
+    ...getWindowInterior(),
+    getWindowInterior,
     warmBulb: createMaterial(
       isNight ? '#fde047' : '#f8fafc',
       { emissive: isNight ? 1.2 : 0.0, roughness: 0.25 }

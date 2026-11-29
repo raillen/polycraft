@@ -3,6 +3,7 @@ import type { CreateMaterial, MaterialOptions } from '../building/materials';
 import type { BuildingParameters } from '../model/parameters';
 import type { ShaderSettings, ViewportSettings } from '../model/settings';
 import { getSunDirection } from './lighting';
+import { bakeFacadeWear } from './facade-wear';
 import { outlineFragmentShader, outlineVertexShader, shaderDefinitions } from './shaders';
 import type { ProceduralTextures } from './textures';
 import type { RealisticTextures } from './realistic-textures';
@@ -19,6 +20,7 @@ interface MaterialSettings {
 
 export function createMaterialSet(settings: MaterialSettings) {
   const materials: Three.Material[] = [];
+  const ownedTextures: Three.Texture[] = [];
   const shaderUniforms: ReturnType<typeof createShaderUniforms>[] = [];
   const outlineColor = new Three.Color();
   const outlineUniforms = { outlineWidth: { value: settings.shader.outlineWidth }, outlineColorValue: { value: outlineColor } };
@@ -37,22 +39,48 @@ export function createMaterialSet(settings: MaterialSettings) {
     const textureKey = options.textureKey ?? 'none';
     const texture = settings.textures[textureKey];
     const textureStrength = textureKey === 'none' ? 0 : settings.parameters.textureStrength;
+    const usesTexture = textureStrength > 0.02;
+    const isStandard = settings.shader.mode === 'standard';
+    const isRealistic = settings.shader.mode === 'realisticLowPoly';
+    const isPbr = isStandard || isRealistic;
+    const realisticTexture = isRealistic && textureKey !== 'none'
+      ? settings.realisticTextures?.[textureKey]
+      : undefined;
+    const usesRealisticTexture = realisticTexture !== undefined && usesTexture;
+    const usesStandardTexture = isPbr && !usesRealisticTexture;
+    const proceduralMaps = options.facadeWear && usesStandardTexture && usesTexture && options.hasSurfaceMaps
+      ? texture.getSurfaceMaps() : undefined;
+    const baked = options.facadeWear ? bakeFacadeWear(options.facadeWear, {
+      color: usesRealisticTexture ? realisticTexture.map : usesStandardTexture && !usesTexture ? undefined : texture.map,
+      normal: usesRealisticTexture ? realisticTexture.normal : proceduralMaps?.normalMap,
+      roughness: usesRealisticTexture ? realisticTexture.orm : proceduralMaps?.roughnessMetalnessMap,
+      colorOpacity: usesRealisticTexture || usesStandardTexture ? 1 : textureStrength,
+      neutralColor: isPbr ? '#ffffff' : '#ececec',
+    }) : undefined;
+    if (baked) {
+      ownedTextures.push(baked.map);
+      if (baked.normalMap) ownedTextures.push(baked.normalMap);
+      if (baked.roughnessMetalnessMap) ownedTextures.push(baked.roughnessMetalnessMap);
+    }
     let material: Three.Material;
 
-    if (settings.shader.mode === 'standard' || settings.shader.mode === 'realisticLowPoly') {
-      const realisticTexture = settings.shader.mode === 'realisticLowPoly' && textureKey !== 'none'
-        ? settings.realisticTextures?.[textureKey]
-        : undefined;
+    if (isPbr) {
       if (options.isGlass) {
         material = createReflectiveGlass(color, options.opacity ?? 1, settings);
-      } else if (realisticTexture) {
+      } else if (usesRealisticTexture) {
         const baseMaterial = createStandardMaterial(color, options, texture, 0, settings);
-        material = configureRealisticMaterial(baseMaterial, realisticTexture, textureStrength, options.bumpScale ?? 0.04);
+        const surfaceTextures = baked ? {
+          ...realisticTexture,
+          map: baked.map,
+          normal: baked.normalMap ?? realisticTexture.normal,
+          orm: baked.roughnessMetalnessMap ?? realisticTexture.orm,
+        } : realisticTexture;
+        material = configureRealisticMaterial(baseMaterial, surfaceTextures, textureStrength, options.bumpScale ?? 0.04);
       } else {
-        material = createStandardMaterial(color, options, texture, textureStrength, settings);
+        material = createStandardMaterial(color, options, texture, textureStrength, settings, baked);
       }
     } else {
-      const uniforms = createShaderUniforms(color, texture.map, textureStrength, options);
+      const uniforms = createShaderUniforms(color, baked?.map ?? texture.map, baked ? 1 : textureStrength, options);
       shaderUniforms.push(uniforms);
       material = createCustomMaterial(settings, options, uniforms);
     }
@@ -82,6 +110,7 @@ export function createMaterialSet(settings: MaterialSettings) {
 
   function dispose() {
     for (const material of materials) material.dispose();
+    for (const texture of ownedTextures) texture.dispose();
   }
 
   return { createMaterial, outlineMaterial, updateUniforms, updateAnimationTime, dispose };
@@ -111,17 +140,24 @@ function createStandardMaterial(
   texture: ProceduralTextures[keyof ProceduralTextures],
   textureStrength: number,
   { environment, viewport }: MaterialSettings,
+  baked?: ReturnType<typeof bakeFacadeWear>,
 ) {
   const { opacity = 1, emissive = 0, side = Three.FrontSide, bumpScale = 0.04,
     roughness = 0.78, metalness = 0.05, flatShading = true } = options;
   const usesTexture = textureStrength > 0.02;
+  const surfaceMaps = baked ?? (usesTexture && options.hasSurfaceMaps ? texture.getSurfaceMaps() : undefined);
+  const roughnessMap = surfaceMaps?.roughnessMetalnessMap ?? null;
 
   return new Three.MeshStandardMaterial({
     color: usesTexture ? color.clone().lerp(new Three.Color(0xffffff), 0.05) : color,
-    map: usesTexture ? texture.map : null,
-    bumpMap: usesTexture ? texture.bump : null,
+    map: baked?.map ?? (usesTexture ? texture.map : null),
+    bumpMap: usesTexture && !surfaceMaps ? texture.bump : null,
     bumpScale: usesTexture ? bumpScale * textureStrength : 0,
-    roughness,
+    normalMap: surfaceMaps?.normalMap ?? null,
+    ...(surfaceMaps?.normalMap && { normalScale: new Three.Vector2().setScalar(textureStrength) }),
+    roughnessMap,
+    metalnessMap: roughnessMap,
+    roughness: roughnessMap ? 1 : roughness,
     metalness,
     flatShading,
     transparent: opacity < 1,

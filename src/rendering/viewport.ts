@@ -1,9 +1,11 @@
 import * as Three from 'three';
 import { disposeBuildingGeometry, generateBuilding } from '../building/generate';
+import { isAssetMesh } from '../building/parts';
 import type { SmokePuff } from '../building/parts';
 import type { BuildingParameters } from '../model/parameters';
 import type { ShaderSettings, ViewportSettings } from '../model/settings';
 import { createCameraControls } from './camera';
+import { createDiagnosticOverlay } from './diagnostics';
 import { createEnvironmentTexture } from './environment';
 import { createStudioLighting } from './lighting';
 import { createMaterialSet } from './materials';
@@ -14,6 +16,7 @@ import { loadRealisticAssets } from './realistic-assets';
 import { prepareAmbientOcclusionCoordinates } from './realistic-material';
 
 interface RenderedBuilding {
+  parameters: BuildingParameters;
   geometry: ReturnType<typeof generateBuilding>;
   materials: ReturnType<typeof createMaterialSet>;
 }
@@ -38,6 +41,7 @@ export function createViewport(
   scene.environment = environment;
   applySkyTheme(scene, sky, viewport.isNight);
   let currentBuilding: RenderedBuilding | undefined;
+  let diagnosticOverlay: ReturnType<typeof createDiagnosticOverlay> | undefined;
 
   const cameraControls = createCameraControls(camera, canvas);
   const clock = new Three.Clock();
@@ -68,6 +72,7 @@ export function createViewport(
     }
 
     // Prepare geometry before removing the current scene so a failed rebuild leaves an exportable model.
+    clearDiagnosticOverlay();
     if (currentBuilding) {
       const { buildingGroup, smokeGroup } = currentBuilding.geometry;
       scene.remove(buildingGroup, smokeGroup);
@@ -81,22 +86,42 @@ export function createViewport(
       environment = nextEnvironment;
     }
 
-    currentBuilding = { geometry, materials };
+    currentBuilding = { parameters, geometry, materials };
     scene.add(geometry.buildingGroup, geometry.smokeGroup);
     applyViewportSettings(nextViewport);
     lighting.update(shader.sunAngle, viewport.isNight);
-    return geometry.buildingGroup;
+    return geometry;
   }
 
-  // Export an independent PBR asset without shader outlines, stage or smoke.
+  // Export an independent asset without shader outlines, stage or smoke.
   function createExportAsset(parameters: BuildingParameters, shader: ShaderSettings, settings: ViewportSettings) {
-    if (!realisticTextures) { realisticTextures = createRealisticTextures(textures); loadRealisticAssets(realisticTextures); }
-    const materials = createMaterialSet({ parameters, shader: {...shader, mode:'realisticLowPoly'}, viewport: {...settings, wireframe:false}, textures, realisticTextures, environment });
+    const usesOrganicPbr = Boolean(parameters.mushroom);
+    if (usesOrganicPbr && !realisticTextures) {
+      realisticTextures = createRealisticTextures(textures);
+      loadRealisticAssets(realisticTextures);
+    }
+    const materials = createMaterialSet({
+      parameters,
+      shader: { ...shader, mode: usesOrganicPbr ? 'realisticLowPoly' : 'standard' },
+      viewport: { ...settings, wireframe: false },
+      textures,
+      realisticTextures,
+      environment,
+    });
     try {
       const geometry = generateBuilding(parameters, settings.isNight, materials.createMaterial, null);
-      prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
-      return { buildingGroup: geometry.buildingGroup, dispose() { disposeBuildingGeometry(geometry.buildingGroup, geometry.smokeGroup); materials.dispose(); } };
-    } catch(error) { materials.dispose(); throw error; }
+      if (usesOrganicPbr) prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
+      return {
+        buildingGroup: geometry.buildingGroup,
+        dispose() {
+          disposeBuildingGeometry(geometry.buildingGroup, geometry.smokeGroup);
+          materials.dispose();
+        },
+      };
+    } catch (error) {
+      materials.dispose();
+      throw error;
+    }
   }
 
   function updateShader(shader: ShaderSettings) {
@@ -107,12 +132,37 @@ export function createViewport(
   function applyViewportSettings(settings: ViewportSettings) {
     viewport = settings;
     grid.visible = settings.showGrid;
+    if (!settings.showDiagnostics) {
+      clearDiagnosticOverlay();
+    } else if (!diagnosticOverlay && currentBuilding) {
+      diagnosticOverlay = createDiagnosticOverlay(currentBuilding.parameters, currentBuilding.geometry.diagnostics);
+      scene.add(diagnosticOverlay.group);
+    }
+  }
+
+  function clearDiagnosticOverlay() {
+    if (!diagnosticOverlay) return;
+    scene.remove(diagnosticOverlay.group);
+    diagnosticOverlay.dispose();
+    diagnosticOverlay = undefined;
+  }
+
+  function pickDiagnostic(clientX: number, clientY: number) {
+    if (!diagnosticOverlay || !currentBuilding) return undefined;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return undefined;
+    const isVisible = createVisibilityTest(currentBuilding.geometry.buildingGroup, camera);
+    return diagnosticOverlay.pick(camera, {
+      x: clientX - bounds.left, y: clientY - bounds.top, width: bounds.width, height: bounds.height,
+    }, isVisible);
   }
 
   function resize() {
     const width = Math.max(1, wrapper.clientWidth);
     const height = Math.max(1, wrapper.clientHeight);
+    const previousAspect = camera.aspect;
     camera.aspect = width / height;
+    if (currentBuilding) cameraControls.adaptToAspect(previousAspect);
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
   }
@@ -131,7 +181,32 @@ export function createViewport(
 
   resize();
   window.addEventListener('resize', resize);
-  return { cameraControls, rebuild, updateShader, applyViewportSettings, renderFrame, createExportAsset };
+  return {
+    cameraControls, rebuild, updateShader, createExportAsset, applyViewportSettings, renderFrame,
+    getDiagnosticEntries: () => diagnosticOverlay?.entries ?? [],
+    selectDiagnostic: (index: number | undefined) => diagnosticOverlay?.select(index),
+    pickDiagnostic,
+  };
+}
+
+function createVisibilityTest(building: Three.Group, camera: Three.Camera) {
+  camera.updateMatrixWorld();
+  building.updateMatrixWorld();
+  const blockers: Three.Mesh[] = [];
+  building.traverseVisible(object => {
+    if (isAssetMesh(object) && [object.material].flat().some(material => !material.transparent && material.depthWrite)) blockers.push(object);
+  });
+  const origin = camera.getWorldPosition(new Three.Vector3());
+  const direction = new Three.Vector3();
+  const ray = new Three.Raycaster();
+  return (position: Three.Vector3) => {
+    direction.subVectors(position, origin);
+    const distance = direction.length();
+    ray.set(origin, direction.normalize());
+    // The guide sits just outside the wall, while its own sill or trim may touch it.
+    ray.far = Math.max(0, distance - 0.035);
+    return ray.intersectObjects(blockers, false).length === 0;
+  };
 }
 
 function createRenderer(canvas: HTMLCanvasElement) {

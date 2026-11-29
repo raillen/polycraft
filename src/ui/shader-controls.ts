@@ -2,6 +2,7 @@ import type { ShaderMode, ShaderSettings } from '../model/settings';
 import { shaderDefinitions } from '../rendering/shaders';
 import { elementById, requireElement } from './elements';
 import type { ShowToast } from './feedback';
+import { bindActionPopover } from './action-popover';
 
 interface ShaderActions {
   getShader: () => ShaderSettings;
@@ -26,31 +27,15 @@ const tabSelected = 'glsl-tab py-2.5 px-3 text-xs font-bold text-brand-600 borde
 const tabAvailable = 'glsl-tab py-2.5 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent';
 
 export function bindShaderControls(actions: ShaderActions) {
-  const closePopover = bindShaderPopover();
-  bindShaderOptions(actions);
-  bindSliders(actions);
+  const closePopover = bindActionPopover(elementById('btn-shader-menu'), elementById('shader-popover'),
+    '[data-shader-id][aria-pressed="true"]');
+  const refreshOptions = bindShaderOptions(actions);
+  const refreshSliders = bindSliders(actions);
   bindSourceInspector(actions, closePopover);
-}
-
-function bindShaderPopover() {
-  const trigger = elementById('btn-shader-menu');
-  const popover = elementById('shader-popover');
-  const setOpen = (isOpen: boolean) => {
-    popover.classList.toggle('hidden', !isOpen);
-    trigger.setAttribute('aria-expanded', String(isOpen));
+  return () => {
+    refreshOptions();
+    refreshSliders();
   };
-
-  trigger.addEventListener('click', () => setOpen(popover.classList.contains('hidden')));
-  document.addEventListener('click', event => {
-    if (event.target instanceof Node && !popover.contains(event.target) && !trigger.contains(event.target)) setOpen(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !popover.classList.contains('hidden')) {
-      setOpen(false);
-      trigger.focus();
-    }
-  });
-  return () => setOpen(false);
 }
 
 function bindShaderOptions(actions: ShaderActions) {
@@ -78,6 +63,7 @@ function bindShaderOptions(actions: ShaderActions) {
     }
   }
   refresh();
+  return refresh;
 }
 
 function isShaderMode(value: string): value is ShaderMode {
@@ -105,19 +91,26 @@ function createShaderButton(mode: ShaderMode) {
 }
 
 function bindSliders(actions: ShaderActions) {
-  for (const { setting, identifier, format } of sliders) {
+  const controls = sliders.map(({ setting, identifier, format }) => {
     const slider = requireElement(`#shader-${identifier}`, HTMLInputElement);
     const readout = elementById(`val-${identifier}`);
-    const initialValue = actions.getShader()[setting];
-    slider.value = String(initialValue);
-    readout.textContent = format(initialValue);
     slider.addEventListener('input', () => {
       const value = slider.valueAsNumber;
       if (!Number.isFinite(value)) return;
       actions.setShaderValue(setting, value);
       readout.textContent = format(value);
     });
+    return { setting, slider, readout, format };
+  });
+  function refresh() {
+    const settings = actions.getShader();
+    for (const { setting, slider, readout, format } of controls) {
+      slider.value = String(settings[setting]);
+      readout.textContent = format(settings[setting]);
+    }
   }
+  refresh();
+  return refresh;
 }
 
 function bindSourceInspector(actions: ShaderActions, closePopover: () => void) {

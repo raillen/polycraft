@@ -1,5 +1,7 @@
+import type { ExportFormat } from '../export/studio-export';
 import type { ViewportSettings } from '../model/settings';
-import { elementById } from './elements';
+import { bindActionPopover } from './action-popover';
+import { elementById, requireElement } from './elements';
 
 interface ToolbarActions {
   getViewport: () => ViewportSettings;
@@ -9,20 +11,15 @@ interface ToolbarActions {
   resetCamera: () => void;
   resetParameters: () => void;
   randomize: () => void;
-  exportModel: () => void;
-  exportGlb: () => void;
-  exportRecipe: () => void;
+  exportFile: (format: ExportFormat) => void | Promise<void>;
 }
-
-const toggleClasses = {
-  selected: 'p-2 bg-brand-50 text-brand-600 rounded-lg transition-colors',
-  default: 'p-2 hover:bg-slate-100 rounded-lg text-slate-600 hover:text-slate-900 transition-colors',
-};
 
 const viewportToggles = [
   { identifier: 'btn-auto-rotate', setting: 'autoRotate' },
   { identifier: 'btn-toggle-grid', setting: 'showGrid' },
   { identifier: 'btn-toggle-wire', setting: 'wireframe' },
+  { identifier: 'btn-toggle-diagnostics', setting: 'showDiagnostics' },
+  { identifier: 'btn-day-night', setting: 'isNight' },
 ] as const;
 
 export function bindToolbar(actions: ToolbarActions) {
@@ -32,39 +29,48 @@ export function bindToolbar(actions: ToolbarActions) {
     ['btn-cam-reset', actions.resetCamera],
     ['btn-reset-params', actions.resetParameters],
     ['btn-randomize', actions.randomize],
-    ['btn-export-obj', actions.exportModel],
-    ['btn-export-glb', actions.exportGlb],
-    ['btn-export-json', actions.exportRecipe],
   ] as const;
   for (const [identifier, action] of buttons) elementById(identifier).addEventListener('click', action);
 
   for (const { identifier, setting } of viewportToggles) {
-    const button = elementById(identifier);
-    const refresh = () => {
-      const enabled = actions.getViewport()[setting];
-      button.className = enabled ? toggleClasses.selected : toggleClasses.default;
-      button.setAttribute('aria-pressed', String(enabled));
-    };
-    button.addEventListener('click', () => {
+    elementById(identifier).addEventListener('click', () => {
       actions.toggleViewport(setting);
       refresh();
     });
-    refresh();
   }
-  bindThemeToggle(actions);
+  bindExportMenu(actions.exportFile);
+
+  function refresh() {
+    const viewport = actions.getViewport();
+    for (const { identifier, setting } of viewportToggles) {
+      elementById(identifier).setAttribute('aria-pressed', String(viewport[setting]));
+    }
+    elementById('diagnostics-legend').hidden = !viewport.showDiagnostics;
+    elementById('icon-day-night').className = viewport.isNight ? 'ph-bold ph-moon' : 'ph-bold ph-sun';
+  }
+  refresh();
+  return refresh;
 }
 
-function bindThemeToggle(actions: ToolbarActions) {
-  const button = elementById('btn-day-night');
-  const icon = elementById('icon-day-night');
-  const refresh = () => {
-    const isNight = actions.getViewport().isNight;
-    button.setAttribute('aria-pressed', String(isNight));
-    icon.className = isNight ? 'ph-bold ph-moon text-indigo-500 text-lg' : 'ph-bold ph-sun text-amber-500 text-lg';
-  };
-  button.addEventListener('click', () => {
-    actions.toggleViewport('isNight');
-    refresh();
-  });
-  refresh();
+function bindExportMenu(exportFile: ToolbarActions['exportFile']) {
+  const trigger = requireElement('#btn-export', HTMLButtonElement);
+  const close = bindActionPopover(trigger, elementById('export-options'));
+  const formats = ['glb', 'obj', 'json', 'html'] as const satisfies readonly ExportFormat[];
+  let isExporting = false;
+  for (const format of formats) {
+    elementById(`btn-export-${format}`).addEventListener('click', async () => {
+      if (isExporting) return;
+      close(true);
+      isExporting = true;
+      trigger.setAttribute('aria-busy', 'true');
+      trigger.setAttribute('aria-disabled', 'true');
+      try {
+        await exportFile(format);
+      } finally {
+        isExporting = false;
+        trigger.removeAttribute('aria-busy');
+        trigger.removeAttribute('aria-disabled');
+      }
+    });
+  }
 }

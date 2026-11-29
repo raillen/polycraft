@@ -34,20 +34,22 @@ export function createPartWriter(outlineMaterial: Three.ShaderMaterial | null) {
   return function addPart(
     parent: Three.Object3D,
     geometry: Three.BufferGeometry,
-    material: Three.Material,
+    material: Three.Material | Three.Material[],
     position: Coordinates = [0, 0, 0],
     rotation: Coordinates = [0, 0, 0],
     name = 'Part',
     allowOutline = true,
-    tileScale = 0.45,
+    tileScale: number | null = 0.45,
     preserveUV = false,
   ) {
-    const mesh = new Three.Mesh(prepareFlatGeometry(geometry, tileScale, preserveUV), material);
+    const mesh = new Three.Mesh(tileScale === null ? geometry : prepareFlatGeometry(geometry, tileScale, preserveUV), material);
     mesh.position.set(...position);
     mesh.rotation.set(...rotation);
     mesh.name = name;
-    const isShaderGlass = material instanceof Three.ShaderMaterial && material.uniforms.glassEnabled?.value === 1;
-    const isTransparent = material.transparent && (material.opacity < 0.9 || isShaderGlass);
+    const isTransparent = [material].flat().every(surface => {
+      const isShaderGlass = surface instanceof Three.ShaderMaterial && surface.uniforms.glassEnabled?.value === 1;
+      return surface.transparent && (surface.opacity < 0.9 || isShaderGlass);
+    });
     mesh.castShadow = !isTransparent;
     mesh.receiveShadow = !isTransparent;
     parent.add(mesh);

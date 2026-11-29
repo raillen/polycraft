@@ -5,6 +5,7 @@ export const presetCatalog = {
   cartoonTownhouse: { name: 'Sobrado Atual', description: 'Telhado de duas águas' },
   urbanBuilding: { name: 'Prédio Urbano', description: 'Vários andares e varandas' },
   minimalLoft: { name: 'Loft Estúdio', description: 'Telhado de uma água' },
+  terraceHouse: { name: 'Casa Terraço', description: 'Balanço, vidro de canto e pergolado' },
   mushroomHouse: { name: 'Casa-cogumelo', description: 'Cobertura orgânica e vãos radiais' },
 } satisfies Record<PresetName, { name: string; description: string }>;
 
@@ -25,7 +26,7 @@ type AssetCategory = AvailableAssetCategory | PlannedAssetCategory;
 
 export const assetCategories: readonly AssetCategory[] = [
   { identifier: 'buildings', name: 'Casas e prédios', status: 'available',
-    presets: ['modernHouse', 'cartoonTownhouse', 'urbanBuilding', 'minimalLoft'] },
+    presets: ['modernHouse', 'cartoonTownhouse', 'urbanBuilding', 'minimalLoft', 'terraceHouse'] },
   { identifier: 'organic', name: 'Arquitetura orgânica', status: 'available', presets: ['mushroomHouse'] },
   { identifier: 'props', name: 'Objetos de cena', status: 'planned' },
 ];

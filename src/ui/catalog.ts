@@ -2,6 +2,7 @@ import modernHousePreview from '../assets/presets/modern-house.webp';
 import cartoonTownhousePreview from '../assets/presets/cartoon-townhouse.webp';
 import urbanBuildingPreview from '../assets/presets/urban-building.webp';
 import minimalLoftPreview from '../assets/presets/minimal-loft.webp';
+import terraceHousePreview from '../assets/presets/terrace-house.webp';
 import { assetCategories, getCategoryForPreset, presetCatalog } from '../model/catalog';
 import { isPresetName } from '../model/presets';
 import type { PresetName } from '../model/presets';
@@ -12,6 +13,7 @@ const presetPreviews: Partial<Record<PresetName, string>> = {
   cartoonTownhouse: cartoonTownhousePreview,
   urbanBuilding: urbanBuildingPreview,
   minimalLoft: minimalLoftPreview,
+  terraceHouse: terraceHousePreview,
 };
 
 export function bindCatalog(activatePreset: (preset: PresetName) => void) {
@@ -33,16 +35,16 @@ export function bindCatalog(activatePreset: (preset: PresetName) => void) {
     if (isPresetName(preset)) activatePreset(preset);
   });
 
-  return function refreshCatalog(activePreset: PresetName) {
+  return function refreshCatalog(activePreset: PresetName, isVariation = false) {
     const category = getCategoryForPreset(activePreset);
     if (shownCategory !== category.identifier) {
       models.replaceChildren(...category.presets.map(createPresetButton));
       shownCategory = category.identifier;
     }
     selector.value = category.identifier;
-    activeModel.textContent = presetCatalog[activePreset].name;
+    activeModel.textContent = isVariation ? `Variação de ${presetCatalog[activePreset].name}` : presetCatalog[activePreset].name;
     for (const button of models.querySelectorAll<HTMLButtonElement>('button[data-preset]')) {
-      button.setAttribute('aria-pressed', String(button.dataset.preset === activePreset));
+      button.setAttribute('aria-pressed', String(!isVariation && button.dataset.preset === activePreset));
     }
   };
 }

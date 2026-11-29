@@ -1,4 +1,5 @@
 import { elementById } from './elements';
+import type { BayWindowAdjustment } from '../building/wall-layout';
 
 export function createToast() {
   const container = elementById('toast');
@@ -8,11 +9,15 @@ export function createToast() {
   return function showToast(message: string, isError = false) {
     label.textContent = message;
     icon.className = isError
-      ? 'ph-bold ph-warning-circle text-rose-400 text-base'
-      : 'ph-bold ph-check-circle text-emerald-400 text-base';
-    container.classList.remove('opacity-0', 'translate-y-3');
+      ? 'ph-bold ph-warning-circle'
+      : 'ph-bold ph-check-circle';
+    container.toggleAttribute('data-error', isError);
+    container.setAttribute('data-active', '');
     window.clearTimeout(timer);
-    timer = window.setTimeout(() => container.classList.add('opacity-0', 'translate-y-3'), 2600);
+    timer = window.setTimeout(() => {
+      container.removeAttribute('data-active');
+      label.textContent = '';
+    }, isError ? 5200 : 3000);
   };
 }
 
@@ -21,4 +26,18 @@ export type ShowToast = ReturnType<typeof createToast>;
 export function showBuildingStatistics(statistics: { triangles: number; parts: number }) {
   elementById('stat-tris').textContent = statistics.triangles.toLocaleString('pt-BR');
   elementById('stat-parts').textContent = String(statistics.parts);
+}
+
+const windowChanges = { relocated: 'mudou de posição', narrowed: 'ficou mais estreita', omitted: 'foi omitida' };
+const windowAdjustmentReasons = { circulation: 'para liberar a passagem da sacada', 'wall-space': 'por falta de espaço no ponto previsto' };
+
+export function describeBayWindowAdjustment({ change, reason, floorNumber }: BayWindowAdjustment) {
+  return `Janela saliente do ${floorNumber}º pavimento ${windowChanges[change]} ${windowAdjustmentReasons[reason]}.`;
+}
+
+export function showFacadeAdjustments(adjustments: readonly BayWindowAdjustment[]) {
+  const status = elementById('facade-status');
+  const message = adjustments.map(describeBayWindowAdjustment).join(' ');
+  if (status.textContent !== message) status.textContent = message;
+  status.hidden = adjustments.length === 0;
 }

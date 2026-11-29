@@ -1,18 +1,18 @@
 # Casa-cogumelo (O04)
 
-Protótipo arquitetônico independente, com forma radial, quatro perfis de chapéu, vãos curvos, acabamento orgânico, decoração determinística, lanternas e jardim. Selecione Modelos → Arquitetura orgânica → Casa-cogumelo. Na aba Geometria, altere raio/altura do caule, beiral e altura do chapéu, perfil, número de janelas, manchas, lanternas e seed. A aparência e os shaders permanecem compartilhados.
+Laboratório arquitetônico integrado ao editor, com forma radial, quatro perfis de chapéu, vãos curvos, acabamento orgânico, decoração determinística, lanternas e jardim. Selecione Modelos → Arquitetura orgânica → Casa-cogumelo. Na aba Geometria, altere raio/altura do caule, beiral e altura do chapéu, perfil, número de janelas, manchas, lanternas, seed e nível de detalhe. A aparência e os shaders permanecem compartilhados.
 
 ## Contrato
 
-A receita antiga de edifícios permanece inalterada. A receita orgânica v4 registra generatorId e generatorVersion e o bloco opcional mushroom, com parâmetros normalizados. O gerador não usa Math.random; a seed controla manchas. Não reutiliza as opções retangulares que não se aplicam. A exportação OBJ continua geométrica; JSON preserva a receita. Não existe importação de receita ou GLB nesta entrega.
+A receita antiga de edifícios permanece inalterada. A receita orgânica v9 registra generatorId e generatorVersion e o bloco opcional mushroom, com parâmetros normalizados. O gerador não usa Math.random; a seed controla manchas. Não reutiliza as opções retangulares que não se aplicam. A exportação OBJ continua geométrica; JSON preserva a receita. Não existe importação de receita ou GLB nesta entrega.
 
 ## Geometria e materiais
 
-O caule usa bandas radiais com cortes de porta e janelas, molduras, revelos e vidro recuado. O chapéu usa perfis de revolução com face inferior, nervuras, borda e manchas projetadas. As UVs radiais não passam pela projeção por caixa. O sistema PBR existente atende reboco, madeira, vidro, emissivos e terreno; não inclui novas texturas fotorealistas binárias. A cobertura e o caule usam materiais orgânicos próprios na versão 2. A base é um diorama circular.
+O caule usa bandas radiais com cortes de porta e janelas, molduras, revelos e vidro recuado. O chapéu usa perfis de revolução com face inferior, nervuras, borda e manchas projetadas. As UVs radiais não passam pela projeção por caixa. O sistema PBR existente atende reboco, madeira, vidro, emissivos e terreno; não inclui novas texturas fotorealistas binárias. A cobertura e o caule usam materiais orgânicos próprios na versão 2. A base é um diorama circular opcional e fica desativada no preset v9.
 
 ## Revisão de qualidade
 
-A meta é paridade artística com os quatro modelos convencionais. Validar frente, lados, costas, topo, dia/noite, PBR Studio e Realistic Low Poly; conferir vãos, sombras, UVs, limites e exportação. O protótipo não tem interior completo, claraboia, varanda, colônias ou LODs alternativos. O chapéu tem assimetria regulável e uma chaminé opcional. A miniatura inicialmente usa ícone, não uma imagem que simula uma captura. A paridade visual exige revisão humana das capturas reais; testes de geometria e build não a demonstram sozinhos.
+A meta é paridade artística com os modelos convencionais. Validar frente, lados, costas, topo, dia/noite, PBR Studio e Realistic Low Poly; conferir vãos, sombras, UVs, limites e exportação. A v9 oferece três níveis de detalhe manuais, mas não tem LOD automático. Miniatura real, revisão visual, colônias e interiores completos continuam pendentes. O chapéu tem assimetria regulável e uma chaminé opcional. A paridade visual exige revisão humana das capturas reais; testes de geometria e build não a demonstram sozinhos.
 
 ## Continuação
 
@@ -20,7 +20,7 @@ Após revisão do protótipo, criar captura real de catálogo, refinar materiais
 
 ## Subpágina de avaliação
 
-A publicação experimental em `/mushroom-house/` abre diretamente a Casa-cogumelo em Realistic Low Poly, sem grade. É uma cópia independente do editor da branch de protótipo, não um merge na main. O link de retorno leva ao editor estável. O workflow de publicação fixa a revisão experimental para evitar que alterações não verificadas sejam publicadas automaticamente.
+A publicação experimental em `/mushroom-house/` abre diretamente a Casa-cogumelo em Realistic Low Poly, sem grade. Ela continua como prévia isolada, além da integração ao catálogo do editor. O link de retorno leva ao editor principal. O workflow de publicação fixa a revisão experimental para evitar que alterações não verificadas sejam publicadas automaticamente.
 
 ## Refinamento orgânico v2
 

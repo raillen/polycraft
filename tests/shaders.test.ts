@@ -19,7 +19,13 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
   const state = createInitialState();
   const map = new Three.CanvasTexture({} as HTMLCanvasElement);
   const bump = new Three.CanvasTexture({} as HTMLCanvasElement);
-  const pair = { map, bump };
+  const surfaceNormal = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const surfaceRoughness = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const pair = {
+    map,
+    bump,
+    getSurfaceMaps: () => ({ normalMap: surfaceNormal, roughnessMetalnessMap: surfaceRoughness }),
+  };
   const textures: ProceduralTextures = {
     none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
     roof: pair, pavement: pair, grass: pair, solar: pair,
@@ -90,6 +96,8 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
     materials.dispose();
     map.dispose();
     bump.dispose();
+    surfaceNormal.dispose();
+    surfaceRoughness.dispose();
     normal.dispose();
     orm.dispose();
     environment.dispose();

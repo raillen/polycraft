@@ -1,34 +1,21 @@
 import type { Material } from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
-import type { BuildingParameters } from '../model/parameters';
 import { buildCutWall } from './advanced-openings';
 import { createPlacedGroup, placeBox } from './architectural-parts';
 import { buildRailingSegment } from './balconies';
+import { buildMiteredRailingCap } from './mitered-railing';
 import type { BuildingContext } from './parts';
+import { getAnnexDimensions } from './placement';
 import type { WallCutout } from './wall-layout';
 
-export function getAnnexDimensions(parameters: BuildingParameters, architecture: ArchitectureOptions) {
-  const side = architecture.annexSide === 'left' ? -1 : 1;
-  const width = Math.min(4.9, Math.max(2.7, parameters.width * 0.48));
-  const depth = Math.min(5.8, parameters.depth * 0.93);
-  const height = parameters.floors > 1
-    ? parameters.foundationHeight + parameters.floorHeight + 0.04
-    : parameters.floorHeight * 0.82 + parameters.foundationHeight * 0.5;
-  return {
-    side, width, depth, height,
-    centerX: side * (parameters.width / 2 + width / 2 - 0.07),
-    frontZ: parameters.depth / 2 - 0.24,
-  };
-}
-
-export function buildAnnex(context: BuildingContext, architecture: ArchitectureOptions) {
+export function buildAnnex(context: BuildingContext, architecture: ArchitectureOptions, garageAngle?: number) {
   const { width, depth, height, centerX, frontZ, side } = getAnnexDimensions(context.parameters, architecture);
   const annex = createPlacedGroup(context, [centerX, 0, frontZ]);
   const { materials } = annex;
   const openingHeight = height - 0.42;
   const slabThickness = 0.16;
   const wallHeight = height - slabThickness - 0.1;
-  const wallMaterial = materials.floorWalls.get(1) ?? materials.groundFloorWall ?? materials.wall;
+  const wallMaterial = materials.getFloorWall(0);
 
   placeBox(annex, 'AnnexFoundation', materials.pavement, [width, 0.16, depth], [0, 0.035, -depth / 2]);
   placeBox(annex, 'AnnexOuterWall', wallMaterial, [0.2, wallHeight, depth],
@@ -39,7 +26,7 @@ export function buildAnnex(context: BuildingContext, architecture: ArchitectureO
     [0, height - slabThickness / 2, -depth / 2]);
 
   if (architecture.annexUse === 'garage') {
-    buildGarageFront(annex, width, openingHeight, architecture.garageDoor);
+    buildGarageFront(annex, width, openingHeight, architecture.garageDoor, garageAngle);
   } else {
     buildEnclosedAnnexFront(annex, width, wallHeight, wallMaterial, architecture.annexUse === 'outbuilding');
   }
@@ -47,7 +34,7 @@ export function buildAnnex(context: BuildingContext, architecture: ArchitectureO
 }
 
 function buildGarageFront(
-  context: BuildingContext, width: number, openingHeight: number, doorType: ArchitectureOptions['garageDoor'],
+  context: BuildingContext, width: number, openingHeight: number, doorType: ArchitectureOptions['garageDoor'], garageAngle?: number,
 ) {
   const { materials } = context;
   const doorWidth = width - 0.48;
@@ -57,7 +44,7 @@ function buildGarageFront(
   }
   placeBox(context, 'GarageLintel', materials.frame, [width, 0.2, 0.23], [0, openingHeight + 0.175, 0.03]);
   placeBox(context, 'GarageDriveway', materials.pavement, [doorWidth + 0.28, 0.075, 0.98], [0, 0.02, 0.49]);
-  if (doorType !== 'open') buildGarageDoor(context, doorWidth, openingHeight, doorType);
+  if (doorType !== 'open') buildGarageDoor(context, doorWidth, openingHeight, doorType, garageAngle);
 }
 
 function buildEnclosedAnnexFront(
@@ -97,7 +84,7 @@ function buildAnnexWindow(context: BuildingContext, opening: WallCutout, center:
   }
 }
 
-function buildGarageDoor(context: BuildingContext, width: number, height: number, doorType: ArchitectureOptions['garageDoor']) {
+function buildGarageDoor(context: BuildingContext, width: number, height: number, doorType: ArchitectureOptions['garageDoor'], angle = -0.26) {
   const { woodAccent, darkMetal, metal, frame } = context.materials;
   if (doorType === 'slatted') {
     placeBox(context, 'GarageSlattedPanel', darkMetal, [width, height, 0.075], [0, 0.1 + height / 2, -0.07]);
@@ -109,7 +96,7 @@ function buildGarageDoor(context: BuildingContext, width: number, height: number
     return;
   }
   const hinge = createPlacedGroup(context, [0, height + 0.1, 0.06]);
-  hinge.buildingGroup.rotation.x = -0.26;
+  hinge.buildingGroup.rotation.x = angle;
   placeBox(hinge, 'GarageUpAndOverPanel', metal, [width, height, 0.08], [0, -height / 2, 0]);
   for (let index = 1; index < 5; index++) {
     placeBox(hinge, 'GaragePanelSeam', darkMetal, [width, 0.035, 0.02], [0, -height * index / 5, 0.044]);
@@ -122,12 +109,18 @@ function buildAnnexTerrace(context: BuildingContext, width: number, depth: numbe
   placeBox(context, 'AnnexTerraceDeck', materials.woodAccent, [width - 0.12, 0.04, depth - 0.12], [0, height + 0.02, -depth / 2]);
   const terraceHeight = height + 0.04;
   const railing = parameters.railingType;
-  buildRailingSegment(context, buildingGroup, width, 0.85, railing, [0, terraceHeight, -0.06], 0);
-  buildRailingSegment(context, buildingGroup, width, 0.85, railing, [0, terraceHeight, -depth + 0.06], 0);
+  const mitered = parameters.architecture?.railingJoin === 'mitered';
+  buildRailingSegment(context, buildingGroup, width, 0.85, railing, [0, terraceHeight, -0.06], 0, !mitered);
+  buildRailingSegment(context, buildingGroup, width, 0.85, railing, [0, terraceHeight, -depth + 0.06], 0, !mitered);
   buildRailingSegment(context, buildingGroup, depth, 0.85, railing,
-    [side * (width / 2 - 0.06), terraceHeight, -depth / 2], Math.PI / 2);
+    [side * (width / 2 - 0.06), terraceHeight, -depth / 2], Math.PI / 2, !mitered);
   if (parameters.floors === 1) {
     buildRailingSegment(context, buildingGroup, depth, 0.85, railing,
-      [-side * (width / 2 - 0.06), terraceHeight, -depth / 2], Math.PI / 2);
+      [-side * (width / 2 - 0.06), terraceHeight, -depth / 2], Math.PI / 2, !mitered);
+  }
+  if (mitered) {
+    const edge = side * (width / 2 - 0.06);
+    buildMiteredRailingCap(context, buildingGroup, [[-edge, -depth + 0.06], [edge, -depth + 0.06],
+      [edge, -0.06], [-edge, -0.06]], terraceHeight + 0.85, parameters.floors === 1);
   }
 }

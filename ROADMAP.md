@@ -8,19 +8,70 @@
 - Acompanhar a compatibilidade dos quatro presets com regressões de geometria e receita.
 - Organizar a edição em abas e reunir os modelos em um catálogo com seletor de categorias.
 - Adicionar a aba Arquitetura com anexos, balanços, comércio, revestimentos por andar, aberturas, coberturas e acessos externos.
-
+- Integrar o laboratório Casa-cogumelo v9 ao catálogo e às abas atuais, com controles orgânicos, materiais PBR, receita própria e GLB compacto.
+- Registrar a linha de base visual e corrigir arcos, panorâmicas, apoios solares, conflito de chaminé com jardim e acesso a sacadas. Consulte a [validação geométrica](docs/geometria-fase-1.md).
+- Validar as regras de encaixe em um edifício de referência editável. A [Casa Terraço](docs/casa-terraco.md) combina aberturas na fachada e acessórios na cobertura.
+- Validar na [Casa Terraço](docs/casa-terraco.md) paredes com recortes e revestimento contínuo, diagnóstico da janela saliente e reimportação do GLB.
+- Estender os vãos a janelas retangulares, panorâmicas, arqueadas e redondas. Permitir ativar a fachada detalhada nos outros modelos.
+- Reservar espaço para equipamentos da cobertura, incluindo torre, caixa d’água, antena independente e águas-furtadas.
+- Reservar o volume lateral do anexo e as extremidades do terraço. Adaptar as colunas do alpendre à entrada e compartilhar a cobertura com a vitrine.
+- Comparar os encaixes acumulados com a geometria histórica. Registrar a malha completa e as peças preservadas dos quatro modelos. Consulte a [linha de base](docs/geometria-fase-1.md).
+- Mostrar no visor vãos planejados, reservas da fachada e da cobertura e a posição rejeitada da janela saliente.
+- Selecionar contornos por ponteiro ou teclado, identificar a origem das reservas e explicar os bloqueios da janela saliente.
+- Adicionar desgaste opcional às faces externas da fachada detalhada, com marcas sob os peitoris e junto à base do térreo. Incorporar o acabamento à textura do GLB.
+- Registrar uma linha de base para o custo de reconstrução ao mudar a largura da [Casa Terraço](docs/casa-terraco.md#linha-de-base-de-reconstrução).
+- Considerar a altura e a profundidade das reservas na fachada detalhada. Mostrar os obstáculos que deslocaram, estreitaram ou impediram janelas e acessórios.
+- Planejar a escada reta por volumes, patamares e sentido do lance. Usar o mesmo encaixe na porta, na sacada e no guarda-corpo do terraço recuado.
+- Gerar telhados de contorno convexo com chanfros, molduras contínuas com bisel e apoios que consultam a superfície da cobertura. [Regras e verificação geométrica](docs/geometria-fase-1.md#encaixes-em-três-dimensões)
+- Cobrir as opções do modelo, da arquitetura e do estilo de apresentação no sorteio, com regras para combinações aplicáveis.
+- Reorganizar a personalização, abrir seções com foco no primeiro controle e oferecer uma gaveta sobre o visor em telas estreitas.
+- Reunir os formatos em um menu e gerar uma apresentação HTML que funcione offline com a câmera, os materiais e as estatísticas da cena.
+- Permitir definir a quantidade de janelas por fachada e vincular as laterais. Redistribuir as janelas pelos trechos livres e registrar a configuração no sorteio e nas exportações.
+- Organizar os controles de arquitetura em cartões com ícones e corrigir o corte dos campos em painéis estreitos.
+- Configurar venezianas, floreiras e luz interna das janelas comuns por fachada, com opção de herdar os controles gerais e participação no sorteio.
+- Refinar a janela em arco com vidro recuado e travessas radiais. Gerar venezianas a partir do perfil de cada janela e reservar espaço para as folhas abertas.
+- Recortar frisos, estrados de terraço e a borda da fundação em torno dos interiores expostos. Separar o piso de acabamento das superfícies estruturais na mesma altura.
+- Selecionar as fachadas que recebem sacadas, incluindo a lateral esquerda e os fundos. Usar o mesmo piso para planejar portas, retornos do guarda-corpo e conexão com a escada. Explicar em **Ver encaixes** os ajustes causados por anexos.
+- Verificar o percurso de cada folha de veneziana com volumes orientados. Compartilhar as medidas e os trechos dos guarda-corpos entre a geração e o cálculo de colisão. Mostrar o giro bloqueado e o ângulo aplicado no visor.
+- Concluir os encaixes previstos para os componentes do catálogo atual. Verificar o giro de portas, portões e venezianas, cruzar reservas entre fachadas e compartilhar os volumes de escadas com os acessos, guarda-corpos e portões. Usar uma grade espacial nas fachadas com mais reservas.
+- Gerar telhados côncavos em L, T e U com rincões, perfis de porta em arco e ogiva e corrimãos com quinas chanfradas. Incluir escadas em L, U, helicoidais e com degraus em balanço.
+- Adicionar o modo Realistic Low Poly com mapas PBR procedurais, carregamento opcional de imagens e integração com o desgaste da fachada.
 - Configurar a publicação do build da main no GitHub Pages por GitHub Actions.
 
-- Implementado o protótipo da Casa-cogumelo com forma radial, controles e exportação geométrica. Consulte [a ficha](docs/mushroom-house.md).
+## O que falta na pesquisa técnica
+
+| Frente | Pendente |
+| --- | --- |
+| Fundação e validação | Medir a fluidez durante o arraste e ampliar a linha de base para outros modelos, navegadores e telas de toque. Planejar a atualização do Three.js e versionar contratos e sementes. |
+| Materiais | Expandir os mapas PBR e a escala de textura para outras superfícies, estender o desgaste contextual a coberturas e componentes e combinar formas, paletas e acabamento em perfis artísticos. |
+| Renderização e exportação | Adicionar HDRI, oclusão ambiente, sombras de contato, perfis de qualidade, captura PNG e conversão de shaders personalizados em texturas exportáveis. |
+| Desempenho e catálogo | Implementar invalidação incremental, uso de workers quando medido, instâncias, níveis de detalhe, objetos de cena e um modo experimental de renderização com path tracing. |
+
+## Pacote de expansão planejado
+
+As famílias do pacote entram no catálogo em ondas. Cada modelo deve reutilizar encaixes, materiais e regras de colocação. As combinações devem respeitar as áreas livres e manter a variação reproduzível quando a receita usar uma semente.
+
+| Família | O que falta no pacote |
+| --- | --- |
+| Energia solar | Campo para informar a quantidade de placas e modo aleatório. A quantidade pedida serve de alvo. O gerador ajusta a quantidade instalada à área disponível, à inclinação e às colisões com outros objetos. Mostrar os totais pedido e instalado. |
+| Piscinas de terraço | Modelos retangulares, redondos, ovais e compactos, incluindo piscinas elevadas e embutidas. Prever bordas, entrada, faixa de circulação e espaço livre junto a parapeitos, acessos e outros equipamentos. |
+| Persianas e venezianas do pacote | Persianas de rolo, horizontais e verticais. Venezianas de correr e dobráveis. Reutilizar perfis de esquadria e testar os volumes de movimento das novas famílias. |
+| Reservatórios | Caixas d’água cilíndricas com tampa baixa ou cônica, poligonais, horizontais, retangulares e elevadas sobre cavalete. Variar capacidade visual, materiais e formas de apoio. |
+| Acessórios e sacadas | Chaminés de tijolo, metálicas, duplas ou com chapéus intercambiáveis, vasos e jardineiras de sacada, pérgolas, toldos, luminárias, bancos, espreguiçadeiras, painéis de privacidade, grades, floreiras suspensas, varais, antenas, letreiros e coletores de chuva. Sacadas retas, de canto, em balanço, semicirculares e varandas corridas com guarda-corpos modulares. |
+| Estilos de casa | Vitoriana, barracão improvisado, casa de praia, casa ribeirinha suspensa sobre a água, castelo e casa futurista. Explorar também chalé alpino, sobrado colonial, casa mediterrânea, casa com pátio, galpão industrial adaptado e casa brutalista. Definir regras de volumes, telhados, vãos e materiais para cada estilo. |
+
+| Onda | Conteúdo para iterar entre versões |
+| --- | --- |
+| Componentes reutilizáveis | Criar kits de molduras, apoios, grades, perfis, revestimentos e peças de acabamento. Definir superfícies de colocação, conectores, folgas e combinações compatíveis. |
+| Fachadas e terraços | Combinar acessórios, reservatórios, sacadas, proteções solares, placas e piscinas com reservas compartilhadas. Incluir cenas estreitas, terraços em L e coberturas com vários usos. |
+| Tipologias e catálogo | Lançar estilos em grupos pequenos com presets editáveis, variações com semente, miniaturas e cenas de referência. Expandir o mesmo catálogo para props avulsos, com verificação de geometria, materiais e exportação. |
+
+As mudanças entregues estão no [changelog](CHANGELOG.md). O [HTML da pesquisa](docs/polycraft_pesquisa_tecnica.html#secao-17) descreve o plano original.
 
 ## Próximos pontos de manutenção
 
-- Revisar capturas WebGL v2, especialmente deformações extremas, costuras e materiais orgânicos; manter a miniatura real e LOD como pendências.
-
-- Revisar visualmente a Casa-cogumelo, registrar miniatura real, avaliar LODs, claraboia e varanda; desenvolver cápsula e colmeia em etapas futuras.
-
-- Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
-
+- Revisar visualmente o laboratório Casa-cogumelo v9 integrado, especialmente encaixes, PBR, desempenho e reimportação GLB em outros motores.
+- Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura, desgaste da fachada e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
 - Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
 - Expandir as verificações de interação em navegadores e telas de toque.
 - Medir a frequência e o custo da reconstrução da cena durante o arraste de controles para identificar ajustes de desempenho.
@@ -202,23 +253,9 @@ As mudanças entregues estão no [changelog](CHANGELOG.md).
 
 A primeira entrega proposta é a árvore frondosa. A ordem artística das primeiras 25 famílias e as ondas de entrega estão no [índice do catálogo](docs/props/README.md). Marque um item concluído somente após implementação, revisão visual, testes e validação dos formatos de exportação.
 
-
 ## Expansão Casa-cogumelo
 
-Veja [especificação das oito fases](docs/mushroom-decoration.md): portas/janelas, lanternas/chaminés, natureza, props, sockets, ampliações, magia e temas. Acompanhar entrega e validação por fase.
-
-- [ ] Completar as pendências da matriz v3 em [decoração da Casa-cogumelo](docs/mushroom-decoration.md#revisão-v3--primeira-implementação-transversal), com revisão artística e de encaixes antes do merge.
-
-- Ajuste v4 de contorções: limites reduzidos e sorteio conservador. Próxima prioridade: revisão de encaixes, vãos individuais e acabamento PBR, antes de ampliações habitáveis. Consulte [pendências das oito fases](docs/mushroom-decoration.md).
-
-- Casa-cogumelo v5: priorizar asset isolado, revisar janelas/claraboias e anexos, acabamento e encaixes. Composição de cenário fica fora do escopo de desenvolvimento atual.
-
-- Revisar porta articulada e segundo pavimento; desenvolver circulação interna e interiores antes de declarar anexo habitável.
-
-- Revisar visualmente a mansarda, circulação interna e GLB da v6; validar reimportação externa, colisões e máscaras de acabamento antes do aceite final.
-
-- Casa-cogumelo v7: validar acabamento regional e vitrais, revisar encaixes, anexo e circulação. Máscaras contínuas e otimização permanecem pendentes.
-
-- Revisar a circulação e proporções do anexo v8, divisórias e passagem, antes de ampliar o editor de interiores.
-
-- v9: revisar desempenho e níveis de detalhe, reimportação GLB e máscaras contínuas; manter composição de cenário fora do escopo.
+- [x] Integrar a v9 ao editor, com categoria própria, controles orgânicos, materiais PBR e GLB compacto.
+- [ ] Revisar desempenho real, máscaras PBR contínuas, colisões e compatibilidade GLB em outros motores.
+- [ ] Revisar circulação, divisórias, anexo habitável e encaixes universais.
+- [ ] Registrar miniatura real e manter a composição de cenário fora do escopo do gerador.

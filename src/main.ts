@@ -7,24 +7,26 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import '@phosphor-icons/web/regular/style.css';
 import '@phosphor-icons/web/bold/style.css';
 import './styles.css';
+import './ui/workspace.css';
 import './ui/inspector.css';
 
 import { Box3 } from 'three';
 import { getBuildingStatistics } from './building/generate';
-import { downloadFile } from './export/download';
-import { serializeRecipe, serializeWavefrontObject } from './export/serialize';
+import { exportStudioFile } from './export/studio-export';
+import { presetCatalog } from './model/catalog';
 import type { BuildingParameters } from './model/parameters';
 import { copyPreset } from './model/presets';
 import type { PresetName } from './model/presets';
-import { randomizeBuilding } from './model/randomize';
+import { randomizeStudio } from './model/randomize';
 import type { ShaderMode, ShaderSettings, ViewportSettings } from './model/settings';
 import { createInitialState } from './model/studio';
 import type { StudioState } from './model/studio';
 import { createViewport } from './rendering/viewport';
 import { elementById, requireElement } from './ui/elements';
-import { createToast, showBuildingStatistics } from './ui/feedback';
+import { createToast, showBuildingStatistics, showFacadeAdjustments } from './ui/feedback';
 import type { ShowToast } from './ui/feedback';
 import { bindInspector } from './ui/inspector';
+import { bindDiagnosticInspector } from './ui/diagnostic-inspector';
 import { bindShaderControls } from './ui/shader-controls';
 import { bindToolbar } from './ui/toolbar';
 
@@ -42,14 +44,22 @@ function startStudio(showToast: ShowToast) {
   }
   const canvas = requireElement('#viewport-canvas', HTMLCanvasElement);
   const viewport = createViewport(canvas, elementById('viewport-wrapper'), state.viewport);
-  let building = viewport.rebuild(state.parameters, state.shader, state.viewport);
-  showBuildingStatistics(getBuildingStatistics(building));
+  const refreshDiagnosticInspector = bindDiagnosticInspector(canvas, {
+    pick: viewport.pickDiagnostic, select: viewport.selectDiagnostic,
+  });
+  function presentBuilding({ buildingGroup, facadeAdjustments }: ReturnType<typeof viewport.rebuild>) {
+    showBuildingStatistics(getBuildingStatistics(buildingGroup));
+    showFacadeAdjustments(facadeAdjustments);
+    refreshDiagnosticInspector(viewport.getDiagnosticEntries());
+    return buildingGroup;
+  }
+
+  let building = presentBuilding(viewport.rebuild(state.parameters, state.shader, state.viewport));
 
   function applyBuildingState(nextState: StudioState) {
     try {
-      building = viewport.rebuild(nextState.parameters, nextState.shader, nextState.viewport);
+      building = presentBuilding(viewport.rebuild(nextState.parameters, nextState.shader, nextState.viewport));
       state = nextState;
-      showBuildingStatistics(getBuildingStatistics(building));
       return true;
     } catch (error) {
       console.error('Erro ao gerar asset 3D:', error);
@@ -60,14 +70,13 @@ function startStudio(showToast: ShowToast) {
 
   function loadPreset(presetName: PresetName, preserveAngle: boolean) {
     const parameters = copyPreset(presetName);
-    if (!applyBuildingState({ ...state, activePreset: presetName, parameters })) return false;
+    if (!applyBuildingState({ ...state, activePreset: presetName, isVariation: false, parameters })) return false;
     frameCurrentBuilding(preserveAngle);
     return true;
   }
 
-  function frameCurrentBuilding(preserveAngle = false) {
-    const bounds = state.parameters.architecture || state.parameters.mushroom ? new Box3().setFromObject(building) : undefined;
-    viewport.cameraControls.frameBuilding(state.parameters, preserveAngle, bounds);
+  function frameCurrentBuilding(preserveAngle = false, immediate = false) {
+    viewport.cameraControls.frameBuilding(state.parameters, preserveAngle, new Box3().setFromObject(building), immediate);
   }
 
   function setParameters(parameters: BuildingParameters) {
@@ -83,12 +92,13 @@ function startStudio(showToast: ShowToast) {
       applyBuildingState(nextState);
     } else {
       viewport.applyViewportSettings(settings);
+      if (setting === 'showDiagnostics') refreshDiagnosticInspector(viewport.getDiagnosticEntries());
       state = nextState;
     }
   }
 
   const refreshInspector = bindInspector({ getState: () => state, setParameters, loadPreset, showToast });
-  bindShaderControls({
+  const refreshShaderControls = bindShaderControls({
     getShader: () => state.shader,
     selectShader: (mode: ShaderMode) => applyBuildingState({ ...state, shader: { ...state.shader, mode } }),
     setShaderValue: (setting: Exclude<keyof ShaderSettings, 'mode'>, value: number) => {
@@ -99,7 +109,7 @@ function startStudio(showToast: ShowToast) {
     showToast,
   });
 
-  bindToolbar({
+  const refreshToolbar = bindToolbar({
     getViewport: () => state.viewport,
     toggleViewport,
     zoomIn: viewport.cameraControls.zoomIn,
@@ -111,48 +121,31 @@ function startStudio(showToast: ShowToast) {
       showToast('Parâmetros restaurados');
     },
     randomize: () => {
-      const parameters = randomizeBuilding(state.parameters);
-      if (!setParameters(parameters)) return;
+      if (!applyBuildingState(randomizeStudio(state))) return;
       refreshInspector();
+      refreshShaderControls();
+      refreshToolbar();
       frameCurrentBuilding(true);
-      showToast('Nova variação procedural gerada!');
+      showToast('Nova variação gerada.');
     },
-    exportModel: () => {
-      exportWithFeedback(showToast, 'Modelo 3D (.OBJ) exportado com sucesso!', 'Falha ao exportar .OBJ', () => {
-        const content = serializeWavefrontObject(building, state.activePreset, new Date());
-        downloadFile(content, 'text/plain;charset=utf-8', `polycraft-${state.activePreset}.obj`);
-      });
-    },
-    exportGlb: async () => {
+    async exportFile(format) {
+      const model = presetCatalog[state.activePreset].name;
+      const title = state.isVariation ? `Variação de ${model}` : model;
       try {
-        const {serializeGlb}=await import('./export/glb');
-        const snapshot=state;
-        const asset=viewport.createExportAsset(snapshot.parameters,snapshot.shader,snapshot.viewport);
-        try { downloadFile(await serializeGlb(asset.buildingGroup),'model/gltf-binary',`polycraft-${snapshot.activePreset}.glb`); }
-        finally { asset.dispose(); }
-        showToast('Modelo GLB exportado!');
-      } catch(error) { console.error('Falha ao exportar GLB',error); showToast('Falha ao exportar GLB',true); }
-    },
-    exportRecipe: () => {
-      exportWithFeedback(showToast, 'Receita JSON salva!', 'Falha ao exportar receita JSON', () => {
-        const content = serializeRecipe(state.parameters, state.shader);
-        downloadFile(content, 'application/json', `polycraft-recipe-${state.activePreset}.json`);
-      });
+        await exportStudioFile(format, {
+          state, title, building, createAsset: viewport.createExportAsset,
+          camera: viewport.cameraControls.getPose(), aspect: canvas.clientWidth / Math.max(1, canvas.clientHeight),
+        });
+        showToast(format === 'html' ? 'Apresentação HTML salva.' : `Arquivo ${format.toUpperCase()} salvo.`);
+      } catch (error) {
+        console.error(error);
+        showToast(`Falha ao exportar ${format.toUpperCase()}.`, true);
+      }
     },
   });
 
-  frameCurrentBuilding();
+  frameCurrentBuilding(false, true);
   viewport.renderFrame();
-}
-
-function exportWithFeedback(showToast: ShowToast, success: string, failure: string, exportFile: () => void) {
-  try {
-    exportFile();
-    showToast(success);
-  } catch (error) {
-    console.error(failure, error);
-    showToast(failure, true);
-  }
 }
 
 const showToast = createToast();

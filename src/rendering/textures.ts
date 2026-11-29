@@ -1,5 +1,6 @@
 import * as Three from 'three';
 import { requireDrawingContext } from './drawing-context';
+import { createSurfaceMaps } from './surface-maps';
 import { createOrganicSurfacePixels } from './organic-surface-data';
 import type { OrganicSurface } from './organic-surface-data';
 
@@ -35,7 +36,8 @@ function finalizeTexturePair(pair: ReturnType<typeof createCanvasPair>) {
   bump.wrapS = bump.wrapT = Three.RepeatWrapping;
   bump.anisotropy = 8;
 
-  return { map, bump };
+  let surfaceMaps: ReturnType<typeof createSurfaceMaps> | undefined;
+  return { map, bump, getSurfaceMaps: () => surfaceMaps ??= createSurfaceMaps(pair.bumpCanvas) };
 }
 
 function createStuccoTexture(size: number) {

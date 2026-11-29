@@ -1,6 +1,6 @@
 # Casa-cogumelo — expansão de arquitetura e decoração (fases 1–8)
 
-Estado inicial: especificação proposta; implementação e revisão visual por fase. A meta é qualidade comparável aos presets convencionais, não apenas quantidade de objetos. As oito fases compartilham uma receita determinística, slots de material e o motor de deformação. Referências de linguagem: [Tiny Glade](https://store.steampowered.com/app/2198150/Tiny_Glade/), [Storybook architecture](https://www.storybookers.com/), [RHS](https://www.rhs.org.uk/), [Blender Simple Deform](https://docs.blender.org/manual/en/latest/modeling/modifiers/deform/simple_deform.html). Não copiar assets nem alegar validação por imagens conceituais.
+Estado atual: implementação transversal v9 integrada ao editor; revisão visual e aceite integral por fase continuam pendentes. A meta é qualidade comparável aos presets convencionais, não apenas quantidade de objetos. As oito fases compartilham uma receita determinística, slots de material e o motor de deformação. Referências de linguagem: [Tiny Glade](https://store.steampowered.com/app/2198150/Tiny_Glade/), [Storybook architecture](https://www.storybookers.com/), [RHS](https://www.rhs.org.uk/), [Blender Simple Deform](https://docs.blender.org/manual/en/latest/modeling/modifiers/deform/simple_deform.html). Não copiar assets nem alegar validação por imagens conceituais.
 
 ## F1 — Portas e janelas
 Portas: circular, arqueada medieval, ogival, assimétrica, dupla, folha, vitral, portal de raízes e rúnica. Parâmetros: largura, altura, ângulo, espessura, tábuas, curvatura, maçaneta, dobradiças, moldura e abertura. Janelas: circular, oval, gótica, losangular, venezianas, rosácea, mansarda, folha, saliente. Controles de posição individual, vidros coloridos, cortinas, floreiras e iluminação individual. O contorno deve determinar o recorte real, moldura e vidro; impedir cruzamento de vãos e preservar soleira da porta. A mansarda exige recorte do chapéu próprio.
@@ -30,7 +30,7 @@ Forest Cottage (madeira, pedra, flores, luz quente); Witch House (poções, cham
 - Preservar hashes e receitas dos quatro presets históricos; nova receita versionada, valores normalizados, seed estável.
 - Verificar contornos, suporte, normais, UV, finitude e exportação OBJ/JSON; testar combinações e extremos de bend, escala e torção.
 - Rodar npm test, npm run build e uma sessão WebGL; capturas dia/noite, Standard e Realistic Low Poly. Comparar com presets existentes, revisar manualmente artefatos e proporções.
-- Publicar apenas revisão fixa no laboratório /mushroom-house/; não mesclar gerador sem revisão.
+- Integrar o gerador somente após revisão; manter a prévia /mushroom-house/ vinculada a uma revisão fixa e verificável.
 - Registrar entrega e pendências por fase. Variantes simplificadas não equivalem à implementação integral de todos os controles e acessórios.
 
 ## Revisão v3 — primeira implementação transversal

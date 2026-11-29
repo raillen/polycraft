@@ -1,55 +1,210 @@
+import type { ArchitectureOptions } from './architecture';
+import type { FacadeWindowOptions } from './facade-window-options';
+import { optionValues } from './parameters';
 import type { BuildingParameters } from './parameters';
 import { palettes } from './presets';
 import { randomizeMushroom } from './mushroom-house';
+import { shaderModes } from './settings';
+import type { StudioState } from './studio';
+import { facadeSides, maximumWindowColumns } from './window-layout';
+import type { FacadeSide, WindowLayout } from './window-layout';
 
-export function randomizeBuilding(parameters: BuildingParameters, random = Math.random): BuildingParameters {
-  if (parameters.mushroom) return { ...parameters, colors: { ...parameters.colors }, mushroom: randomizeMushroom(parameters.mushroom, random) };
-  const choose = <Value>(values: readonly [Value, ...Value[]]): Value =>
-    values[Math.floor(random() * values.length)] ?? values[0];
-  const sampleRange = (minimum: number, maximum: number, step = 0.2): number =>
-    Math.round((minimum + random() * (maximum - minimum)) / step) * step;
-
-  const isBuilding = random() > 0.5;
-  const palette = choose<(typeof palettes)[number]>(palettes);
-
+function createSampler(random: () => number) {
+  const draw = () => Math.min(1 - Number.EPSILON, Math.max(0, random()));
   return {
-    ...parameters,
-    floors: isBuilding ? Math.floor(sampleRange(3, 8, 1)) : Math.floor(sampleRange(1, 3, 1)),
-    width: sampleRange(4.6, 8.8, 0.2),
-    depth: sampleRange(4.4, 7.6, 0.2),
-    floorHeight: sampleRange(2.1, 2.7, 0.1),
-    foundationHeight: sampleRange(0.3, 0.7, 0.05),
-    hasFloorTrim: random() > 0.25,
-    hasCornerPillars: random() > 0.45,
-    hasLouvers: random() > 0.4,
-    hasArchitecturalDetails: true,
-    topSetback: isBuilding ? random() > 0.4 : random() > 0.65,
-    roofType: isBuilding ? choose(['flat', 'flat', 'hip']) : choose(['flat', 'gable', 'hip', 'shed']),
-    roofHeight: isBuilding ? sampleRange(0.4, 0.9, 0.1) : sampleRange(0.8, 2.0, 0.1),
-    roofOverhang: sampleRange(0.15, 0.55, 0.05),
-    hasChimney: !isBuilding && random() > 0.45,
-    hasAirConditioningUnits: isBuilding || random() > 0.5,
-    hasSolarPanels: random() > 0.5,
-    hasRoofGarden: random() > 0.55,
-    windowType: choose(['modern', 'panoramic', 'grid', 'arch', 'round']),
-    windowWidth: sampleRange(0.9, 1.5, 0.1),
-    windowHeight: sampleRange(0.9, 1.4, 0.1),
-    windowColumns: Math.floor(sampleRange(2, 5, 1)),
-    windowFrame: sampleRange(0.06, 0.12, 0.01),
-    hasFlowerBoxes: !isBuilding && random() > 0.5,
-    hasCurtains: true,
-    doorType: isBuilding ? choose(['commercial', 'double', 'modern']) : choose(['modern', 'cartoon', 'double']),
-    doorPosition: choose(['left', 'center', 'right']),
-    doorWidth: sampleRange(1.1, 1.8, 0.1),
-    doorHeight: sampleRange(1.8, 2.1, 0.1),
-    hasAwning: random() > 0.35,
-    hasSteps: true,
-    balconyType: choose(['none', 'front', 'side', 'wrap']),
-    railingType: choose(['glass', 'bars', 'solid']),
-    balconyDepth: sampleRange(0.8, 1.3, 0.1),
-    wallTexture: choose(['stucco', 'brick', 'concrete', 'wood']),
-    textureStrength: 0.85,
-    glassOpacity: 0.42,
-    colors: { ...palette.colors }
+    choose<Value>(values: readonly [Value, ...Value[]]): Value {
+      return values[Math.floor(draw() * values.length)] ?? values[0];
+    },
+    chance(probability: number) {
+      return draw() < probability;
+    },
+    sampleRange(minimum: number, maximum: number, step = 1) {
+      const increments = Math.round((maximum - minimum) / step);
+      return Number((minimum + Math.round(draw() * increments) * step).toFixed(4));
+    },
+  };
+}
+
+type Sampler = ReturnType<typeof createSampler>;
+
+export function randomizeBuilding(random?: () => number): BuildingParameters;
+export function randomizeBuilding(parameters: BuildingParameters, random?: () => number): BuildingParameters;
+export function randomizeBuilding(
+  parametersOrRandom?: BuildingParameters | (() => number),
+  random = Math.random,
+): BuildingParameters {
+  if (typeof parametersOrRandom === 'function' || parametersOrRandom === undefined) {
+    return createBuildingVariation(createSampler(parametersOrRandom ?? random));
+  }
+  if (parametersOrRandom.mushroom) {
+    return {
+      ...parametersOrRandom,
+      colors: { ...parametersOrRandom.colors },
+      mushroom: randomizeMushroom(parametersOrRandom.mushroom, random),
+    };
+  }
+  return createBuildingVariation(createSampler(random));
+}
+
+function createBuildingVariation(sampler: Sampler): BuildingParameters {
+  const { choose, chance, sampleRange } = sampler;
+  const isBuilding = !chance(0.5);
+  const floors = isBuilding ? sampleRange(3, 8) : sampleRange(1, 3);
+  const roofType = choose(optionValues.roofType);
+  const balconyType = choose(optionValues.balconyType);
+  const topSetback = floors > 1 && chance(isBuilding ? 0.5 : 0.28);
+  const showBase = chance(0.82);
+  const isFlat = roofType === 'flat';
+  const architecture = sampleArchitecture(sampler, { floors, roofType, balconyType, topSetback, showBase });
+  if (architecture.hasCommercialGroundFloor) architecture.entranceSwing = 'closed';
+  if (!architecture.hasExternalStair) architecture.stairLayout = 'straight';
+
+  const parameters: BuildingParameters = {
+    floors,
+    width: sampleRange(4.6, 9.6, 0.2),
+    depth: sampleRange(4.4, 8.4, 0.2),
+    floorHeight: sampleRange(2.2, 3.2, 0.1),
+    foundationHeight: sampleRange(0.1, 0.85, 0.05),
+    hasFloorTrim: chance(0.73),
+    hasCornerPillars: chance(0.46),
+    hasLouvers: chance(0.45),
+    hasArchitecturalDetails: chance(0.77),
+    topSetback,
+    roofType,
+    roofHeight: isFlat ? sampleRange(0.3, 0.9, 0.1) : sampleRange(0.7, 2.3, 0.1),
+    roofOverhang: sampleRange(0.05, 0.75, 0.05),
+    hasChimney: chance(0.33),
+    hasAirConditioningUnits: isFlat && chance(0.58),
+    hasSolarPanels: chance(0.49),
+    hasRoofGarden: isFlat && chance(0.45),
+    windowType: choose(optionValues.windowType),
+    windowWidth: sampleRange(0.6, 2.1, 0.1),
+    windowHeight: sampleRange(0.6, 1.8, 0.1),
+    windowColumns: sampleRange(1, 5),
+    windowFrame: sampleRange(0.04, 0.14, 0.01),
+    hasFlowerBoxes: chance(0.43),
+    windowGlow: chance(0.36),
+    hasCurtains: chance(0.65),
+    doorType: choose(optionValues.doorType),
+    doorPosition: choose(optionValues.doorPosition),
+    doorWidth: sampleRange(0.85, 2.05, 0.05),
+    doorHeight: sampleRange(1.7, 2.4, 0.05),
+    hasAwning: !architecture.hasPorch && !architecture.hasCommercialGroundFloor && chance(0.52),
+    hasSteps: !architecture.hasPorch && !architecture.hasCommercialGroundFloor && chance(0.68),
+    balconyType,
+    railingType: choose(optionValues.railingType),
+    balconyDepth: sampleRange(0.6, 1.9, 0.1),
+    showBase,
+    showFoliage: showBase && chance(0.67),
+    basePadding: sampleRange(1, 4, 0.2),
+    wallTexture: choose(optionValues.wallTexture),
+    textureStrength: sampleRange(0, 1, 0.05),
+    glassOpacity: sampleRange(0.18, 0.82, 0.04),
+    colors: { ...choose<(typeof palettes)[number]>(palettes).colors },
+    architecture,
+  };
+  if (chance(0.5)) parameters.windowLayout = sampleWindowLayout(sampler);
+  const facadeOptions = sampleFacadeWindowOptions(sampler, parameters);
+  if (Object.keys(facadeOptions).length) parameters.facadeWindowOptions = facadeOptions;
+  if (chance(0.36)) {
+    parameters.balconySides = facadeSides.filter(side => (floors > 1 || side === 'front') && chance(0.45));
+    architecture.balconyDoors = floors > 1 && (parameters.balconySides.length > 0 || topSetback)
+      ? choose(['none', 'closed', 'open']) : 'none';
+  }
+  return parameters;
+}
+
+function sampleFacadeWindowOptions({ choose, chance }: Sampler, parameters: BuildingParameters) {
+  const options: Partial<Record<FacadeSide, Partial<FacadeWindowOptions>>> = {};
+  for (const side of facadeSides) {
+    if (parameters.windowLayout?.counts[side] === 0 || !chance(0.28)) continue;
+    const shutters = choose(['none', 'open', 'closed'] as const);
+    const windowGlow = chance(0.5);
+    options[side] = parameters.windowType === 'round'
+      ? { shutters, windowGlow }
+      : { shutters, windowGlow, hasFlowerBoxes: chance(0.5) };
+  }
+  return options;
+}
+
+function sampleWindowLayout({ chance, sampleRange }: Sampler): WindowLayout {
+  const linkSides = chance(0.5);
+  const left = sampleRange(0, maximumWindowColumns);
+  return {
+    linkSides,
+    counts: {
+      front: sampleRange(0, maximumWindowColumns),
+      back: sampleRange(0, maximumWindowColumns),
+      left,
+      right: linkSides ? left : sampleRange(0, maximumWindowColumns),
+    },
+  };
+}
+
+function sampleArchitecture(
+  { choose, chance }: Sampler,
+  { floors, roofType, balconyType, topSetback, showBase }: Pick<BuildingParameters, 'floors' | 'roofType' | 'balconyType' | 'topSetback' | 'showBase'>,
+): ArchitectureOptions {
+  const annexSide = choose(['none', 'none', 'left', 'right'] as const);
+  const hasAnnexTerrace = annexSide !== 'none' && chance(0.57);
+  const hasDetailedFacade = chance(0.74);
+  const canHaveRoofPergola = roofType === 'flat' || hasAnnexTerrace;
+  const textures = ['inherit', 'inherit', ...optionValues.wallTexture] as const;
+  const floorWallTextures: Partial<Record<number, BuildingParameters['wallTexture']>> = {};
+  for (let floor = 1; floor <= floors; floor++) {
+    if (chance(0.23)) floorWallTextures[floor] = choose(optionValues.wallTexture);
+  }
+  return {
+    annexSide,
+    annexUse: choose(['garage', 'outbuilding', 'secondary']),
+    garageDoor: choose(['slatted', 'tilt', 'raised', 'open']),
+    hasAnnexTerrace,
+    cantilever: floors > 1 ? choose(['none', 'none', 'short', 'deep']) : 'none',
+    hasCommercialGroundFloor: chance(floors >= 3 ? 0.36 : 0.16),
+    hasDetailedFacade,
+    facadeWear: hasDetailedFacade ? choose(['clean', 'clean', 'light', 'strong']) : 'clean',
+    groundWallTexture: choose(textures),
+    upperWallTexture: floors > 1 ? choose(textures) : 'inherit',
+    floorWallTextures,
+    hasBayWindows: chance(0.29),
+    hasCornerWindows: chance(0.28),
+    shutters: choose(['none', 'none', 'none', 'open', 'closed']),
+    balconyDoors: floors > 1 && (balconyType !== 'none' || topSetback) ? choose(['none', 'closed', 'open']) : 'none',
+    hasDormers: roofType !== 'flat' && roofType !== 'shed' && chance(0.42),
+    pergola: choose(['none', 'none', ...(canHaveRoofPergola ? ['terrace'] as const : []), ...(showBase ? ['yard'] as const : [])]),
+    hasWaterTank: chance(0.30),
+    hasElevatorTower: chance(floors >= 3 ? 0.34 : 0.13),
+    hasAntennas: chance(0.31),
+    hasNeonSign: chance(0.19),
+    hasPorch: chance(0.34),
+    hasExternalStair: floors > 1 && chance(0.29),
+    stairLayout: floors > 1 ? choose(['straight', 'corner', 'switchback', 'spiral', 'cantilever']) : 'straight',
+    entranceSwing: choose(['closed', 'inward', 'outward']),
+    railingJoin: choose(['standard', 'mitered']),
+  };
+}
+
+export function randomizeStudio(state: StudioState, random = Math.random): StudioState {
+  if (state.parameters.mushroom) {
+    return {
+      ...state,
+      isVariation: true,
+      parameters: randomizeBuilding(state.parameters, random),
+    };
+  }
+  const sampler = createSampler(random);
+  const { choose, chance, sampleRange } = sampler;
+  return {
+    ...state,
+    isVariation: true,
+    parameters: createBuildingVariation(sampler),
+    shader: {
+      mode: choose(['standard', 'standard', 'standard', 'toon', 'toon', ...shaderModes]),
+      celBands: sampleRange(2, 6),
+      outlineWidth: sampleRange(0.01, 0.09, 0.005),
+      rimPower: sampleRange(0, 1, 0.05),
+      sunAngle: sampleRange(0, 360, 5),
+    },
+    viewport: { ...state.viewport, isNight: chance(0.24) },
   };
 }

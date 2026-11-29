@@ -15,7 +15,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -25,6 +25,26 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Keep the root production build on main. The experimental page uses
+      # a pinned revision and is published under its own asset directory.
+      - name: Checkout mushroom preview
+        uses: actions/checkout@v4
+        with:
+          ref: b71fa67271f263cfa5d326cda736f6aec88513f0
+          path: preview-source
+          persist-credentials: false
+      - name: Verify and build mushroom preview
+        working-directory: preview-source
+        run: |
+          npm ci
+          npm test
+          npm run build
+      - name: Assemble production and preview
+        run: |
+          mkdir -p dist/mushroom-house
+          cp -a preview-source/dist/. dist/mushroom-house/
+          test -f dist/index.html
+          test -f dist/mushroom-house/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
