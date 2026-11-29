@@ -75,6 +75,15 @@ try {
     await page.locator('#mushroom-palette').selectOption('gold');
     await page.locator('#inspector-tab-architecture').click();
     await page.locator('#mushroom-decor-upperStorey').check();
+    const glbDownload=page.waitForEvent('download');
+    await page.locator('#btn-export-glb').click();
+    await (await glbDownload).saveAs(destination+'/mushroom.glb');
+    const {readFile}=await import('node:fs/promises');
+    const glb=await readFile(destination+'/mushroom.glb');
+    assert.equal(glb.toString('ascii',0,4),'glTF');
+    const gltf=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
+    assert.ok(gltf.meshes.length>0 && gltf.materials.length>0 && gltf.textures.length>0);
+    assert.ok(gltf.materials.some((material:{normalTexture?:unknown})=>material.normalTexture));
     await page.waitForTimeout(700);
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/decorated-witch.png' });
     await page.locator('#mushroom-decor-theme').selectOption('bio');

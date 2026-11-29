@@ -123,6 +123,16 @@ function startStudio(showToast: ShowToast) {
         downloadFile(content, 'text/plain;charset=utf-8', `polycraft-${state.activePreset}.obj`);
       });
     },
+    exportGlb: async () => {
+      try {
+        const {serializeGlb}=await import('./export/glb');
+        const snapshot=state;
+        const asset=viewport.createExportAsset(snapshot.parameters,snapshot.shader,snapshot.viewport);
+        try { downloadFile(await serializeGlb(asset.buildingGroup),'model/gltf-binary',`polycraft-${snapshot.activePreset}.glb`); }
+        finally { asset.dispose(); }
+        showToast('Modelo GLB exportado!');
+      } catch(error) { console.error('Falha ao exportar GLB',error); showToast('Falha ao exportar GLB',true); }
+    },
     exportRecipe: () => {
       exportWithFeedback(showToast, 'Receita JSON salva!', 'Falha ao exportar receita JSON', () => {
         const content = serializeRecipe(state.parameters, state.shader);

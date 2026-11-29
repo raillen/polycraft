@@ -10,6 +10,7 @@ interface ToolbarActions {
   resetParameters: () => void;
   randomize: () => void;
   exportModel: () => void;
+  exportGlb: () => void;
   exportRecipe: () => void;
 }
 
@@ -32,6 +33,7 @@ export function bindToolbar(actions: ToolbarActions) {
     ['btn-reset-params', actions.resetParameters],
     ['btn-randomize', actions.randomize],
     ['btn-export-obj', actions.exportModel],
+    ['btn-export-glb', actions.exportGlb],
     ['btn-export-json', actions.exportRecipe],
   ] as const;
   for (const [identifier, action] of buttons) elementById(identifier).addEventListener('click', action);

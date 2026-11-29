@@ -88,6 +88,17 @@ export function createViewport(
     return geometry.buildingGroup;
   }
 
+  // Export an independent PBR asset without shader outlines, stage or smoke.
+  function createExportAsset(parameters: BuildingParameters, shader: ShaderSettings, settings: ViewportSettings) {
+    if (!realisticTextures) { realisticTextures = createRealisticTextures(textures); loadRealisticAssets(realisticTextures); }
+    const materials = createMaterialSet({ parameters, shader: {...shader, mode:'realisticLowPoly'}, viewport: {...settings, wireframe:false}, textures, realisticTextures, environment });
+    try {
+      const geometry = generateBuilding(parameters, settings.isNight, materials.createMaterial, null);
+      prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
+      return { buildingGroup: geometry.buildingGroup, dispose() { disposeBuildingGeometry(geometry.buildingGroup, geometry.smokeGroup); materials.dispose(); } };
+    } catch(error) { materials.dispose(); throw error; }
+  }
+
   function updateShader(shader: ShaderSettings) {
     currentBuilding?.materials.updateUniforms(shader, viewport.isNight);
     lighting.update(shader.sunAngle, viewport.isNight);
@@ -120,7 +131,7 @@ export function createViewport(
 
   resize();
   window.addEventListener('resize', resize);
-  return { cameraControls, rebuild, updateShader, applyViewportSettings, renderFrame };
+  return { cameraControls, rebuild, updateShader, applyViewportSettings, renderFrame, createExportAsset };
 }
 
 function createRenderer(canvas: HTMLCanvasElement) {

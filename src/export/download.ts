@@ -1,4 +1,4 @@
-export function downloadFile(content: string, mimeType: string, filename: string) {
+export function downloadFile(content: string | ArrayBuffer, mimeType: string, filename: string) {
   const downloadUrl = URL.createObjectURL(new Blob([content], { type: mimeType }));
   const link = document.createElement('a');
   link.href = downloadUrl;
