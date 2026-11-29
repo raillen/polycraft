@@ -3,9 +3,12 @@
 ## Não publicado
 
 - Refinado o pós-processamento PBR para linear/HDR, com SSAO, ACES, saída sRGB e FXAA. O controle de qualidade oferece Desempenho, Equilibrada e Alta, com kernels SSAO de 16, 24 e 32 amostras. Projetos carregados restauram essa qualidade sem duplicar o pixel ratio.
-- Ampliado o PBR para onze superfícies, incluindo metal, solo e folhagem. Cobertura e equipamentos recebem desgaste com normal, ORM e AO próprios, e o controle de componentes ficou independente da fachada detalhada.
+- Ampliado o PBR para superfícies convencionais e orgânicas, incluindo metal, solo, folhagem e acabamentos fúngicos. Cobertura e equipamentos recebem desgaste com normal, ORM e AO próprios, e o controle de componentes ficou independente da fachada detalhada.
 - Adicionados os perfis artísticos Natural, Quente, Dramático e Monocromático, com efeitos declarativos sobre paleta, albedo, textura, rugosidade e metalicidade.
 - O GLB Triplanar passa por um bake aproximado de UV dominante por face. O ORM é pré-composto para preservar a força parcial da textura. A exportação mantém materiais Standard, UV secundária para AO, cores de vértice e mapas PBR, sem injetar o shader Triplanar.
+- Integrado o laboratório Casa-cogumelo v9 ao editor, preservando a interface, os modelos convencionais e o menu de exportação da main. A categoria orgânica reúne controles de forma, decoração, materiais PBR, níveis de detalhe e GLB compacto sem perda de faces ou UVs.
+- Corrigida a posição do link de retorno na prévia isolada e atualizado o verificador WebGL para usar o menu Exportar em GLB, JSON e OBJ.
+- Documentado catálogo complementar de expansão arquitetônica com 60 fichas (30 convencionais e 30 orgânicas, fantásticas e de ficção científica), contratos, motores, materiais, LOD, aceitação, referências externas e ondas de entrega. Nenhum novo gerador ou asset implementado.
 - Concluídos os planos P1 e P2 dos shaders: GradientMap, contornos clip-space, SSAO opcional, Matcap Studio, X-Ray/Cutaway, Paper/Sketch, Pixel/Dither e Triplanar PBR. Os doze modos foram validados em WebGL.
 - Documentada a auditoria dos shaders, o plano de melhorias P0–P2 e a cobertura do botão Aleatório em `docs/shaders.md`.
 - Concluído o plano P0 dos shaders: tone mapping e sRGB nos modos estilizados, normalMatrix em view space, precisão adaptativa, derivadas para anti-aliasing, declaração de iluminação e inspetor GLSL corrigido.

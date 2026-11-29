@@ -1,6 +1,8 @@
 import * as Three from 'three';
 import { requireDrawingContext } from './drawing-context';
 import { createSurfaceMaps } from './surface-maps';
+import { createOrganicSurfacePixels } from './organic-surface-data';
+import type { OrganicSurface } from './organic-surface-data';
 
 function createSeededRandom(seed: number) {
   let currentSeed = seed % 2147483647;
@@ -479,7 +481,30 @@ function fillRoundedRectangle(context: CanvasRenderingContext2D, left: number, t
 
 export function createProceduralTextures() {
   const size = 512;
+  const organic = new Map<OrganicSurface, ReturnType<typeof finalizeTexturePair>>();
+  function surface(key: OrganicSurface) {
+    const cached = organic.get(key);
+    if (cached) return cached;
+    const resolution = key === 'fungalGill' || key === 'fungalSpot' ? 512 : 1024;
+    const pair = createCanvasPair(resolution);
+    const pixels = createOrganicSurfacePixels(key, resolution);
+    const color = pair.colorContext.createImageData(resolution, resolution);
+    const height = pair.bumpContext.createImageData(resolution, resolution);
+    color.data.set(pixels.color); height.data.set(pixels.height);
+    pair.colorContext.putImageData(color, 0, 0); pair.bumpContext.putImageData(height, 0, 0);
+    const result = finalizeTexturePair(pair); organic.set(key, result); return result;
+  }
   return {
+    get fungalCap() { return surface('fungalCap'); },
+    get fungalVelvet() { return surface('fungalVelvet'); },
+    get fungalWeathered() { return surface('fungalWeathered'); },
+    get fungalStem() { return surface('fungalStem'); },
+    get fungalGill() { return surface('fungalGill'); },
+    get fungalSpot() { return surface('fungalSpot'); },
+    get fungalVeined() { return surface('fungalVeined'); },
+    get fungalScaled() { return surface('fungalScaled'); },
+    get fungalFibrous() { return surface('fungalFibrous'); },
+    get fungalMoss() { return surface('fungalMoss'); },
     stucco: createStuccoTexture(size),
     brick: createBrickTexture(size),
     concrete: createConcreteTexture(size),

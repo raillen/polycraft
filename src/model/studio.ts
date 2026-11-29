@@ -13,12 +13,12 @@ export interface StudioState {
   viewport: ViewportSettings;
 }
 
-export function createInitialState(): StudioState {
+export function createInitialState(activePreset: PresetName = 'modernHouse'): StudioState {
   return {
-    activePreset: 'modernHouse',
-    documentName: 'Casa moderna',
+    activePreset,
+    documentName: activePreset === 'mushroomHouse' ? 'Casa-cogumelo' : 'Casa moderna',
     seed: null,
-    parameters: copyPreset('modernHouse'),
+    parameters: copyPreset(activePreset),
     shader: { mode: 'standard', celBands: 3, outlineWidth: 0.035, rimPower: 0.35, sunAngle: 45, ambientOcclusion: false },
     viewport: { isNight: false, autoRotate: false, showGrid: true, wireframe: false, showDiagnostics: false, renderQuality: 'balanced' },
   };

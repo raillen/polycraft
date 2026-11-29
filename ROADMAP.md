@@ -8,6 +8,7 @@
 - Acompanhar a compatibilidade dos quatro presets com regressões de geometria e receita.
 - Organizar a edição em abas e reunir os modelos em um catálogo com seletor de categorias.
 - Adicionar a aba Arquitetura com anexos, balanços, comércio, revestimentos por andar, aberturas, coberturas e acessos externos.
+- Integrar o laboratório Casa-cogumelo v9 ao catálogo e às abas atuais, com controles orgânicos, materiais PBR, receita própria e GLB compacto.
 - Registrar a linha de base visual e corrigir arcos, panorâmicas, apoios solares, conflito de chaminé com jardim e acesso a sacadas. Consulte a [validação geométrica](docs/geometria-fase-1.md).
 - Validar as regras de encaixe em um edifício de referência editável. A [Casa Terraço](docs/casa-terraco.md) combina aberturas na fachada e acessórios na cobertura.
 - Validar na [Casa Terraço](docs/casa-terraco.md) paredes com recortes e revestimento contínuo, diagnóstico da janela saliente e reimportação do GLB.
@@ -78,8 +79,8 @@ As mudanças entregues estão no [changelog](CHANGELOG.md). O [HTML da pesquisa]
 
 ## Próximos pontos de manutenção
 
-- Revisar o laboratório Casa-cogumelo v4 e a matriz das oito fases antes do merge do PR #3.
-- Validar o pacote binário de mapas Realistic Low Poly quando for incorporado, incluindo a troca entre fallback procedural e imagens em todos os presets.
+- Revisar visualmente o laboratório Casa-cogumelo v9 integrado, especialmente encaixes, PBR, desempenho e reimportação GLB em outros motores.
+- Validar visualmente o Realistic Low Poly nos cinco presets em WebGL, incluindo repetição, força da textura, desgaste da fachada e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
 - Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
 - Expandir as verificações de interação em navegadores e telas de toque.
 - Medir a frequência e o custo da reconstrução da cena durante o arraste de controles para identificar ajustes de desempenho.
@@ -260,3 +261,23 @@ As mudanças entregues estão no [changelog](CHANGELOG.md).
 - [ ] Dioramas
 
 A primeira entrega proposta é a árvore frondosa. A ordem artística das primeiras 25 famílias e as ondas de entrega estão no [índice do catálogo](docs/props/README.md). Marque um item concluído somente após implementação, revisão visual, testes e validação dos formatos de exportação.
+
+## Expansão Casa-cogumelo
+
+- [x] Integrar a v9 ao editor, com categoria própria, controles orgânicos, materiais PBR e GLB compacto.
+- [ ] Revisar desempenho real, máscaras PBR contínuas, colisões e compatibilidade GLB em outros motores.
+- [ ] Revisar circulação, divisórias, anexo habitável e encaixes universais.
+- [ ] Registrar miniatura real e manter a composição de cenário fora do escopo do gerador.
+
+## Expansão arquitetônica (planejada)
+
+O [catálogo arquitetônico](docs/architecture/README.md) documenta 60 arquétipos (30 convencionais e 30 experimentais), com sobreposição parcial ao catálogo P0–P4. Não somar os números como famílias únicas. A ordem é proposta, não cronograma.
+
+- [ ] A0: reconciliar Casa Terraço, encaixes, GLB e vegetação das branches existentes com a main e Realistic Low Poly.
+- [ ] A1: chalé, cafeteria, celeiro e taverna; validar reutilização do gerador atual.
+- [ ] A2: mansão, casa medieval, galpão e arranha-céu; layout e LOD modular.
+- [ ] A3: casa-cogumelo, casa-colmeia e cápsula futurista; validar motores de forma e conectores.
+- [ ] A4: casa enterrada, concha, biodomo e base marciana; validar cascas e terreno.
+- [ ] A5: catedral, castelo flutuante, base submarina e estação orbital; validar composição complexa.
+
+As demais famílias seguem as fichas [convencionais](docs/architecture/CONVENCIONAL.md) e [experimentais](docs/architecture/EXPERIMENTAL.md). A [fundação](docs/architecture/FUNDACAO.md) define qualidade, compatibilidade e exportação; [referências](docs/architecture/REFERENCIAS.md) orientam arte sem copiar assets. Nenhum novo gerador nesta entrega documental.

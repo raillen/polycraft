@@ -1,0 +1,32 @@
+name: Mushroom house verification
+on:
+  push:
+    branches: [feature/mushroom-house]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Install browser verification tools
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Exercise WebGL and capture real renders
+        run: node --import tsx scripts/verify-mushroom-browser.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mushroom-webgl-captures
+          path: verification/mushroom/
+          if-no-files-found: warn

@@ -4,6 +4,7 @@ import type { FacadeWindowOptions } from './facade-window-options';
 import { optionValues } from './parameters';
 import type { BuildingParameters } from './parameters';
 import { palettes } from './presets';
+import { randomizeMushroom } from './mushroom-house';
 import type { StudioState } from './studio';
 import { facadeSides, maximumWindowColumns } from './window-layout';
 import type { FacadeSide, WindowLayout } from './window-layout';
@@ -26,7 +27,22 @@ function createSampler(random: () => number) {
 
 type Sampler = ReturnType<typeof createSampler>;
 
-export function randomizeBuilding(random = Math.random): BuildingParameters {
+export function randomizeBuilding(random?: () => number): BuildingParameters;
+export function randomizeBuilding(parameters: BuildingParameters, random?: () => number): BuildingParameters;
+export function randomizeBuilding(
+  parametersOrRandom?: BuildingParameters | (() => number),
+  random = Math.random,
+): BuildingParameters {
+  if (typeof parametersOrRandom === 'function' || parametersOrRandom === undefined) {
+    return createBuildingVariation(createSampler(parametersOrRandom ?? random));
+  }
+  if (parametersOrRandom.mushroom) {
+    return {
+      ...parametersOrRandom,
+      colors: { ...parametersOrRandom.colors },
+      mushroom: randomizeMushroom(parametersOrRandom.mushroom, random),
+    };
+  }
   return createBuildingVariation(createSampler(random));
 }
 
@@ -186,6 +202,15 @@ export function randomizeStudio(state: StudioState, random = Math.random): Studi
   const seed = normalizeSeed(Math.floor(random() * 4_294_967_296));
   const sampler = createSampler(createSeededRandom(seed));
   const { chance } = sampler;
+  if (state.parameters.mushroom) {
+    return {
+      ...state,
+      documentName: `Variação ${seed}`,
+      seed,
+      isVariation: true,
+      parameters: randomizeBuilding(state.parameters, createSeededRandom(seed)),
+    };
+  }
   return {
     ...state,
     documentName: `Variação ${seed}`,

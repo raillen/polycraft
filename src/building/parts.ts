@@ -42,8 +42,9 @@ export function createPartWriter(outlineMaterial: Three.ShaderMaterial | null) {
     name = 'Part',
     allowOutline = true,
     tileScale: number | null = 0.45,
+    preserveUV = false,
   ) {
-    const preparedGeometry = tileScale === null ? geometry : prepareFlatGeometry(geometry, tileScale);
+    const preparedGeometry = tileScale === null ? geometry : prepareFlatGeometry(geometry, tileScale, preserveUV);
     const weathering = getWeatheringPlan(material);
     if (weathering) applyWeatheringColors(preparedGeometry, weathering);
     const mesh = new Three.Mesh(preparedGeometry, material);

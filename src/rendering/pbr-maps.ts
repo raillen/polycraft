@@ -1,4 +1,5 @@
 // The height field is shared by the normal and occlusion maps so their features align.
+
 function clampUnit(value: number) {
   return Math.min(1, Math.max(0, value));
 }

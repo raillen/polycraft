@@ -24,10 +24,10 @@ function projectBoxTextureCoordinates(geometry: Three.BufferGeometry, tileScale:
   geometry.setAttribute('uv', new Three.BufferAttribute(textureCoordinates, 2));
 }
 
-export function prepareFlatGeometry(geometry: Three.BufferGeometry, tileScale: number) {
+export function prepareFlatGeometry(geometry: Three.BufferGeometry, tileScale: number, preserveUV = false) {
   const flatGeometry = geometry.index ? geometry.toNonIndexed() : geometry;
   flatGeometry.computeVertexNormals();
-  projectBoxTextureCoordinates(flatGeometry, tileScale);
+  if (!preserveUV) projectBoxTextureCoordinates(flatGeometry, tileScale);
   return flatGeometry;
 }
 

@@ -149,8 +149,15 @@ export function createViewport(
     postprocessing?.setEnabled(enabled);
   }
 
+  // Export an independent asset without shader outlines, stage or smoke.
   function createExportAsset(parameters: BuildingParameters, shader: ShaderSettings, settings: ViewportSettings) {
-    const exportShader = shader.mode === 'triplanar' ? shader : { ...shader, mode: 'standard' as const };
+    const usesOrganicPbr = Boolean(parameters.mushroom);
+    if (usesOrganicPbr && !realisticTextures) {
+      realisticTextures = createRealisticTextures(textures);
+      loadRealisticAssets(realisticTextures);
+    }
+    const exportShader = shader.mode === 'triplanar' ? shader
+      : { ...shader, mode: usesOrganicPbr ? 'realisticLowPoly' as const : 'standard' as const };
     const materials = createMaterialSet({
       parameters, textures, realisticTextures, environment,
       shader: exportShader,

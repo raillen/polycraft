@@ -3,6 +3,8 @@ import type { BuildingParameters } from './parameters';
 import { isPresetName } from './presets';
 import type { PresetName } from './presets';
 import { renderQualities, shaderModes } from './settings';
+import { capAsymmetryRange, mushroomRanges } from './mushroom-house';
+import { capFinishes } from './mushroom-palettes';
 import type { ShaderSettings, ViewportSettings } from './settings';
 import { facadeSides, maximumWindowColumns } from './window-layout';
 
@@ -20,7 +22,8 @@ export interface RecipeDocumentV1 extends RecipeMetadata {
   schemaVersion: typeof recipeSchemaVersion;
   kind: 'recipe';
   generator: 'PolyCraft Studio';
-  generatorVersion: typeof generatorVersion;
+  generatorVersion: number;
+  generatorId?: 'mushroomHouse';
   category: 'Houses & Buildings';
   shader: ShaderSettings;
   params: BuildingParameters;
@@ -81,7 +84,7 @@ const booleanKeys = [
 ] as const;
 
 const colorKeys = ['wall', 'accent', 'roof', 'frame', 'door', 'glass'] as const;
-const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture'] as const;
+const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom'] as const;
 const legacyAliases = {
   hasArchDetails: 'hasArchitecturalDetails',
   hasAcUnits: 'hasAirConditioningUnits',
@@ -123,7 +126,8 @@ export function serializeRecipeDocument(
     schemaVersion: recipeSchemaVersion,
     kind: 'recipe',
     generator: 'PolyCraft Studio',
-    generatorVersion,
+    generatorVersion: parameters.mushroom ? 9 : generatorVersion,
+    ...(parameters.mushroom ? { generatorId: 'mushroomHouse' as const } : {}),
     category: 'Houses & Buildings',
     name: metadata.name,
     basePreset: metadata.basePreset,
@@ -165,8 +169,12 @@ export function parseStudioDocument(input: unknown): ParseResult<StudioDocumentV
     errors.push(message('document.kind', 'kind', 'O tipo deve ser "recipe" ou "project".'));
   }
   if (root.generator !== 'PolyCraft Studio') errors.push(message('document.generator', 'generator', 'Gerador incompatível.'));
-  if (root.generatorVersion !== generatorVersion) {
+  const expectedGeneratorVersion = root.generatorId === 'mushroomHouse' ? 9 : generatorVersion;
+  if (root.generatorVersion !== expectedGeneratorVersion) {
     errors.push(message('document.generatorVersion', 'generatorVersion', 'Versão do gerador incompatível.'));
+  }
+  if (root.generatorId !== undefined && root.generatorId !== 'mushroomHouse') {
+    errors.push(message('document.generatorId', 'generatorId', 'Gerador específico incompatível.'));
   }
   if (root.category !== 'Houses & Buildings') errors.push(message('document.category', 'category', 'Categoria incompatível.'));
   if (typeof root.name !== 'string' || root.name.trim().length === 0 || root.name.length > 120) {
@@ -201,7 +209,8 @@ export function parseStudioDocument(input: unknown): ParseResult<StudioDocumentV
         schemaVersion: recipeSchemaVersion,
         kind: 'project',
         generator: 'PolyCraft Studio',
-        generatorVersion,
+        generatorVersion: root.generatorVersion as number,
+        ...(params.mushroom ? { generatorId: 'mushroomHouse' as const } : {}),
         category: 'Houses & Buildings',
         name: root.name as string,
         basePreset: root.basePreset as RecipeMetadata['basePreset'],
@@ -223,7 +232,8 @@ export function parseStudioDocument(input: unknown): ParseResult<StudioDocumentV
       schemaVersion: recipeSchemaVersion,
       kind: 'recipe',
       generator: 'PolyCraft Studio',
-      generatorVersion,
+      generatorVersion: root.generatorVersion as number,
+      ...(params.mushroom ? { generatorId: 'mushroomHouse' as const } : {}),
       category: 'Houses & Buildings',
       name: root.name as string,
       basePreset: root.basePreset as RecipeMetadata['basePreset'],
@@ -235,7 +245,8 @@ export function parseStudioDocument(input: unknown): ParseResult<StudioDocumentV
 }
 
 function migrateLegacyRoot(input: Record<string, unknown>, warnings: ValidationMessage[], errors: ValidationMessage[]): Record<string, unknown> | undefined {
-  if (input.generator !== 'PolyCraft Studio' || input.category !== 'Houses & Buildings') {
+  if (input.generator !== 'PolyCraft Studio'
+      || (input.category !== 'Houses & Buildings' && input.category !== 'Organic Architecture')) {
     errors.push(message('schema.legacy', '', 'Formato legado inválido ou ausente.'));
     return undefined;
   }
@@ -270,7 +281,7 @@ function migrateLegacyRoot(input: Record<string, unknown>, warnings: ValidationM
 
 function validateRootKeys(root: Record<string, unknown>, errors: ValidationMessage[]) {
   const allowed = new Set<string>([
-    'schemaVersion', 'kind', 'generator', 'generatorVersion', 'category', 'name', 'basePreset', 'seed', 'shader', 'params',
+    'schemaVersion', 'kind', 'generator', 'generatorVersion', 'generatorId', 'category', 'name', 'basePreset', 'seed', 'shader', 'params',
   ]);
   if (root.kind === 'project') for (const key of ['viewport', 'camera', 'aspect']) allowed.add(key);
   for (const key of Object.keys(root)) {
@@ -306,6 +317,7 @@ function validateParameters(value: unknown, errors: ValidationMessage[]): Buildi
   validateFacadeWindowOptions(value.facadeWindowOptions, errors);
   validateBalconySides(value.balconySides, errors);
   validateArchitecture(value.architecture, value.floors, errors);
+  validateMushroom(value.mushroom, errors);
   return errors.length > 0 ? undefined : value as unknown as BuildingParameters;
 }
 
@@ -387,6 +399,46 @@ function validateBalconySides(value: unknown, errors: ValidationMessage[]) {
     return side;
   });
   if (new Set(sides).size !== sides.length) errors.push(message('params.balconySides.duplicate', 'params.balconySides', 'Há fachadas duplicadas.'));
+}
+
+function validateMushroom(value: unknown, errors: ValidationMessage[]) {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    errors.push(message('params.mushroom', 'params.mushroom', 'Configuração orgânica inválida.'));
+    return;
+  }
+  const allowed = new Set<string>([
+    ...Object.keys(mushroomRanges), 'detail', 'capProfile', 'capSpots', 'capFinish', 'capAsymmetry', 'chimney', 'lanterns', 'decoration',
+  ]);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) errors.push(message('params.mushroom.unknown', `params.mushroom.${key}`, 'Campo orgânico desconhecido.'));
+  }
+  const integerKeys = new Set(['seed', 'windowCount', 'spotDensity', 'gillCount', 'twist']);
+  for (const [key, rule] of Object.entries(mushroomRanges)) {
+    validateNumber(value[key], `params.mushroom.${key}`, {
+      minimum: rule.min, maximum: rule.max, integer: integerKeys.has(key),
+    }, errors, true);
+  }
+  validateNumber(value.capAsymmetry, 'params.mushroom.capAsymmetry', {
+    minimum: capAsymmetryRange.min, maximum: capAsymmetryRange.max,
+  }, errors, true);
+  if (value.detail !== undefined && !['compact', 'standard', 'high'].includes(value.detail as string)) {
+    errors.push(message('params.mushroom.detail', 'params.mushroom.detail', 'Nível de detalhe inválido.'));
+  }
+  if (value.capProfile !== undefined && !['rounded', 'umbrella', 'bell', 'conical'].includes(value.capProfile as string)) {
+    errors.push(message('params.mushroom.capProfile', 'params.mushroom.capProfile', 'Perfil do chapéu inválido.'));
+  }
+  if (value.capFinish !== undefined && !capFinishes.includes(value.capFinish as typeof capFinishes[number])) {
+    errors.push(message('params.mushroom.capFinish', 'params.mushroom.capFinish', 'Acabamento do chapéu inválido.'));
+  }
+  for (const key of ['capSpots', 'chimney', 'lanterns']) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
+      errors.push(message('params.mushroom.boolean', `params.mushroom.${key}`, 'Valor booleano esperado.'));
+    }
+  }
+  if (value.decoration !== undefined && !isRecord(value.decoration)) {
+    errors.push(message('params.mushroom.decoration', 'params.mushroom.decoration', 'Decoração orgânica inválida.'));
+  }
 }
 
 function validateArchitecture(value: unknown, floors: unknown, errors: ValidationMessage[]) {

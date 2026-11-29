@@ -1,4 +1,5 @@
 import type { AssetColors, BuildingParameters } from './parameters';
+import { mushroomDefaults } from './mushroom-house';
 
 export const palettes = [
   {
@@ -69,6 +70,50 @@ const modernHouse = {
   textureStrength: 0.85,
   glassOpacity: 0.42,
   colors: { ...palettes[0].colors }
+} satisfies BuildingParameters;
+
+const minimalLoft = {
+  floors: 1,
+  width: 6.0,
+  depth: 4.8,
+  floorHeight: 2.9,
+  foundationHeight: 0.5,
+  hasFloorTrim: false,
+  hasCornerPillars: false,
+  hasLouvers: true,
+  hasArchitecturalDetails: true,
+  topSetback: false,
+  roofType: 'shed',
+  roofHeight: 1.3,
+  roofOverhang: 0.45,
+  hasChimney: true,
+  hasAirConditioningUnits: false,
+  hasSolarPanels: true,
+  hasRoofGarden: false,
+  windowType: 'arch',
+  windowWidth: 1.3,
+  windowHeight: 1.6,
+  windowColumns: 3,
+  windowFrame: 0.09,
+  hasFlowerBoxes: true,
+  windowGlow: false,
+  hasCurtains: true,
+  doorType: 'double',
+  doorPosition: 'right',
+  doorWidth: 1.6,
+  doorHeight: 2.1,
+  hasAwning: false,
+  hasSteps: true,
+  balconyType: 'front',
+  railingType: 'solid',
+  balconyDepth: 1.2,
+  showBase: true,
+  showFoliage: true,
+  basePadding: 2.5,
+  wallTexture: 'wood',
+  textureStrength: 0.85,
+  glassOpacity: 0.4,
+  colors: { ...palettes[5].colors }
 } satisfies BuildingParameters;
 
 export const presets = {
@@ -159,49 +204,7 @@ export const presets = {
     glassOpacity: 0.45,
     colors: { ...palettes[2].colors }
   },
-  minimalLoft: {
-    floors: 1,
-    width: 6.0,
-    depth: 4.8,
-    floorHeight: 2.9,
-    foundationHeight: 0.5,
-    hasFloorTrim: false,
-    hasCornerPillars: false,
-    hasLouvers: true,
-    hasArchitecturalDetails: true,
-    topSetback: false,
-    roofType: 'shed',
-    roofHeight: 1.3,
-    roofOverhang: 0.45,
-    hasChimney: true,
-    hasAirConditioningUnits: false,
-    hasSolarPanels: true,
-    hasRoofGarden: false,
-    windowType: 'arch',
-    windowWidth: 1.3,
-    windowHeight: 1.6,
-    windowColumns: 3,
-    windowFrame: 0.09,
-    hasFlowerBoxes: true,
-    windowGlow: false,
-    hasCurtains: true,
-    doorType: 'double',
-    doorPosition: 'right',
-    doorWidth: 1.6,
-    doorHeight: 2.1,
-    hasAwning: false,
-    hasSteps: true,
-    balconyType: 'front',
-    railingType: 'solid',
-    balconyDepth: 1.2,
-    showBase: true,
-    showFoliage: true,
-    basePadding: 2.5,
-    wallTexture: 'wood',
-    textureStrength: 0.85,
-    glassOpacity: 0.4,
-    colors: { ...palettes[5].colors }
-  },
+  minimalLoft,
   terraceHouse: {
     ...modernHouse,
     width: 7.8,
@@ -230,6 +233,27 @@ export const presets = {
       pergola: 'terrace',
     },
   },
+  mushroomHouse: {
+    ...minimalLoft,
+    floors: 1,
+    width: 4.1,
+    depth: 4.1,
+    floorHeight: 3.35,
+    foundationHeight: 0.22,
+    hasChimney: false,
+    hasSolarPanels: false,
+    hasAwning: false,
+    hasFlowerBoxes: false,
+    hasArchitecturalDetails: false,
+    balconyType: 'none',
+    wallTexture: 'stucco',
+    basePadding: 2.4,
+    textureStrength: 0.9,
+    showBase: false,
+    showFoliage: false,
+    colors: { wall: '#f0dfbb', accent: '#9b8262', roof: '#a64230', frame: '#5c3828', door: '#9b572e', glass: '#a9d8cf' },
+    mushroom: { ...mushroomDefaults },
+  },
 } satisfies Record<string, BuildingParameters>;
 
 export type PresetName = keyof typeof presets;
@@ -249,5 +273,6 @@ export function copyPreset(presetName: PresetName): BuildingParameters {
   if (windowLayout) parameters.windowLayout = { ...windowLayout, counts: { ...windowLayout.counts } };
   if (facadeWindowOptions) parameters.facadeWindowOptions = structuredClone(facadeWindowOptions);
   if (balconySides) parameters.balconySides = [...balconySides];
+  if (preset.mushroom) parameters.mushroom = structuredClone(preset.mushroom);
   return parameters;
 }

@@ -89,8 +89,8 @@ function createDataTexture(data: Uint8ClampedArray, width: number, height: numbe
 
 function createRealisticPair(source: TexturePair, key: SurfaceTexture): RealisticTextureSet {
   const detail = surfaceDefinitions[key];
-  const map = addSurfaceDetail(source.map, detail, detail.colorAmplitude);
-  const height = addSurfaceDetail(source.bump, detail, detail.bumpAmplitude);
+  const map = detail.colorAmplitude === 0 ? source.map : addSurfaceDetail(source.map, detail, detail.colorAmplitude);
+  const height = detail.bumpAmplitude === 0 ? source.bump : addSurfaceDetail(source.bump, detail, detail.bumpAmplitude);
   const canvas = height.image;
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Expected a height canvas.');
   const pixels = requireDrawingContext(canvas).getImageData(0, 0, canvas.width, canvas.height);
@@ -106,7 +106,23 @@ function createRealisticPair(source: TexturePair, key: SurfaceTexture): Realisti
 
 // Keep the original texture set intact; the viewport caches this alternative on first use.
 export function createRealisticTextures(source: ProceduralTextures): RealisticTextures {
+  const cache = new Map<SurfaceTexture, RealisticTextureSet>();
+  function organic(key: SurfaceTexture) {
+    const cached = cache.get(key);
+    if (cached) return cached;
+    const result = createRealisticPair(source[key], key); cache.set(key, result); return result;
+  }
   return {
+    get fungalCap() { return organic('fungalCap'); },
+    get fungalVelvet() { return organic('fungalVelvet'); },
+    get fungalWeathered() { return organic('fungalWeathered'); },
+    get fungalStem() { return organic('fungalStem'); },
+    get fungalGill() { return organic('fungalGill'); },
+    get fungalSpot() { return organic('fungalSpot'); },
+    get fungalVeined() { return organic('fungalVeined'); },
+    get fungalScaled() { return organic('fungalScaled'); },
+    get fungalFibrous() { return organic('fungalFibrous'); },
+    get fungalMoss() { return organic('fungalMoss'); },
     stucco: createRealisticPair(source.stucco, 'stucco'),
     brick: createRealisticPair(source.brick, 'brick'),
     concrete: createRealisticPair(source.concrete, 'concrete'),
