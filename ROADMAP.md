@@ -206,3 +206,5 @@ A primeira entrega proposta é a árvore frondosa. A ordem artística das primei
 ## Expansão Casa-cogumelo
 
 Veja [especificação das oito fases](docs/mushroom-decoration.md): portas/janelas, lanternas/chaminés, natureza, props, sockets, ampliações, magia e temas. Acompanhar entrega e validação por fase.
+
+- [ ] Completar as pendências da matriz v3 em [decoração da Casa-cogumelo](docs/mushroom-decoration.md#revisão-v3--primeira-implementação-transversal), com revisão artística e de encaixes antes do merge.

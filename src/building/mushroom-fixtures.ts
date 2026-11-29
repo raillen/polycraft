@@ -3,6 +3,7 @@ import { createBeveledBox } from './geometry';
 import { radialPoint } from './mushroom-geometry';
 import { deformOrganicPoint } from './mushroom-deformation';
 import type { BuildingContext } from './parts';
+import type { CreateMaterial } from './materials';
 import type { MushroomDecoration } from '../model/mushroom-decoration';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 
@@ -44,18 +45,19 @@ export function buildOpeningOrnaments(context:BuildingContext,style:string,door:
     if(style==='leaf' || style==='gothic') tube(name+'_Crest',[at(angle-half*.65,top-.2),at(angle,top+.09),at(angle+half*.65,top-.2)],.035,m.woodAccent);
   }
 }
-export function buildStyledLantern(context:BuildingContext,p:Three.Vector3,angle:number,decor:MushroomDecoration){
+export function buildStyledLantern(context:BuildingContext,p:Three.Vector3,angle:number,decor:MushroomDecoration,createMaterial:CreateMaterial,isNight:boolean){
   const {mesh,box,tube}=fixtureWriter(context),m=context.materials,s=decor.lanternSize;
+  const glow=createMaterial(decor.lanternColor,{emissive:decor.lanternIntensity*(isNight?1.2:.16),roughness:.28,metalness:0});
   const at=(y:number)=>p.clone().add(new Three.Vector3(0,y*s,0));
   const kind=decor.lantern;
   if(kind==='post') mesh('LanternPost',new Three.CylinderGeometry(.055*s,.085*s,p.y,8),m.trunk,new Three.Vector3(p.x,p.y*.5,p.z));
   else tube('LanternBracket',[p.clone().add(new Three.Vector3(-Math.sin(angle)*.23,.22*s,-Math.cos(angle)*.23)),at(.30),at(.15)],.035*s,kind==='branch'?m.trunk:m.darkMetal);
-  if(kind==='crystal') mesh('LanternCrystal',new Three.OctahedronGeometry(.19*s),m.warmBulb,p).scale.set(.7,1.4,.7);
+  if(kind==='crystal') mesh('LanternCrystal',new Three.OctahedronGeometry(.19*s),glow,p).scale.set(.7,1.4,.7);
   else if(kind==='mushroom'){
     mesh('LanternStem',new Three.CylinderGeometry(.04*s,.065*s,.24*s,8),m.trunk,at(-.10));
-    mesh('LanternMushroomCap',new Three.SphereGeometry(.17*s,12,6,0,Math.PI*2,0,Math.PI/2),m.warmBulb,at(.03));
+    mesh('LanternMushroomCap',new Three.SphereGeometry(.17*s,12,6,0,Math.PI*2,0,Math.PI/2),glow,at(.03));
   } else {
-    mesh('LanternGlow',new Three.CylinderGeometry(.105*s,.11*s,.22*s,kind==='firefly'?12:6),m.warmBulb,p);
+    mesh('LanternGlow',new Three.CylinderGeometry(.105*s,.11*s,.22*s,kind==='firefly'?12:6),glow,p);
     mesh('LanternRoof',new Three.ConeGeometry(.16*s,.12*s,8),m.darkMetal,at(.17));
     mesh('LanternBase',new Three.CylinderGeometry(.13*s,.13*s,.07*s,8),m.darkMetal,at(-.14));
     for(let i=0;i<4;i++){
@@ -64,13 +66,13 @@ export function buildStyledLantern(context:BuildingContext,p:Three.Vector3,angle
     }
   }
 }
-export function buildStyledChimney(context:BuildingContext,p:Three.Vector3,decor:MushroomDecoration,parameters:MushroomHouseParameters){
+export function buildStyledChimney(context:BuildingContext,p:Three.Vector3,decor:MushroomDecoration,parameters:MushroomHouseParameters,createMaterial:CreateMaterial){
   const {mesh,box,tube}=fixtureWriter(context),m=context.materials;
   const h=.78*decor.chimneyHeight, kind=decor.chimney;
   const top=p.clone().add(new Three.Vector3(0,h*.65,0));
   if(kind==='curved'||kind==='spiral'||kind==='copper'){
     const points=Array.from({length:7},(_,i)=>{const t=i/6;return p.clone().add(new Three.Vector3(kind==='spiral'?Math.sin(t*Math.PI*2)*.12:t*t*.35,-.16+t*h,kind==='spiral'?Math.sin(t*Math.PI)*.18:0));});
-    tube('OrganicChimneyStack',points,.19,kind==='copper'?m.woodAccent:m.foundation);
+    tube('OrganicChimneyStack',points,.19,kind==='copper'?createMaterial('#b87342',{roughness:.38,metalness:.78}):m.foundation);
     top.copy(points[points.length-1]!);
   }else {
     box('OrganicChimneyStack',.46,h,.46,m.foundation,p.clone().add(new Three.Vector3(0,h*.24,0)));

@@ -93,3 +93,5 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 
 
 - [Especificação de decoração da Casa-cogumelo (fases 1–8)](docs/mushroom-decoration.md).
+
+A versão experimental v3 acrescenta variantes de vãos, luminárias, chaminés, props, vegetação, temas e extensões iniciais. Consulte a matriz de entrega e pendências em [docs/mushroom-decoration.md](docs/mushroom-decoration.md).

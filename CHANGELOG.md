@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Primeira passagem pelas oito fases de decoração: variantes de vãos, lanternas/chaminés, natureza, props, distribuição seedada, extensões iniciais, emissão/fumaça e oito temas. Receita orgânica v3; especificação integral e lacunas registradas.
+
 - Documentado plano de decoração e arquitetura da Casa-cogumelo em oito fases, com critérios de aceitação.
 
 - Refinado o laboratório Casa-cogumelo com seis superfícies orgânicas PBR sob demanda, quatro perfis, dimensões ampliadas, escala independente, bend CPU em dois eixos, torção, contagem de manchas/lamelas e acabamento selecionável. Receita orgânica v2; modelos convencionais preservados.

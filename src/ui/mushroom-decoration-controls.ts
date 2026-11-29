@@ -23,12 +23,13 @@ export function bindMushroomDecoration(panel:HTMLElement,actions:Actions){
   for(const value of decorationOptions.theme)theme.append(new Option(names[value]??value,value));
   row('Tema (aplicar combinação)',theme);readers.push(d=>{theme.value=d.theme});
   theme.addEventListener('change',()=>{const p=actions.getParameters();if(!p.mushroom)return;const key=theme.value as MushroomDecoration['theme'];const preset=mushroomThemes[key];if(!preset)return;actions.setParameters({...p,colors:{...preset.colors},mushroom:{...p.mushroom,capFinish:preset.finish,decoration:normalizeDecoration({...decorationDefaults,...preset.decoration,theme:key})}});refresh()});
-  const numericLabels={density:'Densidade de props',moss:'Musgo e raízes',wear:'Desgaste',magic:'Intensidade mágica',doorWidth:'Largura da porta ×',doorHeight:'Altura da porta ×',windowSize:'Tamanho das janelas ×',lanternSize:'Tamanho das lanternas ×',chimneyHeight:'Altura da chaminé ×'};
+  const numericLabels={density:'Densidade de props',moss:'Musgo e raízes',wear:'Desgaste',magic:'Intensidade mágica',doorWidth:'Largura da porta ×',doorHeight:'Altura da porta ×',windowSize:'Tamanho das janelas ×',lanternSize:'Tamanho das lanternas ×',lanternIntensity:'Intensidade das lanternas',chimneyHeight:'Altura da chaminé ×'};
   for(const key of Object.keys(numericLabels) as (keyof typeof numericLabels)[]){
     const input=document.createElement('input');input.type='number';input.className='parameter-exact';input.id='mushroom-decor-'+key;
     const [min,max,step]=decorationRanges[key];input.min=String(min);input.max=String(max);input.step=String(step);input.required=true;
     row(numericLabels[key],input);input.addEventListener('change',()=>{if(input.validity.valid)commit(key,input.valueAsNumber);else input.reportValidity()});readers.push(d=>{input.value=String(d[key])});
   }
+  const color=document.createElement('input');color.type='color';color.id='mushroom-decor-lanternColor';row('Cor das lanternas',color);color.addEventListener('change',()=>commit('lanternColor',color.value));readers.push(d=>{color.value=d.lanternColor});
   for(const [key,label] of [['smoke','Fumaça animada'],['gardenProps','Props de jardim'],['awning','Toldo de folha'],['balcony','Deck elevado e acesso'],['annex','Cogumelo secundário']] as const){const input=document.createElement('input');input.type='checkbox';input.id='mushroom-decor-'+key;row(label,input);input.addEventListener('change',()=>commit(key,input.checked));readers.push(d=>{input.checked=d[key]});}
   function refresh(){const p=actions.getParameters();fields.hidden=!p.mushroom;if(p.mushroom)for(const read of readers)read(normalizeDecoration(p.mushroom.decoration));}
   return refresh;

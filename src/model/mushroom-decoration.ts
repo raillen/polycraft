@@ -15,18 +15,18 @@ export interface MushroomDecoration {
   theme: DecorationStyle<'theme'>;
   density: number; moss: number; wear: number; magic: number;
   doorWidth: number; doorHeight: number; windowSize: number;
-  lanternSize: number; chimneyHeight: number;
+  lanternSize: number; chimneyHeight: number; lanternIntensity: number; lanternColor: string;
   balcony: boolean; awning: boolean; annex: boolean; smoke: boolean; gardenProps: boolean;
 }
 export const decorationDefaults: Readonly<MushroomDecoration> = {
   door: 'arched', window: 'arched', lantern: 'iron', chimney: 'stone', theme: 'forest',
   density: .55, moss: .25, wear: .15, magic: .1, doorWidth: 1, doorHeight: 1, windowSize: 1,
-  lanternSize: 1, chimneyHeight: 1, balcony: false, awning: false, annex: false, smoke: false, gardenProps: true,
+  lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: true,
 };
 export const decorationRanges = {
   density: [0,1,.05], moss: [0,1,.05], wear: [0,1,.05], magic: [0,1,.05],
   doorWidth: [.7,1.4,.05], doorHeight: [.7,1.25,.05], windowSize: [.65,1.35,.05],
-  lanternSize: [.65,1.5,.05], chimneyHeight: [.65,1.7,.05],
+  lanternSize: [.65,1.5,.05], chimneyHeight: [.65,1.7,.05], lanternIntensity: [0,1,.05],
 } as const;
 export function normalizeDecoration(input?: Partial<MushroomDecoration>): MushroomDecoration {
   const result = {...decorationDefaults};
@@ -42,6 +42,7 @@ export function normalizeDecoration(input?: Partial<MushroomDecoration>): Mushro
   for (const key of ['balcony','awning','annex','smoke','gardenProps'] as const) {
     if (typeof input?.[key] === 'boolean') result[key] = input[key];
   }
+  if (typeof input?.lanternColor==='string' && /^#[0-9a-f]{6}$/i.test(input.lanternColor)) result.lanternColor=input.lanternColor;
   return result;
 }
 

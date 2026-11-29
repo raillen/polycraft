@@ -32,3 +32,18 @@ Forest Cottage (madeira, pedra, flores, luz quente); Witch House (poções, cham
 - Rodar npm test, npm run build e uma sessão WebGL; capturas dia/noite, Standard e Realistic Low Poly. Comparar com presets existentes, revisar manualmente artefatos e proporções.
 - Publicar apenas revisão fixa no laboratório /mushroom-house/; não mesclar gerador sem revisão.
 - Registrar entrega e pendências por fase. Variantes simplificadas não equivalem à implementação integral de todos os controles e acessórios.
+
+## Revisão v3 — primeira implementação transversal
+
+| Fase | Entrega v3 | Pendência para aceite integral |
+| --- | --- | --- |
+| 1 | 9 portas e 9 janelas de caule, contornos variáveis, ornamentos e dimensões globais | Mansarda real, posição e estilo por janela, ferragens/molduras avançadas, abertura funcional, cortinas/floreiras e vitrais refinados |
+| 2 | 6 lanternas e 6 chaminés, tamanho, altura da chaminé, cor/intensidade de lanternas e fumaça | Correntes e posições individuais, refinamento de cobre/vidros, revisão de todos os encaixes |
+| 3 | Musgo de base e chapéu, raízes, heras, pequenos cogumelos e samambaias simplificados | Líquens, desgaste localizado por máscara, vegetação detalhada e cobertura real |
+| 4 | 18 famílias simples de props, incluindo barril, caixote, banco, floreira, sinal, cogumelo, cristal, samambaia, balde, cesto, lenha, caldeirão, poção, correio, poço, mesa/livro, regador e pedra rúnica | Restante do catálogo de objetos, cercas, lagos, balanços, redes, etc.; refinamento de geometria e distribuição |
+| 5 | Sockets de jardim seedados com reserva da entrada e distância mínima; acessórios da parede acompanham bend | Sockets universais de parede/cobertura, colisão de envelopes de todos os acessórios e depuração visual |
+| 6 | Deck elevado com degraus, toldo de folha, cogumelo secundário decorativo | Escada espiral real, varanda curva com acesso habitacional, pontes e anexo habitável |
+| 7 | Emissão nas lamelas/manchas e lanternas, fumaça animada ancorada | Esporos e partículas adicionais, variações de cor e intensidade independentes, revisão noturna |
+| 8 | Oito temas selecionáveis com paletas e combinações editáveis | Neve geométrica, engrenagens, corvos, membranas e demais detalhes exclusivos; avaliação artística |
+
+O painel Arquitetura oferece as opções v3; a aba Geometria mantém os controles da v2. A seleção explícita de tema redefine as escolhas decorativas e cores, mas não dimensões. Os tubos e curvas utilizam a geometria de trajetória do Three.js ([TubeGeometry](https://threejs.org/docs/pages/TubeGeometry.html)). Os temas não são réplicas de construções existentes. A v3 é uma primeira passagem em todas as fases, não a conclusão integral de toda a especificação.

@@ -185,7 +185,7 @@ function capProfiles(shape: HouseShape, parameters: MushroomHouseParameters) {
   return { underside, crown };
 }
 
-function buildCap(context: BuildingContext, shape: HouseShape, parameters: MushroomHouseParameters, materials: OrganicMaterials) {
+function buildCap(context: BuildingContext, shape: HouseShape, parameters: MushroomHouseParameters, materials: OrganicMaterials, createMaterial: CreateMaterial) {
   const firstCapPart = context.buildingGroup.children.length;
   const { underside, crown } = capProfiles(shape, parameters);
   addSurface(context, createRadialProfile(underside), materials.underside, 'CapUnderside');
@@ -223,7 +223,7 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
   if (parameters.chimney) {
     const position = radialPoint(-1.2, shape.capRadius*.38,0);
     position.y = sampleProfileHeight(crown,Math.hypot(position.x,position.z));
-    buildStyledChimney(context, position, normalizeDecoration(parameters.decoration), parameters);
+    buildStyledChimney(context, position, normalizeDecoration(parameters.decoration), parameters, createMaterial);
   }
 }
 
@@ -258,10 +258,10 @@ function buildGround(context: BuildingContext, shape: HouseShape) {
   }
 }
 
-function buildLanterns(context: BuildingContext, shape: HouseShape, decor: MushroomDecoration) {
+function buildLanterns(context: BuildingContext, shape: HouseShape, decor: MushroomDecoration, createMaterial: CreateMaterial, isNight: boolean) {
   for (const side of [-1,1]) {
     const angle = side*.56, height = foundationHeight+1.42;
-    buildStyledLantern(context,radialPoint(angle,shape.radiusAt(height)+.20,height),angle,decor);
+    buildStyledLantern(context,radialPoint(angle,shape.radiusAt(height)+.20,height),angle,decor,createMaterial,isNight);
   }
 }
 
@@ -274,8 +274,8 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   buildGardenDecor(context,shape,parameters,decor);
   const groundParts = context.buildingGroup.children.length;
   buildStem(context, shape, planOpenings(shape, parameters.windowCount, decor), materials);
-  buildCap(context, shape, parameters, materials);
-  if (parameters.lanterns) buildLanterns(context, shape, decor);
+  buildCap(context, shape, parameters, materials, createMaterial);
+  if (parameters.lanterns) buildLanterns(context, shape, decor, createMaterial, isNight);
   buildWallNature(context,shape,parameters,decor);
   buildOrganicExtensions(context,shape,decor,createMaterial);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
