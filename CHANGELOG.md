@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Casa-cogumelo v6: exportação GLB PBR, mansarda volumétrica, laje com abertura e escada interna com guarda-corpo e patamar; reservas adicionais aproximadas no chapéu.
+
 - Adicionadas porta articulada, paredes internas simplificadas e segundo pavimento opcional com laje e janelas; sem circulação interna completa.
 
 - Casa-cogumelo v5: cenário desativado no preset, onze paletas e quatro novos materiais PBR, janelas individuais e ornamentos, claraboia e janela na cobertura, deck curvo, acesso por escada curva, ponte para anexo decorativo, reservas de vãos e controles de posição/fumaça.

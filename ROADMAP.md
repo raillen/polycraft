@@ -214,3 +214,5 @@ Veja [especificação das oito fases](docs/mushroom-decoration.md): portas/janel
 - Casa-cogumelo v5: priorizar asset isolado, revisar janelas/claraboias e anexos, acabamento e encaixes. Composição de cenário fica fora do escopo de desenvolvimento atual.
 
 - Revisar porta articulada e segundo pavimento; desenvolver circulação interna e interiores antes de declarar anexo habitável.
+
+- Revisar visualmente a mansarda, circulação interna e GLB da v6; validar reimportação externa, colisões e máscaras de acabamento antes do aceite final.

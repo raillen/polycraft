@@ -248,7 +248,8 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
     const angle = index * 2.399963 + random() * 0.14;
     const distance = shape.capRadius * (0.13 + 0.66 * Math.sqrt((index + 0.5) / spotCount));
     const radius = shape.capRadius * (0.035 + random() * 0.035) * Math.min(1, Math.sqrt(15 / Math.max(1, spotCount)));
-    if(roofWindow && Math.cos(angle)<-.86 && distance>shape.capRadius*.47 && distance<shape.capRadius*.86)continue;
+    if(roofWindow && Math.cos(angle)<-.80 && distance+radius>shape.capRadius*.50 && distance-radius<shape.capRadius*.83)continue;
+    if(parameters.chimney){const chimney=radialPoint(decor.chimneyAngle??-1.2,shape.capRadius*.38,0);const spot=radialPoint(angle,distance,0);if(spot.distanceTo(chimney)<radius+.36)continue;}
     addSurface(context, createCapSpot(Math.sin(angle) * distance, Math.cos(angle) * distance, radius, crown, random() * tau), materials.spot, 'CapSpot_' + index);
   }
   buildCapNature(context,shape,parameters,normalizeDecoration(parameters.decoration),crown);
