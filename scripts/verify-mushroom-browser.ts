@@ -75,6 +75,8 @@ try {
     await page.locator('#mushroom-palette').selectOption('gold');
     await page.locator('#inspector-tab-architecture').click();
     await page.locator('#mushroom-decor-upperStorey').check();
+    await page.locator('#mushroom-decor-dormer').check();
+    await page.locator('#mushroom-decor-interiorStairs').check();
     const glbDownload=page.waitForEvent('download');
     await page.locator('#btn-export-glb').click();
     await (await glbDownload).saveAs(destination+'/mushroom.glb');

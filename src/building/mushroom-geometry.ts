@@ -171,3 +171,33 @@ export function createRoofWindow(profile:readonly ProfilePoint[], segments=48) {
   }
   return {frame:frame.finish(),glass:glass.finish(),omitCell:(r:number,c:number)=>r===row&&c>=first&&c<last};
 }
+
+/** A projecting gabled dormer sharing the roof window's exact cell reservation. */
+export function createDormer(profile:readonly ProfilePoint[],segments=48){
+  const row=3,first=segments/2-2,last=segments/2+2;
+  const roof=new SurfaceBuilder(),walls=new SurfaceBuilder(),frame=new SurfaceBuilder(),glass=new SurfaceBuilder();
+  const frontLeft=radialPoint(first/segments*tau,profile[row]!.radius,profile[row]!.height);
+  const frontRight=radialPoint(last/segments*tau,profile[row]!.radius,profile[row]!.height);
+  const backLeft=radialPoint(first/segments*tau,profile[row+1]!.radius,profile[row+1]!.height);
+  const backRight=radialPoint(last/segments*tau,profile[row+1]!.radius,profile[row+1]!.height);
+  const width=frontLeft.distanceTo(frontRight),height=Math.min(.85,Math.max(.35,width*.55));
+  const lift=(p:Three.Vector3,y:number)=>p.clone().add(new Three.Vector3(0,y,0));
+  const frontTopLeft=lift(frontLeft,height),frontTopRight=lift(frontRight,height);
+  const backTopLeft=lift(backLeft,height*.25),backTopRight=lift(backRight,height*.25);
+  const frontRidge=lift(frontTopLeft.clone().lerp(frontTopRight,.5),height*.38);
+  const backRidge=lift(backTopLeft.clone().lerp(backTopRight,.5),height*.28);
+  const vert=(p:Three.Vector3,u=0,v=0):Vertex=>({position:p,u,v});
+  const quad=(surface:SurfaceBuilder,a:Three.Vector3,b:Three.Vector3,c:Three.Vector3,d:Three.Vector3)=>{
+    surface.quad(vert(a,0,0),vert(b,width*.45,0),vert(c,width*.45,height*.45),vert(d,0,height*.45));
+    surface.quad(vert(a,0,0),vert(d,0,height*.45),vert(c,width*.45,height*.45),vert(b,width*.45,0));
+  };
+  quad(roof,frontTopLeft,frontRidge,backRidge,backTopLeft);quad(roof,frontRidge,frontTopRight,backTopRight,backRidge);
+  quad(walls,frontLeft,frontTopLeft,backTopLeft,backLeft);quad(walls,frontRight,backRight,backTopRight,frontTopRight);
+  quad(walls,backLeft,backRight,backTopRight,backTopLeft);
+  for(const [a,b,c] of [[frontTopLeft,frontTopRight,frontRidge],[backTopLeft,backRidge,backTopRight]] as const){walls.triangle(vert(a),vert(b),vert(c));walls.triangle(vert(a),vert(c),vert(b));}
+  const p=(u:number,v:number)=>frontLeft.clone().lerp(frontRight,u).add(new Three.Vector3(0,height*v,-.015));
+  quad(frame,p(0,0),p(.12,0),p(.12,1),p(0,1));quad(frame,p(.88,0),p(1,0),p(1,1),p(.88,1));
+  quad(frame,p(.12,0),p(.88,0),p(.88,.13),p(.12,.13));quad(frame,p(.12,.87),p(.88,.87),p(.88,1),p(.12,1));
+  quad(glass,p(.12,.13),p(.88,.13),p(.88,.87),p(.12,.87));quad(frame,p(.48,.13),p(.52,.13),p(.52,.87),p(.48,.87));
+  return {frame:frame.finish(),glass:glass.finish(),walls:walls.finish(),roof:roof.finish(),omitCell:(r:number,c:number)=>r===row&&c>=first&&c<last};
+}

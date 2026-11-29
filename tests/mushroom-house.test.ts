@@ -54,7 +54,7 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
-    assert.equal(recipe.generatorVersion, 5);
+    assert.equal(recipe.generatorVersion, 6);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
@@ -170,4 +170,15 @@ test('segundo pavimento e porta articulada preservam aberturas',()=>{
   const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
   try{assert.ok(result.buildingGroup.getObjectByName('OrganicSecondFloor'));assert.ok(result.buildingGroup.getObjectByName('Window_10_Inset'));assert.ok(result.buildingGroup.getObjectByName('InnerWall_10')||result.buildingGroup.getObjectByName('InnerArch_10'));const door=result.buildingGroup.getObjectByName('Door_Inset');assert.ok(door);assert.ok(Math.abs(door.rotation.y)>.5);}
   finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
+});
+
+test('mansarda volumétrica e escada interna com abertura na laje',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);p.mushroom.stemHeight=5.5;
+  p.mushroom.decoration=normalizeDecoration({dormer:true,upperStorey:true,interiorStairs:true});
+  const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
+  try{
+    for(const name of ['DormerRoof','DormerWalls','RoofWindowGlass','InteriorStairColumn','InteriorStairTread_0','UpperFloorGuard','OrganicSecondFloor'])assert.ok(result.buildingGroup.getObjectByName(name),name);
+    const floor=result.buildingGroup.getObjectByName('OrganicSecondFloor');assert.ok(floor instanceof Three.Mesh);
+    const positions=floor.geometry.getAttribute('position');for(let i=0;i<positions.count;i++)assert.ok(Math.hypot(positions.getX(i),positions.getZ(i))>.6);
+  }finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
 });
