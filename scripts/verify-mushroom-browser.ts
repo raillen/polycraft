@@ -67,6 +67,14 @@ try {
     await page.locator('#mushroom-decor-annex').check();
     await page.locator('#mushroom-decor-spiralStairs').check();
     await page.locator('#mushroom-decor-bridge').check();
+    await page.locator('#mushroom-decor-doorOpening').fill('45');
+    await page.locator('#mushroom-decor-doorOpening').press('Tab');
+    await page.locator('#inspector-tab-geometry').click();
+    await page.locator('#mushroom-stemHeight').fill('5.2');
+    await page.locator('#mushroom-stemHeight').press('Tab');
+    await page.locator('#mushroom-palette').selectOption('gold');
+    await page.locator('#inspector-tab-architecture').click();
+    await page.locator('#mushroom-decor-upperStorey').check();
     await page.waitForTimeout(700);
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/decorated-witch.png' });
     await page.locator('#mushroom-decor-theme').selectOption('bio');

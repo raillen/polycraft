@@ -212,3 +212,5 @@ Veja [especificação das oito fases](docs/mushroom-decoration.md): portas/janel
 - Ajuste v4 de contorções: limites reduzidos e sorteio conservador. Próxima prioridade: revisão de encaixes, vãos individuais e acabamento PBR, antes de ampliações habitáveis. Consulte [pendências das oito fases](docs/mushroom-decoration.md).
 
 - Casa-cogumelo v5: priorizar asset isolado, revisar janelas/claraboias e anexos, acabamento e encaixes. Composição de cenário fica fora do escopo de desenvolvimento atual.
+
+- Revisar porta articulada e segundo pavimento; desenvolver circulação interna e interiores antes de declarar anexo habitável.

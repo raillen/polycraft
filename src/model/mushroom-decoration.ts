@@ -22,6 +22,8 @@ export interface MushroomDecoration {
   windows?: MushroomWindowOverride[];
   skylight?: boolean;
   roofWindow?: boolean;
+  upperStorey?: boolean;
+  doorOpening?: number;
   spiralStairs?: boolean;
   bridge?: boolean;
   lanternAngle?: number;
@@ -32,12 +34,12 @@ export interface MushroomDecoration {
 export const decorationDefaults: Readonly<MushroomDecoration> = {
   door: 'arched', window: 'arched', lantern: 'iron', chimney: 'stone', theme: 'forest',
   density: .55, moss: .25, wear: .15, magic: .1, doorWidth: 1, doorHeight: 1, windowSize: 1,
-  lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: false, skylight:false, roofWindow:false, spiralStairs:false, bridge:false, lanternAngle:.56, chimneyAngle:-1.2, smokeDensity:.5,
+  lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: false, skylight:false, roofWindow:false, upperStorey:false, doorOpening:0, spiralStairs:false, bridge:false, lanternAngle:.56, chimneyAngle:-1.2, smokeDensity:.5,
 };
 export const decorationRanges = {
   density: [0,1,.05], moss: [0,1,.05], wear: [0,1,.05], magic: [0,1,.05],
   doorWidth: [.7,1.4,.05], doorHeight: [.7,1.25,.05], windowSize: [.65,1.35,.05],
-  lanternSize: [.65,1.5,.05], chimneyHeight: [.65,1.7,.05], lanternIntensity: [0,1,.05], lanternAngle:[.48,.68,.01], chimneyAngle:[-3.14,3.14,.01], smokeDensity:[0,1,.05],
+  lanternSize: [.65,1.5,.05], chimneyHeight: [.65,1.7,.05], lanternIntensity: [0,1,.05], lanternAngle:[.48,.68,.01], chimneyAngle:[-3.14,3.14,.01], smokeDensity:[0,1,.05], doorOpening:[0,75,5],
 } as const;
 export function normalizeDecoration(input?: Partial<MushroomDecoration>): MushroomDecoration {
   const result = {...decorationDefaults};
@@ -56,6 +58,7 @@ export function normalizeDecoration(input?: Partial<MushroomDecoration>): Mushro
   if (typeof input?.lanternColor==='string' && /^#[0-9a-f]{6}$/i.test(input.lanternColor)) result.lanternColor=input.lanternColor;
   result.skylight = input?.skylight === true;
   result.roofWindow = input?.roofWindow === true;
+  result.upperStorey = input?.upperStorey === true;
   result.spiralStairs = input?.spiralStairs === true;
   result.bridge = input?.bridge === true;
   if(Array.isArray(input?.windows)) result.windows=input.windows.slice(0,6).map(entry=>{

@@ -49,7 +49,7 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.equal(names.filter(name => /^Window_\d+_Inset$/.test(name)).length, input.windowCount);
     assert.equal(names.filter(name => name.startsWith('OpeningReveal_')).length, input.windowCount + 1);
     const stats = getBuildingStatistics(groups.buildingGroup);
-    assert.ok(stats.triangles > 1000 && stats.triangles < 70000, String(stats.triangles));
+    assert.ok(stats.triangles > 1000 && stats.triangles < 120000, String(stats.triangles));
     const bounds = new Three.Box3().setFromObject(groups.buildingGroup);
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
@@ -162,5 +162,12 @@ test('janela de cobertura e acessos anexados',()=>{
   const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);p.mushroom.decoration=normalizeDecoration({roofWindow:true,balcony:true,spiralStairs:true,annex:true,bridge:true,smoke:true,smokeDensity:.8});
   const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
   try{for(const name of ['RoofWindowGlass','RoofWindowFrame','OrganicBalconyDeck','StairSupport','AnnexBridgePlank'])assert.ok(result.buildingGroup.getObjectByName(name),name);assert.equal(result.smokePuffs.length,8);}
+  finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
+});
+
+test('segundo pavimento e porta articulada preservam aberturas',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);p.mushroom.stemHeight=5.2;p.mushroom.decoration=normalizeDecoration({upperStorey:true,doorOpening:55});
+  const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
+  try{assert.ok(result.buildingGroup.getObjectByName('OrganicSecondFloor'));assert.ok(result.buildingGroup.getObjectByName('Window_10_Inset'));assert.ok(result.buildingGroup.getObjectByName('InnerWall_10')||result.buildingGroup.getObjectByName('InnerArch_10'));const door=result.buildingGroup.getObjectByName('Door_Inset');assert.ok(door);assert.ok(Math.abs(door.rotation.y)>.5);}
   finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
 });

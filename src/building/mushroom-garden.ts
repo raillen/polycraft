@@ -123,6 +123,7 @@ export function buildCapNature(context:BuildingContext,shape:OrganicShape,p:Mush
   for(let i=0;i<count;i++){
     const angle=i*2.399963, r=shape.capRadius*(.52+random()*.32);
     const radius=.10+random()*.16;
+    if(d.roofWindow&&Math.cos(angle)<-.86&&r>shape.capRadius*.47&&r<shape.capRadius*.86)continue;
     addPart(group,createCapSpot(Math.sin(angle)*r,Math.cos(angle)*r,radius,crown,random()*6),m.darkFoliage,[0,0,0],[0,0,0],'CapMoss_'+i,false,.45,true);
   }
 }

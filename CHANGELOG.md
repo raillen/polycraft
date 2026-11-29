@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Adicionadas porta articulada, paredes internas simplificadas e segundo pavimento opcional com laje e janelas; sem circulação interna completa.
+
 - Casa-cogumelo v5: cenário desativado no preset, onze paletas e quatro novos materiais PBR, janelas individuais e ornamentos, claraboia e janela na cobertura, deck curvo, acesso por escada curva, ponte para anexo decorativo, reservas de vãos e controles de posição/fumaça.
 
 - Suavizadas as contorções da Casa-cogumelo: bend ±0,25 m por eixo, torção ±6°, assimetria até 0,22, ondulação menor, sorteio conservador e botão Zerar contorções. Receita orgânica v4, dimensões manuais preservadas.

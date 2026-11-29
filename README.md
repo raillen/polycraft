@@ -99,3 +99,5 @@ A versão experimental v3 acrescenta variantes de vãos, luminárias, chaminés,
 O ajuste v4 suaviza bend (±0,25 m/eixo), torção (±6°) e assimetria, com sorteio mais conservador e botão Zerar contorções. Os limites de largura/profundidade manual permanecem.
 
 A v5 prioriza a casa isolada: paletas e acabamentos adicionais, janelas individuais, claraboia, janela de cobertura, deck e escada curva, anexo decorativo com ponte opcional. O cenário é opcional; consulte a ficha para limitações.
+
+Também disponíveis na v5: porta articulada e segundo pavimento opcional (caule ≥4,8 m), sem interior completo.
