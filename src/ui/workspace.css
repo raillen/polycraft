@@ -400,8 +400,19 @@
   font-size: 1.02rem;
   font-weight: 700;
 }
-.about-document h3 { margin-block: 1.1rem 0.4rem; font-size: 0.9rem; font-weight: 700; }
-.about-document h4 { margin-block: 0.9rem 0.35rem; font-size: 0.84rem; font-weight: 700; }
+.about-document h3 {
+  margin-block: 1.6rem 0.5rem;
+  color: var(--studio-accent);
+  font-size: 1rem;
+  font-weight: 750;
+}
+.about-document h4 {
+  margin-block: 1.35rem 0.4rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--studio-line);
+  font-size: 0.95rem;
+  font-weight: 750;
+}
 .about-document p { margin-block: 0.5rem; }
 .about-document ul,
 .about-document ol { margin-block: 0.5rem; padding-inline-start: 1.25rem; }

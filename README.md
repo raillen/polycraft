@@ -134,11 +134,13 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [Pendências ativas](docs/pendencias.md) reúne o backlog acionável, com a próxima construção, materiais, exportação, desempenho e validação.
 - [Linha de base geométrica](docs/geometria-fase-1.md) registra as correções verificadas, as métricas de referência e a compatibilidade dos presets.
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
-- [ROADMAP.md](ROADMAP.md) registra o que falta na pesquisa técnica, o pacote de expansão e o planejamento de animação, exportação game-ready/Three.js, sprites e interiores.
+- [ROADMAP.md](ROADMAP.md) organiza casas, prédios e imóveis por categoria, com checkboxes por ficha para geometria, fachada, materiais, encaixes, receita, LOD e exportação. Também cobre animação, exportação, sprites e interiores.
+- [Roadmap de props e ambientes](docs/roadmap-props-ambientes.md) reúne props, vegetação, fauna, terreno, veículos e composições fora do escopo das construções.
+- [Arquivo do roadmap anterior](docs/roadmap-arquivo-2026-11-29.md) preserva a versão anterior do documento.
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
 - [Contrato das receitas JSON](docs/receitas-json.md) descreve versões, migração, seed e validação.
 - [Linha de base de desempenho](docs/performance-baseline.md) registra a medição de reconstrução por preset.
-- [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no roadmap; não representa categorias já disponíveis no editor.
+- [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no [roadmap de props e ambientes](docs/roadmap-props-ambientes.md); não representa categorias já disponíveis no editor.
 
 - [Catálogo de expansão arquitetônica](docs/architecture/README.md): 60 fichas propostas de edifícios convencionais, orgânicos, fantásticos e de ficção científica, com controles, motores, materiais, critérios de aceite e referências pesquisadas. Complementa P0–P4; não indica modelos implementados.
 

@@ -1,12 +1,12 @@
 # Catálogo de expansão procedural do PolyCraft
 
-[README principal](../../README.md) · [Roadmap](../../ROADMAP.md)
+[README principal](../../README.md) · [Roadmap de construções](../../ROADMAP.md) · [Roadmap de props](../roadmap-props-ambientes.md)
 
 Plano de expansão além de casas e prédios, consolidado da análise de 27/11/2026. **138 famílias e composições planejadas**, não assets já entregues. Variantes podem gerar muitos presets. A ordem é uma proposta estratégica baseada em reutilização, impacto visual e complexidade, não pesquisa de mercado.
 
 ## Expansão arquitetônica complementar
 
-O [catálogo arquitetônico](../architecture/README.md) detalha 60 arquétipos de construções convencionais e experimentais. Há sobreposição com este catálogo de 138 famílias; não somar os totais como itens únicos. Reutilizar contratos, motores e geradores P0–P4 e manter o acompanhamento no roadmap.
+O [catálogo arquitetônico](../architecture/README.md) detalha 60 arquétipos de construções convencionais e experimentais. Há sobreposição com este catálogo de 138 famílias; não somar os totais como itens únicos. Reutilizar contratos, motores e geradores P0–P4 e manter o acompanhamento no [roadmap de props](../roadmap-props-ambientes.md).
 
 ## Documentos
 
@@ -76,7 +76,7 @@ Notas subjetivas de 0 a 10. Pontuação = utilidade × 0,40 + impacto × 0,35 + 
 8. Assets complexos: pontes, veículos, mecanismos.
 9. Composição de mundos: jardins, florestas, fazendas, vilas, cidades e dioramas.
 
-Prioridade não é cronograma nem dependência rígida. Pequenos props P1 podem entrar antes da infraestrutura P0 mais complexa, caso reutilizem motores já entregues. Não marcar famílias como disponíveis até que geração, UI, testes e exportação estejam validados. Registre status de entrega no roadmap e no changelog, não em cópias divergentes.
+Prioridade não é cronograma nem dependência rígida. Pequenos props P1 podem entrar antes da infraestrutura P0 mais complexa, caso reutilizem motores já entregues. Não marcar famílias como disponíveis até que geração, UI, testes e exportação estejam validados. Registre status de entrega no [roadmap de props e ambientes](../roadmap-props-ambientes.md) e no changelog, não em cópias divergentes.
 
 ## Primeira entrega recomendada
 

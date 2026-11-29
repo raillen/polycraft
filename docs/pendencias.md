@@ -34,11 +34,11 @@
 
 As frentes abaixo ainda não são um backlog de implementação; servem para analisar escopo, dependências e critérios de aceite antes de entrar na fila.
 
-- [ ] [Animação de componentes e exportação game-ready/Three.js](../ROADMAP.md#animação-exportação-e-interiores-planejado): portas, janelas, venezianas e persianas animadas; pacotes para engines e para Three.js.
-- [ ] [Estúdio de sprites e materiais por elemento](../ROADMAP.md#animação-exportação-e-interiores-planejado): vistas isométrica, top-down e side-scroll; sobrescrita de materiais por elemento.
-- [ ] [Personalização de interiores](../ROADMAP.md#animação-exportação-e-interiores-planejado): paredes internas, cômodos, móveis, eletrônicos e acabamentos por ambiente.
+- [ ] [Animação de componentes](../ROADMAP.md#animação-de-componentes) e [exportação game-ready](../ROADMAP.md#exportação-game-ready)/[Three.js](../ROADMAP.md#exportação-threejs): portas, janelas, venezianas e persianas animadas; pacotes para engines e para Three.js.
+- [ ] [Estúdio de sprites](../ROADMAP.md#estúdio-de-sprites) e [materiais por elemento](../ROADMAP.md#materiais-por-elemento): vistas isométrica, top-down e side-scroll; sobrescrita de materiais por elemento.
+- [ ] [Personalização de interiores](../ROADMAP.md#personalização-de-interiores): paredes internas, cômodos, móveis, eletrônicos e acabamentos por ambiente.
 
 ## Expansão planejada
 
-- [ ] Escolher e implementar a próxima ficha depois do A02. O [catálogo de 60 arquétipos](architecture/README.md) organiza as ondas; o [pacote de 138 famílias de props](props/README.md) segue as prioridades P0–P4.
+- [ ] Escolher e implementar a próxima ficha depois do A02. O [catálogo de 60 arquétipos](architecture/README.md) organiza as construções; o [roadmap de props e ambientes](roadmap-props-ambientes.md) acompanha as 138 famílias P0–P4.
 - [ ] Definir o contrato de `AssetRecipe` para a expansão procedural de props, reutilizando o PRNG determinístico e as receitas versionadas já existentes.

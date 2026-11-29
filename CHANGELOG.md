@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.4 — 29/11/2026
+
+- Reorganizado o roadmap em um documento focado em construções e imóveis, com 72 entradas separadas por categoria e checkboxes de implementação por imóvel.
+- O roadmap anterior foi preservado em [docs/roadmap-arquivo-2026-11-29.md](docs/roadmap-arquivo-2026-11-29.md).
+- Props, mobiliário, vegetação, fauna, terreno, veículos e composições de ambiente foram movidos para [docs/roadmap-props-ambientes.md](docs/roadmap-props-ambientes.md).
+- O novo roadmap marca 6 modelos implementados (5 presets e Casa-cogumelo) e 59 fichas pendentes do catálogo, além de 7 estilos sem ficha própria.
+- README, pendências e catálogo de props apontam para os novos documentos.
+
 ## 0.2.0-alpha.3 — 29/11/2026
 
 - O roadmap ganhou frentes de planejamento para animação de portas, janelas, venezianas e persianas; exportação game-ready e pronta para Three.js; estúdio de sprites em vistas isométrica, top-down e side-scroll; materiais por elemento; e personalização de interiores com paredes, cômodos, móveis, eletrônicos, cores, pisos e azulejos.
