@@ -4,15 +4,16 @@ import type { ProceduralTextures } from './textures';
 import { surfaceDefinitions } from '../model/surfaces';
 import type { SurfaceDefinition, SurfaceTextureKey } from '../model/surfaces';
 import { deriveSurfaceMaps } from './pbr-maps';
+import { getRealisticAssetImages } from './realistic-assets';
 
 export type SurfaceTexture = SurfaceTextureKey;
 type TexturePair = ProceduralTextures[SurfaceTexture];
 
 export interface RealisticTextureSet {
   map: Three.Texture;
-  normal: Three.CanvasTexture;
-  orm: Three.CanvasTexture;
-  height: Three.CanvasTexture;
+  normal: Three.Texture;
+  orm: Three.Texture;
+  height: Three.Texture;
 }
 
 export type RealisticTextures = Record<SurfaceTexture, RealisticTextureSet>;
@@ -87,6 +88,26 @@ function createDataTexture(data: Uint8ClampedArray, width: number, height: numbe
   return texture;
 }
 
+function createImageTexture(image: HTMLImageElement, encoding: Three.TextureEncoding) {
+  const texture = new Three.Texture(image);
+  texture.wrapS = texture.wrapT = Three.RepeatWrapping;
+  texture.encoding = encoding;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createRealisticPairFromImages(key: SurfaceTexture): RealisticTextureSet | undefined {
+  const images = getRealisticAssetImages(key);
+  if (!images) return undefined;
+  return {
+    map: createImageTexture(images.color, Three.sRGBEncoding),
+    normal: createImageTexture(images.normal, Three.LinearEncoding),
+    orm: createImageTexture(images.orm, Three.LinearEncoding),
+    height: createImageTexture(images.normal, Three.LinearEncoding),
+  };
+}
+
 function createRealisticPair(source: TexturePair, key: SurfaceTexture): RealisticTextureSet {
   const detail = surfaceDefinitions[key];
   const map = detail.colorAmplitude === 0 ? source.map : addSurfaceDetail(source.map, detail, detail.colorAmplitude);
@@ -107,33 +128,35 @@ function createRealisticPair(source: TexturePair, key: SurfaceTexture): Realisti
 // Keep the original texture set intact; the viewport caches this alternative on first use.
 export function createRealisticTextures(source: ProceduralTextures): RealisticTextures {
   const cache = new Map<SurfaceTexture, RealisticTextureSet>();
-  function organic(key: SurfaceTexture) {
+  function pair(key: SurfaceTexture) {
     const cached = cache.get(key);
     if (cached) return cached;
-    const result = createRealisticPair(source[key], key); cache.set(key, result); return result;
+    const result = createRealisticPairFromImages(key) ?? createRealisticPair(source[key], key);
+    cache.set(key, result);
+    return result;
   }
   return {
-    get fungalCap() { return organic('fungalCap'); },
-    get fungalVelvet() { return organic('fungalVelvet'); },
-    get fungalWeathered() { return organic('fungalWeathered'); },
-    get fungalStem() { return organic('fungalStem'); },
-    get fungalGill() { return organic('fungalGill'); },
-    get fungalSpot() { return organic('fungalSpot'); },
-    get fungalVeined() { return organic('fungalVeined'); },
-    get fungalScaled() { return organic('fungalScaled'); },
-    get fungalFibrous() { return organic('fungalFibrous'); },
-    get fungalMoss() { return organic('fungalMoss'); },
-    stucco: createRealisticPair(source.stucco, 'stucco'),
-    brick: createRealisticPair(source.brick, 'brick'),
-    concrete: createRealisticPair(source.concrete, 'concrete'),
-    wood: createRealisticPair(source.wood, 'wood'),
-    roof: createRealisticPair(source.roof, 'roof'),
-    pavement: createRealisticPair(source.pavement, 'pavement'),
-    grass: createRealisticPair(source.grass, 'grass'),
-    solar: createRealisticPair(source.solar, 'solar'),
-    metal: createRealisticPair(source.metal, 'metal'),
-    soil: createRealisticPair(source.soil, 'soil'),
-    foliage: createRealisticPair(source.foliage, 'foliage'),
+    get stucco() { return pair('stucco'); },
+    get brick() { return pair('brick'); },
+    get concrete() { return pair('concrete'); },
+    get wood() { return pair('wood'); },
+    get roof() { return pair('roof'); },
+    get pavement() { return pair('pavement'); },
+    get grass() { return pair('grass'); },
+    get solar() { return pair('solar'); },
+    get metal() { return pair('metal'); },
+    get soil() { return pair('soil'); },
+    get foliage() { return pair('foliage'); },
+    get fungalCap() { return pair('fungalCap'); },
+    get fungalVelvet() { return pair('fungalVelvet'); },
+    get fungalWeathered() { return pair('fungalWeathered'); },
+    get fungalStem() { return pair('fungalStem'); },
+    get fungalGill() { return pair('fungalGill'); },
+    get fungalSpot() { return pair('fungalSpot'); },
+    get fungalVeined() { return pair('fungalVeined'); },
+    get fungalScaled() { return pair('fungalScaled'); },
+    get fungalFibrous() { return pair('fungalFibrous'); },
+    get fungalMoss() { return pair('fungalMoss'); },
   };
 }
 

@@ -485,7 +485,7 @@ export function createProceduralTextures() {
   function surface(key: OrganicSurface) {
     const cached = organic.get(key);
     if (cached) return cached;
-    const resolution = key === 'fungalGill' || key === 'fungalSpot' ? 512 : 1024;
+    const resolution = 512;
     const pair = createCanvasPair(resolution);
     const pixels = createOrganicSurfacePixels(key, resolution);
     const color = pair.colorContext.createImageData(resolution, resolution);

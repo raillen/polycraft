@@ -36,7 +36,6 @@ export function createViewport(
   canvas: HTMLCanvasElement,
   wrapper: HTMLElement,
   initialViewport: ViewportSettings,
-  loadTextureAssets?: (textures: ReturnType<typeof createRealisticTextures>) => void,
 ) {
   const scene = new Three.Scene();
   const camera = new Three.PerspectiveCamera(40, 1, 0.1, 220);
@@ -68,7 +67,6 @@ export function createViewport(
     const nextEnvironment = themeChanged ? createEnvironmentTexture(nextViewport.isNight) : environment;
     if ((shader.mode === 'realisticLowPoly' || shader.mode === 'triplanar') && !realisticTextures) {
       realisticTextures = createRealisticTextures(textures);
-      loadTextureAssets?.(realisticTextures);
     }
     const materials = createMaterialSet({
       parameters, shader, viewport: nextViewport, textures, realisticTextures, environment: nextEnvironment,
@@ -155,7 +153,6 @@ export function createViewport(
     const usesOrganicPbr = Boolean(parameters.mushroom);
     if (usesOrganicPbr && !realisticTextures) {
       realisticTextures = createRealisticTextures(textures);
-      loadTextureAssets?.(realisticTextures);
     }
     const exportShader = shader.mode === 'triplanar' ? shader
       : { ...shader, mode: usesOrganicPbr ? 'realisticLowPoly' as const : 'standard' as const };

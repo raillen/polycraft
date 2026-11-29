@@ -23,7 +23,7 @@ import { parseStudioDocument, serializeRecipeDocument } from './model/recipe-doc
 import type { ShaderMode, ShaderSettings, ViewportSettings } from './model/settings';
 import { createInitialState } from './model/studio';
 import type { StudioState } from './model/studio';
-import { loadRealisticAssets } from './rendering/realistic-assets';
+import { areRealisticAssetsReady, preloadRealisticAssets } from './rendering/realistic-assets';
 import { createViewport } from './rendering/viewport';
 import { elementById, requireElement } from './ui/elements';
 import { createToast, showBuildingStatistics, showFacadeAdjustments } from './ui/feedback';
@@ -34,7 +34,11 @@ import { bindShaderControls } from './ui/shader-controls';
 import { bindToolbar } from './ui/toolbar';
 import { bindProjectFeedbackClose, readStudioDocument, showProjectFeedback } from './ui/project-file';
 
-function startStudio(showToast: ShowToast) {
+function needsRealisticAssets(mode: ShaderMode) {
+  return mode === 'realisticLowPoly' || mode === 'triplanar';
+}
+
+async function startStudio(showToast: ShowToast) {
   const isMushroomPreview = /\/mushroom-house(?:\/index\.html|\/)?$/.test(window.location.pathname);
   let state = createInitialState(isMushroomPreview ? 'mushroomHouse' : 'modernHouse');
   if (isMushroomPreview) {
@@ -46,8 +50,9 @@ function startStudio(showToast: ShowToast) {
     link.className = 'mushroom-preview-link';
     document.body.append(link);
   }
+  if (needsRealisticAssets(state.shader.mode)) await preloadRealisticAssets();
   const canvas = requireElement('#viewport-canvas', HTMLCanvasElement);
-  const viewport = createViewport(canvas, elementById('viewport-wrapper'), state.viewport, loadRealisticAssets);
+  const viewport = createViewport(canvas, elementById('viewport-wrapper'), state.viewport);
   const refreshDiagnosticInspector = bindDiagnosticInspector(canvas, {
     pick: viewport.pickDiagnostic, select: viewport.selectDiagnostic,
   });
@@ -121,7 +126,18 @@ function startStudio(showToast: ShowToast) {
   const refreshShaderControls = bindShaderControls({
     getShader: () => state.shader,
     getViewport: () => state.viewport,
-    selectShader: (mode: ShaderMode) => applyBuildingState({ ...state, shader: { ...state.shader, mode } }),
+    selectShader: (mode: ShaderMode) => {
+      const applyShader = () => applyBuildingState({ ...state, shader: { ...state.shader, mode } });
+      if (!needsRealisticAssets(mode) || areRealisticAssetsReady()) return applyShader();
+      showToast('Preparando texturas PBR...');
+      void preloadRealisticAssets().then(() => {
+        if (applyShader()) refreshShaderControls();
+      }).catch(error => {
+        console.error(error);
+        showToast('Falha ao preparar as texturas PBR.', true);
+      });
+      return false;
+    },
     setShaderValue: (setting: Exclude<keyof ShaderSettings, 'mode' | 'ambientOcclusion'>, value: number) => {
       const shader = { ...state.shader, [setting]: value };
       viewport.updateShader(shader);
@@ -139,6 +155,11 @@ function startStudio(showToast: ShowToast) {
     },
     showToast,
   });
+  // Adiar o pacote PBR até o menu de shaders ser aberto mantém a carga
+  // inicial leve para quem nunca troca para os modos realistas.
+  elementById('btn-shader-menu').addEventListener('click', () => {
+    void preloadRealisticAssets();
+  }, { once: true });
 
   async function loadFile(file: File) {
     const result = await readStudioDocument(file);
@@ -157,6 +178,7 @@ function startStudio(showToast: ShowToast) {
       shader: document.shader,
       viewport: document.kind === 'project' ? document.viewport : state.viewport,
     };
+    if (needsRealisticAssets(nextState.shader.mode)) await preloadRealisticAssets();
     if (!applyBuildingState(nextState, true)) {
       showProjectFeedback('Não foi possível carregar', 'A geometria gerada falhou na validação. A cena anterior foi restaurada.', [
         { code: 'geometry.invalid', path: '', message: 'Posições, normais, UVs ou índices inválidos.' },
@@ -236,9 +258,7 @@ function startStudio(showToast: ShowToast) {
 
 const showToast = createToast();
 bindProjectFeedbackClose();
-try {
-  startStudio(showToast);
-} catch (error) {
+void startStudio(showToast).catch(error => {
   console.error('Erro na inicialização:', error);
   showToast('Erro ao inicializar o motor 3D', true);
-}
+});

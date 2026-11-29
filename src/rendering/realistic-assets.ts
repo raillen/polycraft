@@ -1,10 +1,21 @@
-import type { RealisticTextures, RealisticTextureSet, SurfaceTexture } from './realistic-textures';
+import { surfaceTextureKeys } from '../model/surfaces';
+import type { SurfaceTexture } from './realistic-textures';
+
+export interface RealisticAssetImages {
+  color: HTMLImageElement;
+  normal: HTMLImageElement;
+  orm: HTMLImageElement;
+}
 
 // Vite resolves local assets at build time. An empty directory is supported:
- // the complete procedural PBR set remains available without external files.
+// the complete procedural PBR set remains available without external files.
 const assetUrls = import.meta.glob<string>('../assets/realistic/*/{base-color,normal,orm}.png', {
   eager: true, import: 'default', query: '?url',
 });
+
+const assetImages = new Map<SurfaceTexture, RealisticAssetImages>();
+let preloadPromise: Promise<void> | undefined;
+let preloadComplete = false;
 
 function loadImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
@@ -21,30 +32,35 @@ function loadImage(url: string) {
   });
 }
 
-async function loadSurfaceAssets(key: SurfaceTexture, textures: RealisticTextureSet) {
+async function loadSurfaceImages(key: SurfaceTexture) {
   const directory = '../assets/realistic/' + key + '/';
   const colorUrl = assetUrls[directory + 'base-color.png'];
   const normalUrl = assetUrls[directory + 'normal.png'];
   const ormUrl = assetUrls[directory + 'orm.png'];
   if (!colorUrl || !normalUrl || !ormUrl) return;
 
-  // Load a complete material before swapping any maps. Keep the live texture
-  // references, so the scene and all materials update without a second rebuild.
-  const [colorImage, normalImage, ormImage] = await Promise.all([
+  const [color, normal, orm] = await Promise.all([
     loadImage(colorUrl), loadImage(normalUrl), loadImage(ormUrl),
   ]);
-  textures.map.image = colorImage;
-  textures.normal.image = normalImage;
-  textures.orm.image = ormImage;
-  textures.map.needsUpdate = true;
-  textures.normal.needsUpdate = true;
-  textures.orm.needsUpdate = true;
+  assetImages.set(key, { color, normal, orm });
 }
 
-export function loadRealisticAssets(textures: RealisticTextures) {
-  for (const key of Object.keys(textures) as SurfaceTexture[]) {
-    void loadSurfaceAssets(key, textures[key]).catch(error => {
+export function getRealisticAssetImages(key: SurfaceTexture) {
+  return assetImages.get(key);
+}
+
+export function areRealisticAssetsReady() {
+  return preloadComplete;
+}
+
+export function preloadRealisticAssets() {
+  if (preloadPromise) return preloadPromise;
+  preloadPromise = Promise.all(surfaceTextureKeys.map(key =>
+    loadSurfaceImages(key).catch(error => {
       console.warn('PolyCraft: using procedural PBR fallback for ' + key, error);
-    });
-  }
+    }),
+  )).then(() => {
+    preloadComplete = true;
+  });
+  return preloadPromise;
 }
