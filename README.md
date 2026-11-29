@@ -116,7 +116,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no roadmap; não representa categorias já disponíveis no editor.
 
 
-O [laboratório Casa-cogumelo v7](https://raillen.github.io/polycraft/mushroom-house/) inclui a primeira passagem pelas oito fases de decoração; consulte a [especificação e matriz de pendências](https://github.com/raillen/polycraft/blob/feature/mushroom-house/docs/mushroom-decoration.md). A versão estável permanece separada.
+O [laboratório Casa-cogumelo v8](https://raillen.github.io/polycraft/mushroom-house/) inclui a primeira passagem pelas oito fases de decoração; consulte a [especificação e matriz de pendências](https://github.com/raillen/polycraft/blob/feature/mushroom-house/docs/mushroom-decoration.md). A versão estável permanece separada.
 
 A prévia v4 reduz as contorções e preserva dimensões manuais, com sorteio mais conservador e botão Zerar contorções.
 
@@ -125,3 +125,5 @@ A prévia v5 prioriza o asset isolado e inclui paletas, materiais procedurais, v
 A v6 inclui exportação GLB PBR, mansarda, escada interna e pátina por vértice. A construção continua em revisão experimental.
 
 A v7 acrescenta vitrais geométricos, ferragens configuráveis e materiais PBR regionais de musgo/desgaste. O laboratório continua separado da versão estável.
+
+A prévia v8 acrescenta anexo oco, passagem com ponte e divisórias internas opcionais. Consulte as limitações e critérios de revisão na documentação experimental.
