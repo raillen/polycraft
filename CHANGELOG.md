@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Atualizada a revisão fixa da prévia Casa-cogumelo para v3, com controles decorativos e temas; editor principal permanece estável.
+
 - Atualizada a revisão fixa do laboratório Casa-cogumelo no workflow Pages para v2; publicação isolada do editor principal.
 
 - Configurado build separado de uma revisão fixa da Casa-cogumelo em `/mushroom-house/` no GitHub Pages. O editor principal continua vindo da main; a publicação experimental não incorpora o gerador à main.

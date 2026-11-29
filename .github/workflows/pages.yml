@@ -30,7 +30,7 @@ jobs:
       - name: Checkout mushroom preview
         uses: actions/checkout@v4
         with:
-          ref: 41991717af60c6dd2744458232fe4daa53d45a88
+          ref: 3f41971363766758aae6ba7491544cdf7d2cf8ef
           path: preview-source
           persist-credentials: false
       - name: Verify and build mushroom preview
