@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Fixada revisão v4 do laboratório experimental, com contorções suaves e restauração da simetria.
+
 - Atualizada a revisão fixa da prévia Casa-cogumelo para v3, com controles decorativos e temas; editor principal permanece estável.
 
 - Atualizada a revisão fixa do laboratório Casa-cogumelo no workflow Pages para v2; publicação isolada do editor principal.

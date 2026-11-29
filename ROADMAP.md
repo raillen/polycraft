@@ -199,4 +199,4 @@ As mudanças entregues estão no [changelog](CHANGELOG.md).
 A primeira entrega proposta é a árvore frondosa. A ordem artística das primeiras 25 famílias e as ondas de entrega estão no [índice do catálogo](docs/props/README.md). Marque um item concluído somente após implementação, revisão visual, testes e validação dos formatos de exportação.
 
 
-- Revisar o laboratório Casa-cogumelo v3 e a matriz das oito fases antes do merge do PR #3.
+- Revisar o laboratório Casa-cogumelo v4 e a matriz das oito fases antes do merge do PR #3.
