@@ -4,6 +4,11 @@
 
 **Atualizado em 29/11/2026.** Este é o backlog acionável para retomar o projeto. Ao concluir um item, marque-o aqui, registre a entrega no [changelog](../CHANGELOG.md) e mova o resumo para **Entregue** no [roadmap](../ROADMAP.md).
 
+## Prioridade 0 — Controle por code agent, API pública e MCP
+
+- [ ] **Registro de comandos + introspecção geométrica headless.** Toda opção/função/menu vira comando tipado; o agente vê o modelo por código (bounds, apoios, colisões), não por print. Plano em [Agent control, API e MCP](agent-api-mcp.md).
+- [ ] **Ponte local, MCP e API pública futura.** Fases P1–P3 do plano.
+
 ## Próxima implementação
 
 - [ ] **A07 · Cafeteria e restaurante.** Próxima tipologia após o chalé. Reutiliza vitrine, letreiro, porta, toldo e terraço; valida a fachada comercial e a placa personalizada. Complexidade baixa. Ficha e critérios em [Arquitetura convencional](architecture/CONVENCIONAL.md#a07--cafeteria-e-restaurante).

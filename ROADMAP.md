@@ -23,6 +23,23 @@
 
 Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo (O04) e o Chalé de montanha (A02) são as fichas do catálogo já implementadas.
 
+## Prioridade 0 — Controle por code agent, API pública e MCP
+
+**Estado:** planejado · **Prioridade máxima** · **Plano detalhado:** [Agent control, API e MCP](docs/agent-api-mcp.md)
+
+Objetivo: o code agent deve conseguir **controlar todas as opções e ferramentas** e **enxergar o modelo por código** — grafo de peças, bounds, apoios, colisões, materiais e métricas — em vez de depender apenas de print. Cada opção, função, funcionalidade e menu vira um comando tipado. Isso acelera correção de bugs, refatoração e regressão geométrica.
+
+- [ ] **Registro de comandos:** toda opção de UI, função de geração e menu exposta como comando com schema tipado (id, parâmetros, retorno, diagnósticos). A UI vira cliente fino do registro.
+- [ ] **Introspecção geométrica por código:** consultar peças por nome, bounds, transformações, materiais, contagem de triângulos, apoios/suportes, interseções, raycast e seções, sem depender de screenshot.
+- [ ] **API headless em processo:** `getState`, `setParameters`, `loadPreset`, `applySeed`, `randomize`, `setShader`, `setViewport`, `validate`, `export`, `inspectPart`, `queryGeometry`.
+- [ ] **Ponte local para agentes:** servidor WebSocket/HTTP no dev server expondo o registro de comandos e a introspecção.
+- [ ] **MCP server:** tools e resources do PolyCraft para agentes compatíveis com MCP.
+- [ ] **API pública futura:** contrato versionado, validação de schema, determinismo por seed, formatos de exportação, autenticação e limites.
+- [ ] **Regressão geométrica por agente:** testes que afirmam apoios, interseções e bounds via comandos, não por imagem.
+- [ ] **Alinhamento com famílias:** schemas de comando por família de arquétipo, reutilizando o núcleo compartilhado.
+
+**Aceite inicial:** um agente carrega um preset, altera todas as opções via comandos, consulta bounds e apoios de uma peça, detecta geometricamente um bug de suporte e exporta — sem nenhum print.
+
 ## Base implementada
 
 ### Infraestrutura comum
@@ -976,6 +993,7 @@ Estes estilos aparecem no pacote de expansão, mas ainda não têm ficha complet
 
 ## Ordem recomendada
 
+- [ ] **P0:** controle por code agent, introspecção geométrica, API pública e MCP. Ver [Prioridade 0](#prioridade-0--controle-por-code-agent-api-pública-e-mcp).
 - [x] **A0:** reconciliar Casa Terraço, encaixes, GLB e Realistic Low Poly na main.
 - [ ] **A1:** A07 cafeteria, A19 celeiro e F08 taverna (A02 chalé concluído).
 - [ ] **A2:** A01 mansão, A04 medieval, A20 galpão e A09 torre.
@@ -989,6 +1007,7 @@ A ordem é uma hipótese de planejamento, não um cronograma. As fichas podem mu
 ## Documentos relacionados
 
 - [Pendências ativas](docs/pendencias.md) — backlog acionável.
+- [Agent control, API e MCP](docs/agent-api-mcp.md) — plano da Prioridade 0.
 - [Props, vegetação, ambientes e afins](docs/roadmap-props-ambientes.md) — o que não é imóvel.
 - [Catálogo convencional](docs/architecture/CONVENCIONAL.md) e [experimental](docs/architecture/EXPERIMENTAL.md) — fichas completas.
 - [Fundação arquitetônica](docs/architecture/FUNDACAO.md) — contratos, qualidade e exportação.

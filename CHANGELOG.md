@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.7 — 29/11/2026
+
+- Adicionada ao roadmap a **Prioridade 0**: controle do estúdio por code agent, com toda opção/função/menu como comando tipado e introspecção geométrica por código (bounds, apoios, colisões), sem depender de print.
+- Planejadas API pública futura e MCP sobre o mesmo registro de comandos, em fases P0–P3.
+- Novo documento [Agent control, API e MCP](docs/agent-api-mcp.md) com arquitetura, tools/resources MCP, aceite e riscos.
+- Roadmap, pendências e README apontam para a Prioridade 0.
+
 ## 0.2.0-alpha.6 — 29/11/2026
 
 - Corrigidos os postes da varanda do chalé: cada poste agora nasce na primeira superfície de apoio abaixo da laje, recebe base e, quando preciso, sapata no solo. Postes não atravessam telhados, pisos ou guarda-corpos e não ficam suspensos nas laterais.
