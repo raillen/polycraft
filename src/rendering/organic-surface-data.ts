@@ -1,4 +1,4 @@
-export const organicSurfaceKeys = ['fungalCap', 'fungalVelvet', 'fungalWeathered', 'fungalStem', 'fungalGill', 'fungalSpot'] as const;
+export const organicSurfaceKeys = ['fungalCap', 'fungalVelvet', 'fungalWeathered', 'fungalStem', 'fungalGill', 'fungalSpot', 'fungalVeined', 'fungalScaled', 'fungalFibrous', 'fungalMoss'] as const;
 export type OrganicSurface = typeof organicSurfaceKeys[number];
 
 function hash(x: number, y: number, seed: number) {
@@ -26,9 +26,18 @@ export function sampleOrganicSurface(key: OrganicSurface, u: number, v: number) 
   const fibers = periodicNoise(u, v, 80, 5, 201);
   const gills = 0.5 + 0.5 * Math.cos(Math.PI * 2 * (u * 24 + 0.30 * periodicNoise(u, v, 6, 3, 55)));
   const cracked = Math.pow(Math.max(0, 1 - Math.abs(medium - 0.5) * 8), 5);
+  const warped = u + .035 * (periodicNoise(u,v,5,7,77)-.5);
+  const threads = periodicNoise(warped,v,110,7,811);
+  const cells = periodicNoise(u,v,11,13,341);
+  const veins = Math.pow(Math.max(0,1-Math.abs(cells-.5)*12),3);
+  const scales = Math.pow(Math.max(0,1-Math.abs(periodicNoise(u,v,8,9,341)-.5)*7),4);
   let albedo: number, relief: number;
   switch (key) {
-    case 'fungalStem': albedo = 221 + 21 * broad + 12 * fibers - 14 * pores; relief = 0.45 + 0.24 * fibers + 0.12 * grain - 0.16 * pores; break;
+    case 'fungalStem': albedo = 211 + 23 * broad + 21 * threads - 21 * pores; relief = 0.44 + 0.30 * threads + 0.12 * grain - 0.16 * pores; break;
+    case 'fungalVeined': albedo = 160 + 30*broad + 55*veins + 14*grain; relief = .40+.30*veins+.12*grain-.15*pores; break;
+    case 'fungalScaled': albedo = 208+20*medium-43*scales+12*grain; relief=.61-.33*scales+.16*grain; break;
+    case 'fungalFibrous': albedo=202+37*threads+15*broad-20*pores; relief=.38+.32*threads+.10*grain-.12*pores; break;
+    case 'fungalMoss': albedo=170+43*broad+32*medium+12*grain; relief=.34+.28*medium+.28*grain; break;
     case 'fungalGill': albedo = 188 + 38 * gills + 17 * fibers; relief = 0.26 + 0.50 * gills + 0.08 * grain; break;
     case 'fungalSpot': albedo = 223 + 18 * medium - 20 * pores; relief = 0.44 + 0.22 * grain + 0.12 * medium - 0.18 * pores; break;
     case 'fungalVelvet': albedo = 192 + 31 * broad + 25 * grain; relief = 0.40 + 0.35 * grain + 0.10 * medium; break;

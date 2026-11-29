@@ -51,7 +51,7 @@ export function createRadialProfile(profile: readonly ProfilePoint[], segments =
   function vertex(index: number, column: number): Vertex {
     const point = profile[index]!;
     return { position: radialPoint(column / segments * tau, point.radius, point.height),
-      u: column / segments * tau * maxRadius * 0.45, v: arcLengths[index]! * 0.45 };
+      u: column / segments * Math.max(1,Math.round(tau * maxRadius * 0.45)), v: arcLengths[index]! * 0.45 };
   }
   for (let row = 0; row + 1 < profile.length; row++) {
     for (let column = 0; column < segments; column++) {
@@ -69,7 +69,7 @@ export function createRadialBand(
   const surface = new SurfaceBuilder();
   function vertex(angle: number, height: number): Vertex {
     const radius = radiusAt(height);
-    return { position: radialPoint(angle, radius, height), u: angle * radiusAt(0) * 0.45, v: height * 0.45 };
+    return { position: radialPoint(angle, radius, height), u: angle / tau * Math.max(1,Math.round(tau * radiusAt(0) * 0.45)), v: height * 0.45 };
   }
   // Subdivide vertically so a curved stem is represented even between vãos.
   const rows = 10;

@@ -20,7 +20,7 @@ export function fixtureWriter(context: BuildingContext) {
   }
   return {mesh,box,tube};
 }
-export function buildOpeningOrnaments(context:BuildingContext,style:string,door:boolean,angle:number,half:number,bottom:number,top:number,radiusAt:(y:number)=>number,index:number) {
+export function buildOpeningOrnaments(context:BuildingContext,style:string,door:boolean,angle:number,half:number,bottom:number,top:number,radiusAt:(y:number)=>number,index:number,curtains=false,flowerBox=false) {
   const {mesh,box,tube}=fixtureWriter(context),m=context.materials;
   const at=(a:number,y:number,offset=.10)=>radialPoint(a,radiusAt(y)+offset,y);
   const name=door?'DoorOrnament':'WindowOrnament_'+index;
@@ -32,6 +32,18 @@ export function buildOpeningOrnaments(context:BuildingContext,style:string,door:
     if(style==='runic') for(let i=0;i<5;i++) mesh(name+'_Rune',new Three.OctahedronGeometry(.065),m.warmBulb,at(angle+(i-2)*half*.30,center+.28),angle);
     for(const y of [bottom+height*.23,bottom+height*.64]) box(name+'_Hinge',.22,.06,.06,m.darkMetal,at(angle-half*.65,y),angle);
   } else {
+    if(curtains) for(const sign of [-1,1])for(let fold=0;fold<4;fold++){
+      const a=angle+sign*half*(.22+fold*.16);
+      box(name+'_Curtain',.055,height*.58,.025,m.curtain,at(a,center,-.115),a);
+    }
+    if(flowerBox){
+      const width=Math.min(.95,half*radiusAt(bottom)*1.9);
+      box(name+'_FlowerBox',width,.18,.24,m.woodAccent,at(angle,bottom-.12,.16),angle);
+      for(let j=0;j<5;j++){
+        const a=angle+(j-2)*half*.30;
+        mesh(name+'_Flower',new Three.IcosahedronGeometry(.055,0),j%2?m.pinkFlower:m.yellowFlower,at(a,bottom+.015,.20));
+      }
+    }
     if(style==='shutters') for(const sign of [-1,1]) {
       const a=angle+sign*(half+.07);
       box(name+'_Shutter',.25,height*.86,.075,m.woodAccent,at(a,center),a);

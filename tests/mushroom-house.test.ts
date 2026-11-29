@@ -54,7 +54,7 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
-    assert.equal(recipe.generatorVersion, 4);
+    assert.equal(recipe.generatorVersion, 5);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
@@ -148,4 +148,12 @@ test('contorções suaves: receitas antigas são limitadas e sorteio é conserva
     const after = geometry.getAttribute('position');
     for(let index=0;index<after.count;index++) assert.ok(Math.abs(after.getY(index)-before.getY(index)) <= .122);
   } finally { geometry.dispose(); }
+});
+
+test('casa isolada: janelas individuais, claraboia e ornamentos anexados',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);assert.equal(p.showBase,false);
+  p.mushroom.decoration=normalizeDecoration({skylight:true,windows:[{style:'rose',size:1.2,offset:.1,curtains:true,flowerBox:true}]});
+  const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
+  try{assert.ok(result.buildingGroup.getObjectByName('SkylightGlass'));assert.ok(result.buildingGroup.getObjectByName('WindowOrnament_1_FlowerBox'));assert.ok(result.buildingGroup.getObjectByName('WindowOrnament_1_Curtain'));assert.ok(!result.buildingGroup.getObjectByName('OrganicLawn'));}
+  finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
 });

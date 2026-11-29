@@ -1,5 +1,7 @@
 import { decorationDefaults, normalizeDecoration } from './mushroom-decoration';
 import type { MushroomDecoration } from './mushroom-decoration';
+import { normalizeCapFinish } from './mushroom-palettes';
+import type { CapFinish } from './mushroom-palettes';
 
 // A distinct recipe nested inside the legacy building envelope; old recipes
 // never acquire mushroom-specific fields.
@@ -18,7 +20,7 @@ export interface MushroomHouseParameters {
   gillCount?: number;
   windowCount: number;
   capSpots: boolean;
-  capFinish?: 'natural' | 'velvet' | 'weathered';
+  capFinish?: CapFinish;
   capAsymmetry?: number;
   chimney?: boolean;
   lanterns: boolean;
@@ -80,7 +82,7 @@ export function normalizeMushroom(parameters: MushroomHouseParameters): Mushroom
     capAsymmetry: Number.isFinite(parameters.capAsymmetry) ? Math.min(capAsymmetryRange.max, Math.max(capAsymmetryRange.min, parameters.capAsymmetry ?? capAsymmetryRange.defaultValue)) : capAsymmetryRange.defaultValue,
     chimney: parameters.chimney ?? true,
     decoration: normalizeDecoration(parameters.decoration),
-    capFinish: parameters.capFinish === 'velvet' || parameters.capFinish === 'weathered' ? parameters.capFinish : 'natural',
+    capFinish: normalizeCapFinish(parameters.capFinish),
   };
 }
 

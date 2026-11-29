@@ -210,7 +210,7 @@ export const presets = {
     floors: 1, width: 4.1, depth: 4.1, floorHeight: 3.35, foundationHeight: 0.22,
     hasChimney: false, hasSolarPanels: false, hasAwning: false, hasFlowerBoxes: false,
     hasArchitecturalDetails: false, balconyType: 'none',
-    wallTexture: 'stucco', basePadding: 2.4, textureStrength: 0.8,
+    wallTexture: 'stucco', basePadding: 2.4, textureStrength: 0.9, showBase:false, showFoliage:false,
     colors: { wall: '#f0dfbb', accent: '#9b8262', roof: '#a64230', frame: '#5c3828', door: '#9b572e', glass: '#a9d8cf' },
     mushroom: { ...mushroomDefaults },
   },
@@ -224,5 +224,5 @@ export function isPresetName(value: string | undefined): value is PresetName {
 
 export function copyPreset(presetName: PresetName): BuildingParameters {
   const preset: BuildingParameters = presets[presetName];
-  return { ...preset, colors: { ...preset.colors }, ...(preset.mushroom ? { mushroom: { ...preset.mushroom, ...(preset.mushroom.decoration ? { decoration: { ...preset.mushroom.decoration } } : {}) } } : {}) };
+  return { ...preset, colors: { ...preset.colors }, ...(preset.mushroom ? { mushroom: { ...preset.mushroom, ...(preset.mushroom.decoration ? { decoration: { ...preset.mushroom.decoration, ...(preset.mushroom.decoration.windows ? { windows: preset.mushroom.decoration.windows.map(window=>({...window})) } : {}) } } : {}) } } : {}) };
 }

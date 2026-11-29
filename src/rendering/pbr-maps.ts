@@ -8,6 +8,10 @@ export const surfaceRoughness = {
   fungalStem: 0.78,
   fungalGill: 0.9,
   fungalSpot: 0.83,
+  fungalVeined: 0.39,
+  fungalScaled: 0.81,
+  fungalFibrous: 0.72,
+  fungalMoss: 0.88,
 } as const;
 
 function clampUnit(value: number) {

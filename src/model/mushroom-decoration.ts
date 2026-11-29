@@ -7,6 +7,9 @@ export const decorationOptions = {
 } as const;
 export type DecorationKey = keyof typeof decorationOptions;
 export type DecorationStyle<K extends DecorationKey> = typeof decorationOptions[K][number];
+export interface MushroomWindowOverride {
+  style?: DecorationStyle<'window'>; size?: number; offset?: number; curtains?: boolean; flowerBox?: boolean;
+}
 export interface MushroomDecoration {
   door: DecorationStyle<'door'>;
   window: DecorationStyle<'window'>;
@@ -16,12 +19,14 @@ export interface MushroomDecoration {
   density: number; moss: number; wear: number; magic: number;
   doorWidth: number; doorHeight: number; windowSize: number;
   lanternSize: number; chimneyHeight: number; lanternIntensity: number; lanternColor: string;
+  windows?: MushroomWindowOverride[];
+  skylight?: boolean;
   balcony: boolean; awning: boolean; annex: boolean; smoke: boolean; gardenProps: boolean;
 }
 export const decorationDefaults: Readonly<MushroomDecoration> = {
   door: 'arched', window: 'arched', lantern: 'iron', chimney: 'stone', theme: 'forest',
   density: .55, moss: .25, wear: .15, magic: .1, doorWidth: 1, doorHeight: 1, windowSize: 1,
-  lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: true,
+  lanternSize: 1, chimneyHeight: 1, lanternIntensity: .8, lanternColor: '#ffd88a', balcony: false, awning: false, annex: false, smoke: false, gardenProps: false, skylight:false,
 };
 export const decorationRanges = {
   density: [0,1,.05], moss: [0,1,.05], wear: [0,1,.05], magic: [0,1,.05],
@@ -43,6 +48,18 @@ export function normalizeDecoration(input?: Partial<MushroomDecoration>): Mushro
     if (typeof input?.[key] === 'boolean') result[key] = input[key];
   }
   if (typeof input?.lanternColor==='string' && /^#[0-9a-f]{6}$/i.test(input.lanternColor)) result.lanternColor=input.lanternColor;
+  result.skylight = input?.skylight === true;
+  if(Array.isArray(input?.windows)) result.windows=input.windows.slice(0,6).map(entry=>{
+    const window:MushroomWindowOverride={};
+    if(entry && typeof entry==='object') {
+      if(entry.style && decorationOptions.window.includes(entry.style)) window.style=entry.style;
+      if(typeof entry.size==='number'&&Number.isFinite(entry.size))window.size=Math.max(.65,Math.min(1.35,entry.size));
+      if(typeof entry.offset==='number'&&Number.isFinite(entry.offset))window.offset=Math.max(-.12,Math.min(.12,entry.offset));
+      if(typeof entry.curtains==='boolean')window.curtains=entry.curtains;
+      if(typeof entry.flowerBox==='boolean')window.flowerBox=entry.flowerBox;
+    }
+    return window;
+  });
   return result;
 }
 

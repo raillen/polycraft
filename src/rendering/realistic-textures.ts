@@ -38,6 +38,10 @@ const surfaceDetails = {
   fungalStem: { seed: 904, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
   fungalGill: { seed: 905, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
   fungalSpot: { seed: 906, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalVeined: { seed: 907, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalScaled: { seed: 908, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalFibrous: { seed: 909, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
+  fungalMoss: { seed: 910, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
 } as const satisfies Record<SurfaceTexture, SurfaceDetail>;
 
 function sampleNoise(column: number, row: number, seed: number) {
@@ -138,6 +142,10 @@ export function createRealisticTextures(source: ProceduralTextures): RealisticTe
     get fungalStem() { return organic('fungalStem'); },
     get fungalGill() { return organic('fungalGill'); },
     get fungalSpot() { return organic('fungalSpot'); },
+    get fungalVeined() { return organic('fungalVeined'); },
+    get fungalScaled() { return organic('fungalScaled'); },
+    get fungalFibrous() { return organic('fungalFibrous'); },
+    get fungalMoss() { return organic('fungalMoss'); },
     stucco: createRealisticPair(source.stucco, 'stucco'),
     brick: createRealisticPair(source.brick, 'brick'),
     concrete: createRealisticPair(source.concrete, 'concrete'),

@@ -14,7 +14,7 @@ import type { ProfilePoint, RadialSample } from './mushroom-geometry';
 
 const tau = Math.PI * 2;
 const foundationHeight = 0.22;
-interface Opening { angle: number; halfAngle: number; bottom: number; shoulder: number; rise: number; door: boolean; style: string }
+interface Opening { angle: number; halfAngle: number; bottom: number; shoulder: number; rise: number; door: boolean; style: string; curtains?: boolean; flowerBox?: boolean }
 interface HouseShape {
   stemRadius: number; stemHeight: number; roofBase: number; capRadius: number;
   radiusAt: (height: number) => number;
@@ -25,9 +25,11 @@ function createOrganicMaterials(context: BuildingContext, createMaterial: Create
   const { colors } = context.parameters;
   const decor=normalizeDecoration(parameters.decoration);
   const glow=isNight ? decor.magic*.85 : decor.magic*.12;
+  const finishes = {natural:'fungalCap',velvet:'fungalVelvet',weathered:'fungalWeathered',veined:'fungalVeined',scaled:'fungalScaled',fibrous:'fungalFibrous',moss:'fungalMoss'} as const;
+  const finish = decor.wear>.6 ? 'weathered' : parameters.capFinish ?? 'natural';
   return {
     stem: createMaterial(colors.wall, { textureKey: 'fungalStem', roughness: 0.78, metalness: 0, bumpScale: 0.05 }),
-    cap: createMaterial(colors.roof, { textureKey: parameters.capFinish === 'velvet' ? 'fungalVelvet' : parameters.capFinish === 'weathered' || decor.wear>.6 ? 'fungalWeathered' : 'fungalCap', roughness: parameters.capFinish === 'natural' ? 0.49 : 0.82, metalness: 0, bumpScale: 0.05 }),
+    cap: createMaterial(colors.roof, { textureKey: finishes[finish], roughness: finish === 'natural' || finish === 'veined' ? 0.49 : 0.82, metalness: 0, bumpScale: 0.05 }),
     rim: createMaterial(new Three.Color(colors.roof).lerp(new Three.Color('#e4ae82'), 0.28), { textureKey: 'fungalCap', roughness: 0.72 }),
     gill: createMaterial(decor.magic>.5 ? '#76cfc8' : '#b6926d', { textureKey: 'fungalGill', roughness: 0.88, emissive:glow }),
     underside: createMaterial('#ecd8b6', { textureKey: 'fungalGill', roughness: 0.89 }),
@@ -77,13 +79,18 @@ function planOpenings(shape: HouseShape, count: number, decor: MushroomDecoratio
   const door: Opening = { angle: Math.PI, halfAngle: doorWidth / (shape.stemRadius * 2),
     bottom: foundationHeight, shoulder: foundationHeight + doorHeight * .70, rise: doorHeight * .30, door: true, style: decor.door };
   // The door is positioned at +Z after shifting this ordered angular domain by pi.
-  const windows = Array.from({ length: count }, (_, index): Opening => ({
-    angle: Math.PI + (index + 1) * tau / (count + 1),
-    halfAngle: Math.min(0.30, 0.52 * decor.windowSize / shape.stemRadius),
-    bottom: foundationHeight + shape.stemHeight * (0.50 - 0.13 * decor.windowSize),
-    shoulder: foundationHeight + shape.stemHeight * 0.54,
-    rise: shape.stemHeight * 0.13 * decor.windowSize, door: false, style: decor.window,
-  }));
+  const spacing=tau/(count+1);
+  const windows = Array.from({length:count},(_,index)=>{
+    const override=decor.windows?.[index], size=override?.size??decor.windowSize;
+    return {
+      angle:Math.PI+(index+1)*spacing+(override?.offset??0),
+      halfAngle:Math.min(.30,.52*size/shape.stemRadius,spacing*.30),
+      bottom:foundationHeight+shape.stemHeight*(.50-.13*size),
+      shoulder:foundationHeight+shape.stemHeight*.54,
+      rise:shape.stemHeight*.13*size,door:false,style:override?.style??decor.window,
+      curtains:override?.curtains,flowerBox:override?.flowerBox,
+    };
+  });
   return [door, ...windows];
 }
 
@@ -119,7 +126,7 @@ function buildStem(context: BuildingContext, shape: HouseShape, openings: Openin
     }
     addSurface(context, createOpeningReveal(boundary, 0.16), materials.reveal, 'OpeningReveal_' + index);
     buildOpening(context, shape, opening, materials, index);
-    buildOpeningOrnaments(context, opening.style, opening.door, rotate(opening.angle), opening.halfAngle, opening.bottom, opening.shoulder+opening.rise, shape.radiusAt, index);
+    buildOpeningOrnaments(context, opening.style, opening.door, rotate(opening.angle), opening.halfAngle, opening.bottom, opening.shoulder+opening.rise, shape.radiusAt, index, opening.curtains, opening.flowerBox);
     previousEnd = end;
   });
   if (domainEnd > previousEnd) band(previousEnd, domainEnd, Math.max(2, Math.ceil((domainEnd - previousEnd) / tau * 48)),
@@ -131,7 +138,7 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
   const end = opening.angle - Math.PI + opening.halfAngle;
   const top = (angle: number) => topOf(opening, angle + Math.PI);
   const bottom = (angle: number) => bottomOf(opening,angle+Math.PI);
-  const borderAngle = 0.055;
+  const borderAngle = Math.min(0.055, opening.halfAngle * .28);
   const borderHeight = opening.door ? 0.11 : 0.09;
   const outerRadius = (height: number) => shape.radiusAt(height) + 0.045;
   const insetRadius = (height: number) => shape.radiusAt(height) - 0.075;
@@ -155,7 +162,8 @@ function buildOpening(context: BuildingContext, shape: HouseShape, opening: Open
   } else {
     add(innerStart, innerEnd, innerBottom, innerTop, height => shape.radiusAt(height) - 0.16, materials.interior, 'Recess');
     const center = (innerStart + innerEnd) * 0.5;
-    add(center - 0.018, center + 0.018, innerBottom, innerTop, outerRadius, materials.trim, 'Mullion');
+    const mullionHalf=Math.min(.018,(innerEnd-innerStart)*.15);
+    add(center - mullionHalf, center + mullionHalf, innerBottom, innerTop, outerRadius, materials.trim, 'Mullion');
     const rail = (angle: number) => (innerBottom(angle)+innerTop(angle))*.5;
     add(innerStart, innerEnd, angle => rail(angle)-.025, angle => rail(angle)+.025, outerRadius, materials.trim, 'Crossbar');
   }
@@ -188,8 +196,18 @@ function capProfiles(shape: HouseShape, parameters: MushroomHouseParameters) {
 function buildCap(context: BuildingContext, shape: HouseShape, parameters: MushroomHouseParameters, materials: OrganicMaterials, createMaterial: CreateMaterial) {
   const firstCapPart = context.buildingGroup.children.length;
   const { underside, crown } = capProfiles(shape, parameters);
-  addSurface(context, createRadialProfile(underside), materials.underside, 'CapUnderside');
-  addSurface(context, createRadialProfile(crown), materials.cap, 'MushroomCap');
+  const skylight=normalizeDecoration(parameters.decoration).skylight;
+  const skylightRadius=shape.capRadius*.12;
+  if(skylight){
+    const crownEdge=crown[crown.length-2]!;
+    addSurface(context,createRadialProfile(underside.slice(1).length>0?[{radius:skylightRadius,height:shape.roofBase-.03},...underside.slice(1)]:underside),materials.underside,'CapUnderside');
+    addSurface(context,createRadialProfile(crown.slice(0,-1)),materials.cap,'MushroomCap');
+    addSurface(context,createRadialProfile([{radius:skylightRadius,height:crownEdge.height},{radius:skylightRadius*.94,height:crownEdge.height+.035},{radius:skylightRadius*.82,height:crownEdge.height+.035}]),materials.trim,'SkylightFrame');
+    addSurface(context,createRadialProfile([{radius:skylightRadius*.84,height:crownEdge.height+.02},{radius:skylightRadius*.55,height:crownEdge.height+.10},{radius:0,height:crownEdge.height+.15}]),materials.glass,'SkylightGlass');
+  }else{
+    addSurface(context, createRadialProfile(underside), materials.underside, 'CapUnderside');
+    addSurface(context, createRadialProfile(crown), materials.cap, 'MushroomCap');
+  }
   addSurface(context, createRadialProfile([
     { radius: shape.capRadius * 0.991, height: crown[0]!.height - 0.018 },
     { radius: shape.capRadius + 0.018, height: crown[0]!.height + 0.025 },

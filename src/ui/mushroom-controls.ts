@@ -3,6 +3,7 @@ import { capAsymmetryRange, mushroomRanges, normalizeMushroom } from '../model/m
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { elementById } from './elements';
 import { bindMushroomDecoration } from './mushroom-decoration-controls';
+import { capFinishes, mushroomPalettes, normalizeCapFinish } from '../model/mushroom-palettes';
 
 interface Actions {
   getParameters: () => BuildingParameters;
@@ -89,10 +90,27 @@ export function bindMushroomControls(actions: Actions) {
   const finish = document.createElement('select');
   finish.id = 'mushroom-capFinish';
   finish.className = 'architecture-select';
-  finish.append(new Option('Natural acetinado', 'natural'), new Option('Aveludado', 'velvet'), new Option('Envelhecido', 'weathered'));
+  const finishNames = ['Natural acetinado','Aveludado','Envelhecido','Veios orgânicos','Escamas','Fibroso','Musgoso'];
+  for (const [index,value] of capFinishes.entries()) finish.append(new Option(finishNames[index] ?? value,value));
   finishLabel.append(finish);
   fields.append(finishLabel);
-  finish.addEventListener('change', () => commit('capFinish', finish.value === 'velvet' || finish.value === 'weathered' ? finish.value : 'natural'));
+  finish.addEventListener('change', () => commit('capFinish', normalizeCapFinish(finish.value)));
+  const paletteLabel = document.createElement('label');
+  paletteLabel.className='mushroom-control';
+  paletteLabel.textContent='Paleta do cogumelo';
+  const palette = document.createElement('select');
+  palette.id='mushroom-palette'; palette.className='architecture-select';
+  palette.append(new Option('Personalizada',''));
+  for(const [key,value] of Object.entries(mushroomPalettes)) palette.append(new Option(value.label,key));
+  paletteLabel.append(palette); fields.append(paletteLabel);
+  palette.addEventListener('change',()=>{
+    const parameters=actions.getParameters();
+    const selected=mushroomPalettes[palette.value as keyof typeof mushroomPalettes];
+    if(!parameters.mushroom||!selected)return;
+    actions.setParameters({...parameters,colors:{...parameters.colors,roof:selected.color},mushroom:normalizeMushroom({...parameters.mushroom,capFinish:selected.finish})});
+    refresh();
+  });
+
   const asymmetryLabel = document.createElement('label');
   asymmetryLabel.className = 'mushroom-control';
   asymmetryLabel.textContent = 'Assimetria do chapéu';
@@ -147,6 +165,7 @@ export function bindMushroomControls(actions: Actions) {
     for (const { parameter, input } of toggles) input.checked = values[parameter] === true;
     profile.value = values.capProfile;
     finish.value = values.capFinish ?? 'natural';
+    palette.value=Object.entries(mushroomPalettes).find(([,entry])=>entry.color===actions.getParameters().colors.roof&&entry.finish===finish.value)?.[0]??'';
     asymmetry.value = String(values.capAsymmetry ?? capAsymmetryRange.defaultValue);
   }
   return refresh;

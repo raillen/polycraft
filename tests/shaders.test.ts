@@ -29,6 +29,10 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
     fungalStem: pair,
     fungalGill: pair,
     fungalSpot: pair,
+    fungalVeined: pair,
+    fungalScaled: pair,
+    fungalFibrous: pair,
+    fungalMoss: pair,
   };
   const normal = new Three.CanvasTexture({} as HTMLCanvasElement);
   const orm = new Three.CanvasTexture({} as HTMLCanvasElement);
@@ -42,6 +46,10 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
     fungalStem: realistic,
     fungalGill: realistic,
     fungalSpot: realistic,
+    fungalVeined: realistic,
+    fungalScaled: realistic,
+    fungalFibrous: realistic,
+    fungalMoss: realistic,
   };
   const environment = new Three.CubeTexture();
   const materials = createMaterialSet({
