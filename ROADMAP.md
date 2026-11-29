@@ -56,6 +56,7 @@ Refatorar para **geradores por família com núcleo e componentes compartilhados
 
 ### Checklist de execução
 
+- [x] **Incremento 1:** contratos `AssetFamily`, `FamilyContext` e `AssemblyResult`; registro de famílias (`mushroomHouse`, `chalet`, `rectangularBuilding`) e dispatch em `generateBuilding`; utilitário de sub-seeds por subsistema. Hashes dos presets preservados.
 - [ ] Extrair interfaces do núcleo (`AssetRecipe`, contexto de geração, slots de material, export, validação, diagnósticos).
 - [ ] Extrair biblioteca de componentes com contratos de entrada/saída e metadados de encaixe.
 - [ ] Criar o registro de famílias e o contrato `generate(params, context)`.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.9 — 29/11/2026
+
+- **P1 incremento 1:** contratos `AssetFamily`, `FamilyContext` e `AssemblyResult`; registro de famílias (`mushroomHouse`, `chalet`, `rectangularBuilding`) e dispatch em `generateBuilding`.
+- Utilitário `deriveSubSeeds(seed)` com streams independentes por subsistema (estrutura, fachada, cobertura, props, desgaste).
+- Testes de registro de famílias e sub-seeds; hashes e receitas dos presets preservados.
+- Roadmap e plano de camadas marcam o incremento 1 como concluído.
+
 ## 0.2.0-alpha.8 — 29/11/2026
 
 - Adicionada ao roadmap a **Prioridade 1 — Arquitetura por camadas** como próximo tópico de desenvolvimento: núcleo compartilhado, biblioteca de componentes, famílias de arquétipo isoladas, aleatoriedade por sub-seeds e UI data-driven.

@@ -15,6 +15,26 @@ export function createSeededRandom(seed: number): RandomSource {
   };
 }
 
+export interface SubSeeds {
+  structure: number;
+  facade: number;
+  roof: number;
+  props: number;
+  wear: number;
+}
+
+// Streams independentes por subsistema: ajustar um não re-sorteia os demais.
+export function deriveSubSeeds(seed: number): SubSeeds {
+  const normalized = normalizeSeed(seed);
+  return {
+    structure: hashSeed(`${normalized}:structure`),
+    facade: hashSeed(`${normalized}:facade`),
+    roof: hashSeed(`${normalized}:roof`),
+    props: hashSeed(`${normalized}:props`),
+    wear: hashSeed(`${normalized}:wear`),
+  };
+}
+
 export function hashSeed(value: string): number {
   let hash = 2_166_136_261;
   for (let index = 0; index < value.length; index++) {

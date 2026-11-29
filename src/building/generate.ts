@@ -1,4 +1,6 @@
 import * as Three from 'three';
+import { registerAssetFamily, resolveAssetFamily } from '../core/asset-family';
+import type { FamilyContext } from '../core/asset-family';
 import { cantileverDepths, getArchitectureOptions } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
 import { hasGroundBalcony } from '../model/balcony-sides';
@@ -43,6 +45,35 @@ export interface GeneratedBuilding {
   diagnostics: BuildingDiagnostics;
 }
 
+// Famílias de arquétipo. O núcleo (contexto, materiais, export, validação) é
+// compartilhado; cada família decide como compor os componentes.
+registerAssetFamily({
+  id: 'mushroomHouse',
+  name: 'Casa-cogumelo',
+  matches: parameters => Boolean(parameters.mushroom),
+  assemble: context => {
+    const mushroom = context.parameters.mushroom;
+    if (!mushroom) throw new Error('Família orgânica sem parâmetros.');
+    buildMushroomHouse(context, mushroom, context.createMaterial, context.isNight);
+    return {
+      facadeAdjustments: [],
+      diagnostics: { floors: [], roof: { footprints: [], adjustments: [], sample: () => undefined, baseY: 0, offsetZ: 0 } },
+    };
+  },
+});
+registerAssetFamily({
+  id: 'chalet',
+  name: 'Chalé de montanha',
+  matches: parameters => Boolean(parameters.chalet),
+  assemble: assembleBuilding,
+});
+registerAssetFamily({
+  id: 'rectangularBuilding',
+  name: 'Edifício retangular',
+  matches: () => true,
+  assemble: assembleBuilding,
+});
+
 export function generateBuilding(
   parameters: BuildingParameters,
   isNight: boolean,
@@ -55,17 +86,13 @@ export function generateBuilding(
   buildingGroup.name = 'PolyCraft_Asset';
 
   const materials = createBuildingMaterials(parameters, isNight, createMaterial);
-  const context = { parameters, materials, buildingGroup, smokeGroup, smokePuffs, addPart: createPartWriter(outlineMaterial) };
+  const context: FamilyContext = {
+    parameters, materials, buildingGroup, smokeGroup, smokePuffs,
+    addPart: createPartWriter(outlineMaterial), createMaterial, isNight,
+  };
   try {
-    if (parameters.mushroom) {
-      buildMushroomHouse(context, parameters.mushroom, createMaterial, isNight);
-      const diagnostics: BuildingDiagnostics = {
-        floors: [],
-        roof: { footprints: [], adjustments: [], sample: () => undefined, baseY: 0, offsetZ: 0 },
-      };
-      return { buildingGroup, smokeGroup, smokePuffs, facadeAdjustments: [], diagnostics };
-    }
-    const { facadeAdjustments, diagnostics } = assembleBuilding(context);
+    const family = resolveAssetFamily(parameters);
+    const { facadeAdjustments, diagnostics } = family.assemble(context);
     return { buildingGroup, smokeGroup, smokePuffs, facadeAdjustments, diagnostics };
   } catch (error) {
     disposeBuildingGeometry(buildingGroup, smokeGroup);

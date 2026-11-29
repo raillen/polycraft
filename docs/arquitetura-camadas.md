@@ -73,6 +73,13 @@ Controles renderizados a partir do schema da família, não de markup fixo:
 - O resto é controle declarado pela família.
 - O registro de comandos da Prioridade 0 é gerado a partir dos mesmos schemas.
 
+## Incremento 1 concluído
+
+- Contratos `AssetFamily`, `FamilyContext` e `AssemblyResult` em `src/core/asset-family.ts`.
+- Registro de famílias com `mushroomHouse`, `chalet` e `rectangularBuilding`; `generateBuilding` despacha pelo registro.
+- Utilitário `deriveSubSeeds(seed)` com streams por subsistema (estrutura, fachada, cobertura, props, desgaste).
+- Testes de registro e sub-seeds; hashes e receitas dos presets preservados.
+
 ## Migração incremental (strangler fig)
 
 1. Extrair interfaces do núcleo sem mudar comportamento.

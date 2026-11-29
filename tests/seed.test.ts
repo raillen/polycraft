@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chooseValue, createSeededRandom, hashSeed, normalizeSeed, sampleRange } from '../src/core/seed';
+import { chooseValue, createSeededRandom, deriveSubSeeds, hashSeed, normalizeSeed, sampleRange } from '../src/core/seed';
 
 test('a mesma seed reproduz a mesma sequência e seeds diferentes divergem', () => {
   const first = createSeededRandom(42);
@@ -19,6 +19,17 @@ test('a normalização preserva valores de 32 bits e rejeita entradas inválidas
   assert.equal(normalizeSeed(Number.POSITIVE_INFINITY), 0);
   assert.equal(hashSeed('PolyCraft'), hashSeed('PolyCraft'));
   assert.notEqual(hashSeed('PolyCraft'), hashSeed('PolyCraft Studio'));
+});
+
+test('sub-seeds são determinísticas e independentes por subsistema', () => {
+  const first = deriveSubSeeds(42);
+  const repeated = deriveSubSeeds(42);
+  assert.deepEqual(repeated, first);
+  const values = Object.values(first);
+  assert.equal(new Set(values).size, values.length);
+  const different = deriveSubSeeds(43);
+  assert.notDeepEqual(different, first);
+  for (const value of values) assert.ok(value >= 1 && value <= 4_294_967_295);
 });
 
 test('intervalos e escolhas respeitam passos, limites e coleções vazias', () => {

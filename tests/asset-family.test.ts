@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import '../src/building/generate';
+import { listAssetFamilies, resolveAssetFamily } from '../src/core/asset-family';
+import { copyPreset } from '../src/model/presets';
+
+test('o registro de famílias resolve o arquétipo correto', () => {
+  assert.deepEqual(listAssetFamilies().map(family => family.id), ['mushroomHouse', 'chalet', 'rectangularBuilding']);
+  assert.equal(resolveAssetFamily(copyPreset('mushroomHouse')).id, 'mushroomHouse');
+  assert.equal(resolveAssetFamily(copyPreset('mountainChalet')).id, 'chalet');
+  assert.equal(resolveAssetFamily(copyPreset('modernHouse')).id, 'rectangularBuilding');
+  assert.equal(resolveAssetFamily(copyPreset('terraceHouse')).id, 'rectangularBuilding');
+});
