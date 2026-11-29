@@ -55,3 +55,7 @@ O painel Arquitetura oferece as opções v3; a aba Geometria mantém os controle
 3. Concluir F3–F5: máscaras de musgo/desgaste, biblioteca restante de props, sockets universais e reservas geométricas.
 4. Concluir F6–F8: acessos habitáveis, escadas espirais, pontes, partículas e detalhes exclusivos dos temas.
 5. Entrega de produto: LODs, miniatura real, comparação gráfica, desempenho e exportação GLB com materiais. A exportação OBJ é geométrica; JSON guarda parâmetros. Não marcar fase integralmente concluída enquanto houver pendências da matriz v3.
+
+## Revisão v5 — foco no asset arquitetônico isolado
+
+A composição de cenário foi adiada para software separado. Props livres, terreno e vegetação externa são opt-in, não parte do preset inicial. A v5 entrega janelas individuais, cortinas e floreiras, duas opções de vidro na cobertura com recortes, reservas angulares para vegetação da parede, deck curvo, escada curva, ponte curta para anexo decorativo, ajustes de lanternas/chaminé/fumaça e biblioteca de paletas/acabamentos. Pendentes: validação visual detalhada dos encaixes, portas articuladas, vitrais complexos, mansardas com volume próprio, máscaras PBR localizadas de desgaste/musgo, sockets universais com colisões completas, múltiplos pavimentos, interiores e anexo realmente habitável, ponte suspensa completa, GLB, LOD e miniatura. Não marcar as fases 1–7 integralmente concluídas.

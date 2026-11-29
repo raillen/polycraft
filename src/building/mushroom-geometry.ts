@@ -39,7 +39,7 @@ export class SurfaceBuilder {
   }
 }
 
-export function createRadialProfile(profile: readonly ProfilePoint[], segments = 48) {
+export function createRadialProfile(profile: readonly ProfilePoint[], segments = 48, omitCell?: (row:number,column:number)=>boolean) {
   const surface = new SurfaceBuilder();
   const maxRadius = Math.max(...profile.map(point => point.radius));
   const arcLengths = [0];
@@ -55,7 +55,7 @@ export function createRadialProfile(profile: readonly ProfilePoint[], segments =
   }
   for (let row = 0; row + 1 < profile.length; row++) {
     for (let column = 0; column < segments; column++) {
-      surface.quad(vertex(row, column), vertex(row, column + 1), vertex(row + 1, column + 1), vertex(row + 1, column));
+      if(!omitCell?.(row,column)) surface.quad(vertex(row, column), vertex(row, column + 1), vertex(row + 1, column + 1), vertex(row + 1, column));
     }
   }
   return surface.finish();
@@ -147,4 +147,27 @@ export function deformMushroomCap(geometry: Three.BufferGeometry, radius: number
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
   // The attachment at the central stem is unchanged (weight = zero).
+}
+
+/** Glazed roof opening spans exact crown cells, so the frame shares their boundary. */
+export function createRoofWindow(profile:readonly ProfilePoint[], segments=48) {
+  const row=3, first=segments/2-2,last=segments/2+2;
+  const frame=new SurfaceBuilder(),glass=new SurfaceBuilder();
+  const point=(r:number,c:number)=>radialPoint(c/segments*tau,profile[r]!.radius,profile[r]!.height);
+  function vertex(row:number,col:number,offset:number):Vertex {
+    const p=point(row,col);p.y+=offset;return {position:p,u:col/segments,v:row};
+  }
+  for(let col=first;col<last;col++){
+    glass.quad(vertex(row,col,.018),vertex(row,col+1,.018),vertex(row+1,col+1,.018),vertex(row+1,col,.018));
+    for(const edge of [row,row+1]){
+      const a=vertex(edge,col,.006),b=vertex(edge,col+1,.006);
+      const c=vertex(edge,col+1,.085),d=vertex(edge,col,.085);
+      frame.quad(a,b,c,d);frame.quad(a,d,c,b);
+    }
+  }
+  for(const col of [first,last]){
+    const a=vertex(row,col,.006),b=vertex(row+1,col,.006),c=vertex(row+1,col,.085),d=vertex(row,col,.085);
+    frame.quad(a,b,c,d);frame.quad(a,d,c,b);
+  }
+  return {frame:frame.finish(),glass:glass.finish(),omitCell:(r:number,c:number)=>r===row&&c>=first&&c<last};
 }

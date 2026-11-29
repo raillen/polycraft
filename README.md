@@ -97,3 +97,5 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 A versão experimental v3 acrescenta variantes de vãos, luminárias, chaminés, props, vegetação, temas e extensões iniciais. Consulte a matriz de entrega e pendências em [docs/mushroom-decoration.md](docs/mushroom-decoration.md).
 
 O ajuste v4 suaviza bend (±0,25 m/eixo), torção (±6°) e assimetria, com sorteio mais conservador e botão Zerar contorções. Os limites de largura/profundidade manual permanecem.
+
+A v5 prioriza a casa isolada: paletas e acabamentos adicionais, janelas individuais, claraboia, janela de cobertura, deck e escada curva, anexo decorativo com ponte opcional. O cenário é opcional; consulte a ficha para limitações.

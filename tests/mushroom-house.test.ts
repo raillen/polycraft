@@ -157,3 +157,10 @@ test('casa isolada: janelas individuais, claraboia e ornamentos anexados',()=>{
   try{assert.ok(result.buildingGroup.getObjectByName('SkylightGlass'));assert.ok(result.buildingGroup.getObjectByName('WindowOrnament_1_FlowerBox'));assert.ok(result.buildingGroup.getObjectByName('WindowOrnament_1_Curtain'));assert.ok(!result.buildingGroup.getObjectByName('OrganicLawn'));}
   finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
 });
+
+test('janela de cobertura e acessos anexados',()=>{
+  const p=copyPreset('mushroomHouse');assert.ok(p.mushroom);p.mushroom.decoration=normalizeDecoration({roofWindow:true,balcony:true,spiralStairs:true,annex:true,bridge:true,smoke:true,smokeDensity:.8});
+  const material=new Three.MeshBasicMaterial();const result=generateBuilding(p,false,()=>material);
+  try{for(const name of ['RoofWindowGlass','RoofWindowFrame','OrganicBalconyDeck','StairSupport','AnnexBridgePlank'])assert.ok(result.buildingGroup.getObjectByName(name),name);assert.equal(result.smokePuffs.length,8);}
+  finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);material.dispose();}
+});

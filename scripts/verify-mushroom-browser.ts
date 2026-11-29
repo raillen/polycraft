@@ -55,6 +55,9 @@ try {
     await page.locator('#viewport-canvas').screenshot({path:destination+'/straight-weathered.png'});
     await page.locator('#inspector-tab-architecture').click();
     await page.locator('#mushroom-decor-theme').selectOption('witch');
+    await page.locator('#mushroom-skylight').check();
+    await page.locator('#mushroom-decor-roofWindow').check();
+    await page.locator('#mushroom-window-style').selectOption('rose');
     await page.locator('#mushroom-decor-door').selectOption('round');
     await page.locator('#mushroom-decor-window').selectOption('rose');
     await page.locator('#mushroom-decor-lantern').selectOption('crystal');
@@ -62,6 +65,8 @@ try {
     await page.locator('#mushroom-decor-balcony').check();
     await page.locator('#mushroom-decor-awning').check();
     await page.locator('#mushroom-decor-annex').check();
+    await page.locator('#mushroom-decor-spiralStairs').check();
+    await page.locator('#mushroom-decor-bridge').check();
     await page.waitForTimeout(700);
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/decorated-witch.png' });
     await page.locator('#mushroom-decor-theme').selectOption('bio');

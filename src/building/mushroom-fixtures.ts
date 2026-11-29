@@ -95,10 +95,11 @@ export function buildStyledChimney(context:BuildingContext,p:Three.Vector3,decor
   mesh('OrganicChimneyOpening',new Three.CylinderGeometry(.135,.135,.018,12),m.dark,top.clone().add(new Three.Vector3(0,.053,0)));
   if(decor.smoke){
     const origin=deformOrganicPoint(top.clone().add(new Three.Vector3(0,.12,0)),parameters,false);
-    for(let i=0;i<5;i++){
+    const count=Math.round((decor.smokeDensity??.5)*10);
+    for(let i=0;i<count;i++){
       const puff=context.addPart(context.smokeGroup,new Three.IcosahedronGeometry(.15,0),m.white,[origin.x,origin.y,origin.z],[0,0,0],'OrganicSmoke',false);
       puff.castShadow=false; puff.receiveShadow=false;
-      context.smokePuffs.push({mesh:puff,originX:origin.x,originY:origin.y,originZ:origin.z,phase:i/5});
+      context.smokePuffs.push({mesh:puff,originX:origin.x,originY:origin.y,originZ:origin.z,phase:i/count});
     }
   }
 }

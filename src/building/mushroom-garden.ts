@@ -4,8 +4,9 @@ import type { MushroomHouseParameters } from '../model/mushroom-house';
 import type { MushroomDecoration } from '../model/mushroom-decoration';
 import type { BuildingContext } from './parts';
 import { fixtureWriter } from './mushroom-fixtures';
-import { planGardenSockets } from './mushroom-sockets';
+import { isWallSocketClear, planGardenSockets } from './mushroom-sockets';
 import { radialPoint,createRadialProfile,createCapSpot } from './mushroom-geometry';
+import type { WallReservation } from './mushroom-sockets';
 import type { ProfilePoint } from './mushroom-geometry';
 import type { CreateMaterial } from './materials';
 
@@ -94,12 +95,13 @@ export function buildGardenDecor(context:BuildingContext, shape:OrganicShape, p:
     }
   }
 }
-export function buildWallNature(context:BuildingContext,shape:OrganicShape,p:MushroomHouseParameters,d:MushroomDecoration){
+export function buildWallNature(context:BuildingContext,shape:OrganicShape,p:MushroomHouseParameters,d:MushroomDecoration,reservations:readonly WallReservation[]=[]){
   const {mesh,tube}=fixtureWriter(context),m=context.materials;
   const random=createMushroomRandom(p.seed^0x391);
   const count=Math.round(d.moss*12);
   for(let i=0;i<count;i++){
     const angle=.7+(i*2.399963)%(Math.PI*2-1.4), y=.24+random()*.25;
+    if(!isWallSocketClear(angle,y,.15,reservations))continue;
     const point=radialPoint(angle,shape.radiusAt(y)+.035,y);
     mesh('BaseMoss',new Three.IcosahedronGeometry(.15+random()*.10,0),m.darkFoliage,point).scale.set(1,.38,.6);
     if(i%3===0){
@@ -108,6 +110,7 @@ export function buildWallNature(context:BuildingContext,shape:OrganicShape,p:Mus
     }
     if(i%4===0){
       const points=Array.from({length:5},(_,j)=>{const height=.34+j*.15;return radialPoint(angle+Math.sin(j)*.07,shape.radiusAt(height)+.06,height)});
+      if(points.some(point=>!isWallSocketClear(Math.atan2(point.x,point.z),point.y,.12,reservations)))continue;
       tube('IvyVine',points,.022,m.darkFoliage);
       for(const [j,v] of points.entries())mesh('IvyLeaf',new Three.IcosahedronGeometry(.09,0),m.lightFoliage,v.clone().add(new Three.Vector3(.03*(j%2?1:-1),.02,0))).scale.set(1,.62,.35);
     }
@@ -134,28 +137,50 @@ export function buildOrganicExtensions(context:BuildingContext,shape:OrganicShap
   }
   if(d.balcony){
     const height=Math.min(1.12,shape.stemHeight*.32), angle=-Math.PI/2;
-    const r=shape.radiusAt(height)+.36;
-    // A raised exterior viewing deck and access stairs, not an interior connection.
-    const center=radialPoint(angle,r,height);
-    box('OrganicBalconyDeck',.76,.14,1.25,m.woodAccent,center,angle+Math.PI/2);
-    for(const z of [-.52,.52]){
-      box('BalconyRailPost',.08,.65,.08,m.trunk,center.clone().add(new Three.Vector3(-.35,.33,z)));
+    const radius=shape.radiusAt(height)+.30;
+    const half=.55/shape.stemRadius;
+    for(let i=0;i<7;i++){
+      const a=angle-half+(i+.5)*2*half/7;
+      const position=radialPoint(a,radius,height);
+      box(i===0?'OrganicBalconyDeck':'OrganicBalconyPlank',.20,.13,.76,m.woodAccent,position,a);
+      if(i%2===0)box('BalconyRailPost',.065,.65,.065,m.trunk,radialPoint(a,radius+.32,height+.33),a);
     }
-    box('BalconyRail',.08,.09,1.25,m.woodAccent,center.clone().add(new Three.Vector3(-.35,.67,0)));
-    const steps=6;
-    for(let i=0;i<steps;i++){
-      const y=height*(i+1)/steps;
-      box('OrganicAccessStep',.58,.12,.28,m.woodAccent,new Three.Vector3(center.x,y-.07,center.z+1.45-i*.25));
+    tube('BalconyRail',Array.from({length:9},(_,i)=>radialPoint(angle-half+i*half/4,radius+.32,height+.65)),.045,m.woodAccent);
+    const count=Math.ceil(height/.16);
+    for(let i=0;i<count;i++){
+      const y=height*(i+1)/count;
+      const a=angle-half-(count-i)*(.28/radius);
+      const position=d.spiralStairs?radialPoint(a,radius,y-.065):new Three.Vector3(-radius,y-.065,1.40-i*.21);
+      box('OrganicAccessStep',.29,.13,.70,m.woodAccent,position,d.spiralStairs?a:Math.PI/2);
+      if(d.spiralStairs){
+        const support=radialPoint(a,radius+.23,y*.5);
+        box('StairSupport',.055,Math.max(.05,y),.055,m.trunk,support,a);
+      }
     }
-    for(const z of [-.44,.44])tube('BalconyBrace',[center.clone().add(new Three.Vector3(.30,-.5,z)),center.clone().add(new Three.Vector3(-.29,-.08,z))],.055,m.trunk);
+    for(const side of [-1,1]){
+      const a=angle+side*half*.8;
+      tube('BalconyBrace',[radialPoint(a,shape.radiusAt(height-.5)+.02,height-.5),radialPoint(a,radius+.28,height-.08)],.055,m.trunk);
+    }
   }
   if(d.annex){
     // A decorative satellite volume on a stem, with no false claim of an interior.
     const angle=Math.PI*.7,r=shape.stemRadius+1.05;
+    const bridgeHeight=.60;
     const center=radialPoint(angle,r,.68);
     mesh('SecondaryStem',new Three.CylinderGeometry(.45,.58,1.36,16),m.wall,center);
     const profile=[{radius:0,height:0},{radius:.90,height:.02},{radius:.83,height:.30},{radius:.51,height:.65},{radius:0,height:.78}];
     mesh('SecondaryCap',createRadialProfile(profile,24),m.roof,center.clone().add(new Three.Vector3(0,.63,0)));
     mesh('SecondaryWindow',new Three.SphereGeometry(.16,10,6),m.glass,center.clone().add(new Three.Vector3(0,.11,.45))).scale.set(1,1,.25);
+    if(d.bridge){
+      const start=shape.radiusAt(bridgeHeight)+.10,end=r-.35;
+      if(end>start){
+        for(let i=0;i<6;i++)box('AnnexBridgePlank',.52,.09,(end-start)/6+.015,m.woodAccent,radialPoint(angle,Three.MathUtils.lerp(start,end,(i+.5)/6),bridgeHeight),angle);
+        for(const sign of [-1,1]){
+          const lateral=new Three.Vector3(Math.cos(angle)*sign*.25,0,-Math.sin(angle)*sign*.25);
+          tube('AnnexBridgeRope',[radialPoint(angle,start,bridgeHeight+.48).add(lateral),radialPoint(angle,(start+end)/2,bridgeHeight+.40).add(lateral),radialPoint(angle,end,bridgeHeight+.48).add(lateral)],.025,m.trunk);
+          for(const distance of [start,end])box('BridgePost',.065,.50,.065,m.trunk,radialPoint(angle,distance,bridgeHeight+.25).add(lateral),angle);
+        }
+      }
+    }
   }
 }

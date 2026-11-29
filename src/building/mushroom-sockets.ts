@@ -16,3 +16,11 @@ export function planGardenSockets(seed:number, radius:number, padding:number, de
   }
   return sockets;
 }
+
+export interface WallReservation {angle:number;halfAngle:number;bottom:number;top:number}
+export function isWallSocketClear(angle:number,height:number,radius:number,reservations:readonly WallReservation[]){
+  return reservations.every(item=>{
+    const difference=Math.atan2(Math.sin(angle-item.angle),Math.cos(angle-item.angle));
+    return Math.abs(difference)>item.halfAngle+radius || height<item.bottom-.15 || height>item.top+.15;
+  });
+}

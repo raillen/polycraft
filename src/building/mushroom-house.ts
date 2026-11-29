@@ -9,7 +9,7 @@ import { buildGardenDecor, buildWallNature, buildCapNature, buildOrganicExtensio
 import { deformMushroomAssembly } from './mushroom-deformation';
 import type { CreateMaterial } from './materials';
 import type { BuildingContext } from './parts';
-import { createCapSpot, createOpeningReveal, createRadialBand, createRadialProfile, deformMushroomCap, radialPoint, sampleProfileHeight } from './mushroom-geometry';
+import { createCapSpot, createOpeningReveal, createRadialBand, createRadialProfile, createRoofWindow, deformMushroomCap, radialPoint, sampleProfileHeight } from './mushroom-geometry';
 import type { ProfilePoint, RadialSample } from './mushroom-geometry';
 
 const tau = Math.PI * 2;
@@ -196,18 +196,21 @@ function capProfiles(shape: HouseShape, parameters: MushroomHouseParameters) {
 function buildCap(context: BuildingContext, shape: HouseShape, parameters: MushroomHouseParameters, materials: OrganicMaterials, createMaterial: CreateMaterial) {
   const firstCapPart = context.buildingGroup.children.length;
   const { underside, crown } = capProfiles(shape, parameters);
-  const skylight=normalizeDecoration(parameters.decoration).skylight;
+  const decor=normalizeDecoration(parameters.decoration);
+  const skylight=decor.skylight;
+  const roofWindow=decor.roofWindow?createRoofWindow(crown):undefined;
   const skylightRadius=shape.capRadius*.12;
   if(skylight){
     const crownEdge=crown[crown.length-2]!;
     addSurface(context,createRadialProfile(underside.slice(1).length>0?[{radius:skylightRadius,height:shape.roofBase-.03},...underside.slice(1)]:underside),materials.underside,'CapUnderside');
-    addSurface(context,createRadialProfile(crown.slice(0,-1)),materials.cap,'MushroomCap');
+    addSurface(context,createRadialProfile(crown.slice(0,-1),48,roofWindow?.omitCell),materials.cap,'MushroomCap');
     addSurface(context,createRadialProfile([{radius:skylightRadius,height:crownEdge.height},{radius:skylightRadius*.94,height:crownEdge.height+.035},{radius:skylightRadius*.82,height:crownEdge.height+.035}]),materials.trim,'SkylightFrame');
     addSurface(context,createRadialProfile([{radius:skylightRadius*.84,height:crownEdge.height+.02},{radius:skylightRadius*.55,height:crownEdge.height+.10},{radius:0,height:crownEdge.height+.15}]),materials.glass,'SkylightGlass');
   }else{
     addSurface(context, createRadialProfile(underside), materials.underside, 'CapUnderside');
-    addSurface(context, createRadialProfile(crown), materials.cap, 'MushroomCap');
+    addSurface(context, createRadialProfile(crown,48,roofWindow?.omitCell), materials.cap, 'MushroomCap');
   }
+  if(roofWindow){addSurface(context,roofWindow.frame,materials.trim,'RoofWindowFrame');addSurface(context,roofWindow.glass,materials.glass,'RoofWindowGlass');}
   addSurface(context, createRadialProfile([
     { radius: shape.capRadius * 0.991, height: crown[0]!.height - 0.018 },
     { radius: shape.capRadius + 0.018, height: crown[0]!.height + 0.025 },
@@ -232,6 +235,7 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
     const angle = index * 2.399963 + random() * 0.14;
     const distance = shape.capRadius * (0.13 + 0.66 * Math.sqrt((index + 0.5) / spotCount));
     const radius = shape.capRadius * (0.035 + random() * 0.035) * Math.min(1, Math.sqrt(15 / Math.max(1, spotCount)));
+    if(roofWindow && Math.cos(angle)<-.86 && distance>shape.capRadius*.47 && distance<shape.capRadius*.86)continue;
     addSurface(context, createCapSpot(Math.sin(angle) * distance, Math.cos(angle) * distance, radius, crown, random() * tau), materials.spot, 'CapSpot_' + index);
   }
   buildCapNature(context,shape,parameters,normalizeDecoration(parameters.decoration),crown);
@@ -239,7 +243,7 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
     if (part instanceof Three.Mesh) deformMushroomCap(part.geometry, shape.capRadius, parameters.capAsymmetry ?? capAsymmetryRange.defaultValue, parameters.seed * 0.01);
   }
   if (parameters.chimney) {
-    const position = radialPoint(-1.2, shape.capRadius*.38,0);
+    const position = radialPoint(decor.chimneyAngle??-1.2, shape.capRadius*.38,0);
     position.y = sampleProfileHeight(crown,Math.hypot(position.x,position.z));
     buildStyledChimney(context, position, normalizeDecoration(parameters.decoration), parameters, createMaterial);
   }
@@ -278,7 +282,7 @@ function buildGround(context: BuildingContext, shape: HouseShape) {
 
 function buildLanterns(context: BuildingContext, shape: HouseShape, decor: MushroomDecoration, createMaterial: CreateMaterial, isNight: boolean) {
   for (const side of [-1,1]) {
-    const angle = side*.56, height = foundationHeight+1.42;
+    const angle = side*(decor.lanternAngle??.56), height = foundationHeight+1.42;
     buildStyledLantern(context,radialPoint(angle,shape.radiusAt(height)+.20,height),angle,decor,createMaterial,isNight);
   }
 }
@@ -291,10 +295,11 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   buildGround(context, shape);
   buildGardenDecor(context,shape,parameters,decor);
   const groundParts = context.buildingGroup.children.length;
-  buildStem(context, shape, planOpenings(shape, parameters.windowCount, decor), materials);
+  const openings=planOpenings(shape,parameters.windowCount,decor);
+  buildStem(context, shape, openings, materials);
   buildCap(context, shape, parameters, materials, createMaterial);
   if (parameters.lanterns) buildLanterns(context, shape, decor, createMaterial, isNight);
-  buildWallNature(context,shape,parameters,decor);
+  buildWallNature(context,shape,parameters,decor,openings.map(opening=>({angle:opening.angle-Math.PI,halfAngle:opening.halfAngle,bottom:opening.bottom,top:opening.shoulder+opening.rise})));
   buildOrganicExtensions(context,shape,decor,createMaterial);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
 }
