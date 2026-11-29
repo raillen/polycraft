@@ -134,7 +134,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [Pendências ativas](docs/pendencias.md) reúne o backlog acionável, com a próxima construção, materiais, exportação, desempenho e validação.
 - [Linha de base geométrica](docs/geometria-fase-1.md) registra as correções verificadas, as métricas de referência e a compatibilidade dos presets.
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
-- [ROADMAP.md](ROADMAP.md) registra o que falta na pesquisa técnica e o pacote de expansão planejado para componentes, terraços e estilos de casa.
+- [ROADMAP.md](ROADMAP.md) registra o que falta na pesquisa técnica, o pacote de expansão e o planejamento de animação, exportação game-ready/Three.js, sprites e interiores.
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
 - [Contrato das receitas JSON](docs/receitas-json.md) descreve versões, migração, seed e validação.
 - [Linha de base de desempenho](docs/performance-baseline.md) registra a medição de reconstrução por preset.

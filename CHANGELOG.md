@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.3 — 29/11/2026
+
+- O roadmap ganhou frentes de planejamento para animação de portas, janelas, venezianas e persianas; exportação game-ready e pronta para Three.js; estúdio de sprites em vistas isométrica, top-down e side-scroll; materiais por elemento; e personalização de interiores com paredes, cômodos, móveis, eletrônicos, cores, pisos e azulejos.
+- Cada frente registra escopo inicial, dependências, decisões pendentes, critérios de aceite e uma ordem sugerida de análise. Nada foi implementado.
+- O backlog de [Pendências ativas](docs/pendencias.md) passou a apontar para o planejamento em análise.
+
 ## 0.2.0-alpha.2 — 29/11/2026
 
 - Adicionado um botão **?** no cabeçalho que abre o roadmap ativo e o changelog completo do projeto em abas, com a versão atual. O roadmap dentro do app omite a seção **Entregue**, já coberta pelo changelog.

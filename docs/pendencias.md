@@ -30,6 +30,14 @@
 - [ ] Validar interações em outros navegadores, telas de toque e leitores de tela.
 - [ ] Planejar a atualização do Three.js.
 
+## Planejamento em análise
+
+As frentes abaixo ainda não são um backlog de implementação; servem para analisar escopo, dependências e critérios de aceite antes de entrar na fila.
+
+- [ ] [Animação de componentes e exportação game-ready/Three.js](../ROADMAP.md#animação-exportação-e-interiores-planejado): portas, janelas, venezianas e persianas animadas; pacotes para engines e para Three.js.
+- [ ] [Estúdio de sprites e materiais por elemento](../ROADMAP.md#animação-exportação-e-interiores-planejado): vistas isométrica, top-down e side-scroll; sobrescrita de materiais por elemento.
+- [ ] [Personalização de interiores](../ROADMAP.md#animação-exportação-e-interiores-planejado): paredes internas, cômodos, móveis, eletrônicos e acabamentos por ambiente.
+
 ## Expansão planejada
 
 - [ ] Escolher e implementar a próxima ficha depois do A02. O [catálogo de 60 arquétipos](architecture/README.md) organiza as ondas; o [pacote de 138 famílias de props](props/README.md) segue as prioridades P0–P4.

@@ -6,7 +6,7 @@
 
 - Adicionar o botão **?** no cabeçalho para consultar o roadmap e o changelog completos dentro do editor, com abas e navegação por teclado.
 - Adicionar semente copiável e aplicável em **Modelos → Semente da geração**, com histórico das últimas seis seeds no navegador e reconstrução determinística da variação.
-- Exibir a versão alpha no cabeçalho. A versão atual é `0.2.0-alpha.2`.
+- Exibir a versão alpha no cabeçalho. A versão atual é `0.2.0-alpha.3`.
 - Centralizar o backlog acionável em [Pendências ativas](docs/pendencias.md), apontado pelo README e por este roadmap.
 - Separar o protótipo HTML em módulos TypeScript para estado, geração, renderização, controles e exportação.
 - Empacotar bibliotecas, fontes, estilos e ícones localmente com Vite.
@@ -84,6 +84,83 @@ As famílias do pacote entram no catálogo em ondas. Cada modelo deve reutilizar
 | Tipologias e catálogo | Lançar estilos em grupos pequenos com presets editáveis, variações com semente, miniaturas e cenas de referência. Expandir o mesmo catálogo para props avulsos, com verificação de geometria, materiais e exportação. |
 
 As mudanças entregues estão no [changelog](CHANGELOG.md). O [HTML da pesquisa](docs/polycraft_pesquisa_tecnica.html#secao-17) descreve o plano original.
+
+## Animação, exportação e interiores (planejado)
+
+**Estado: propostas para análise.** Nada nesta seção está implementado. Cada frente precisa de contrato de dados, protótipo, critérios de aceite, testes e uma decisão sobre o que entra no editor antes de virar entrega.
+
+| Frente | Escopo inicial | Dependências | Primeiro marco |
+| --- | --- | --- | --- |
+| Animação de componentes | Portas, portões, janelas, venezianas, persianas e tampas com clipes nomeados. | Pivôs, hierarquia, colisão e pipeline de exportação. | Porta e veneziana abrindo no visor, no GLB e em Three.js. |
+| Exportação game-ready | GLB com LODs, colisão, pivôs, escala, materiais e animações para engines. | LODs, atlas, materiais por elemento e animação. | Pacote importado e validado em pelo menos uma engine externa. |
+| Exportação Three.js | GLB + módulo TypeScript + loader, materiais, LODs e clipes. | Formato game-ready e materiais. | Exemplo que carrega o pacote, troca material e toca animação. |
+| Estúdio de sprites | Vistas isométrica, top-down, side-scroll, frontal e 8 direções. | Câmera ortográfica, atlas e metadados de frames. | Sprite sheet + JSON com pivô e frames consistentes. |
+| Materiais por elemento | Sobrescrever material de parede, piso, porta, janela, telhado e mobiliário. | Slots de material, persistência e mapeamento GLB. | Porta com material próprio, salvo na receita e exportado. |
+| Personalização de interiores | Paredes internas, cômodos, móveis, eletrônicos, cores e pisos por cômodo. | Materiais por elemento, catálogo de props e iluminação. | Dois cômodos com acabamentos distintos, móveis e exportação. |
+
+### Animação de componentes
+
+- Cobrir portas, portões, janelas, venezianas, persianas, gavetas e tampas.
+- Modelo de dados com pivô, eixo, limites, estados, clipes nomeados, velocidade, loop e colisão durante o movimento.
+- No editor: prévia aberto/fechado, reprodução, pausa e escolha do clipe a exportar.
+- Decidir entre animação procedural por parâmetros e keyframes autorados; definir se a animação existe só na exportação ou também no visor.
+- Aceite inicial: uma porta e uma veneziana com clipes `open` e `close` reproduzidos no visor, no GLB e em Three.js.
+
+### Exportação game-ready
+
+- Alvo inicial em GLB; FBX ou outro formato apenas se uma engine exigir.
+- Incluir LODs, colisão, pivôs, escala em metros, eixos, nomes estáveis, meshes separadas por material, atlas, animações e materiais sem shaders personalizados.
+- Decidir engines-alvo, tipo de colisão (caixa ou convexa), compressão de textura, orçamento de triângulos e política de LODs.
+- Aceite inicial: GLB com LOD0/LOD1, colisão, pivôs e animações, importado e conferido em pelo menos uma engine externa.
+
+### Exportação Three.js
+
+- Pacote com GLB, módulo TypeScript, loader, configuração de materiais e luz, LODs e clipes.
+- API sugerida: `createBuilding({ url, animations, lod })`, com tipos e exemplo executável.
+- Decidir entre módulo vanilla, wrapper para framework, distribuição por npm ou CDN, texturas embutidas e ambiente padrão.
+- Aceite inicial: página de exemplo carrega o pacote, troca o material de um elemento e reproduz uma animação.
+
+### Estúdio de sprites
+
+- Vistas isométrica, top-down, side-scroll, frontal/traseira e oito direções.
+- Saída em PNG transparente, sprite sheet com JSON de pivô, frame e duração, frames de animação e opção pixel-perfect.
+- Decidir câmera ortográfica ou perspectiva, contorno, iluminação fixa, resolução, anti-aliasing e convenção de nomes.
+- Aceite inicial: um modelo exportado em quatro vistas e quatro direções, com atlas e metadados consistentes.
+
+### Materiais por elemento
+
+- Slots para parede, piso, porta, janela, veneziana, persiana, telhado, estrutura e mobiliário.
+- Herança global → cômodo → elemento, com reset, persistência na receita e mapas PBR por slot.
+- Decidir a taxonomia dos slots, texturas compartilhadas, limite de materiais no GLB e controles da interface.
+- Aceite inicial: trocar o material de uma porta sem afetar as demais, persistir e exportar corretamente.
+
+### Personalização de interiores
+
+- Planta com paredes internas, divisões de cômodos, portas, vãos e detecção de ambientes.
+- Catálogo de móveis, eletrônicos, luminárias e decoração, reutilizando as famílias P0–P4.
+- Acabamentos por cômodo: cor de parede, piso, azulejo, rodapé e teto.
+- Decidir entre editor 2D de planta e edição 3D direta; definir dados por cômodo, colisão, navegação, visibilidade, LOD e se o interior será exportado separado ou combinado.
+- Dependências: materiais por elemento, catálogo de props, paredes internas e iluminação.
+- Aceite inicial: dois cômodos com cores e pisos diferentes, móveis e eletrônicos, salvos na receita e exportados.
+
+### Ordem sugerida de análise
+
+1. Materiais por elemento, porque sustentam interiores e a exportação.
+2. Animação de componentes.
+3. Exportação game-ready.
+4. Exportação Three.js.
+5. Estúdio de sprites.
+6. Personalização de interiores.
+
+A ordem é uma hipótese de planejamento, não um cronograma. As frentes de animação e exportação podem avançar em paralelo depois do contrato de materiais.
+
+### Pontos de atenção
+
+- Contagem de materiais e draw calls ao permitir sobrescritas por elemento e por cômodo.
+- Pivôs, hierarquia e colisão precisam ser definidos antes de animar e exportar.
+- Interiores aumentam a complexidade de geometria, oclusão, navegação e LOD.
+- Atlas e compressão de textura precisam caber no orçamento de cada engine.
+- O mesmo pacote deve manter aparência e escala entre editor, GLB, Three.js e sprites.
 
 ## Próximos pontos de manutenção
 
