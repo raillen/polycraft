@@ -4,7 +4,7 @@ import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
 import { buildOrganicUpperFloor } from './mushroom-interior';
 import { createStainedMaterials, buildStainedGlass } from './mushroom-stained-glass';
-import { applyMushroomPatina } from './mushroom-patina';
+import { applyMushroomPatina, applyRegionalPatina } from './mushroom-patina';
 import { normalizeDecoration } from '../model/mushroom-decoration';
 import type { MushroomDecoration } from '../model/mushroom-decoration';
 import { fixtureWriter, buildOpeningOrnaments, buildStyledLantern, buildStyledChimney } from './mushroom-fixtures';
@@ -338,6 +338,7 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   buildWallNature(context,shape,parameters,decor,openings.map(opening=>({angle:opening.angle-Math.PI,halfAngle:opening.halfAngle,bottom:opening.bottom,top:opening.shoulder+opening.rise})));
   buildOrganicExtensions(context,shape,decor,createMaterial);
   applyMushroomPatina(context.buildingGroup,materials.stem,materials.cap,shape.capRadius,shape.stemHeight,decor);
+  applyRegionalPatina(context.buildingGroup,materials.stem,materials.cap,shape.capRadius,shape.stemHeight,decor,createMaterial);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
 }
 

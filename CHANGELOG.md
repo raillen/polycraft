@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Casa-cogumelo v7: três paletas de vitral, três estilos de ferragens, articulação de ornamentos e materiais PBR regionais de musgo/desgaste sem alteração da geometria. Receita orgânica v7.
+
 - Pátina de cor localizada na base e borda do chapéu, via cor de vértice exportável no GLB.
 
 - Casa-cogumelo v6: exportação GLB PBR, mansarda volumétrica, laje com abertura e escada interna com guarda-corpo e patamar; reservas adicionais aproximadas no chapéu.

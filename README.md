@@ -103,3 +103,5 @@ A v5 prioriza a casa isolada: paletas e acabamentos adicionais, janelas individu
 Também disponíveis na v5: porta articulada e segundo pavimento opcional (caule ≥4,8 m), sem interior completo.
 
 A v6 acrescenta exportação GLB com materiais, mansarda volumétrica e escada interna opcional no segundo pavimento. O shader específico do editor não é transportado para outros renderizadores.
+
+A v7 acrescenta vitrais geométricos, ferragens configuráveis e acabamento regional de musgo/desgaste em materiais PBR.

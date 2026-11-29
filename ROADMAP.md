@@ -216,3 +216,5 @@ Veja [especificação das oito fases](docs/mushroom-decoration.md): portas/janel
 - Revisar porta articulada e segundo pavimento; desenvolver circulação interna e interiores antes de declarar anexo habitável.
 
 - Revisar visualmente a mansarda, circulação interna e GLB da v6; validar reimportação externa, colisões e máscaras de acabamento antes do aceite final.
+
+- Casa-cogumelo v7: validar acabamento regional e vitrais, revisar encaixes, anexo e circulação. Máscaras contínuas e otimização permanecem pendentes.

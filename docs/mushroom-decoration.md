@@ -67,3 +67,7 @@ Ajuste adicional v5: porta articulada, camada interna de paredes e segundo pavim
 Mansarda volumétrica, abertura de laje, escada interna, guarda-corpo, patamar, reservas aproximadas adicionais no chapéu e GLB com materiais e texturas implementados em primeira versão. Pendências: encaixes e colisões completas, refinamento visual e mapas localizados, interiores e anexo habitável, vitrais avançados, desempenho/LOD e reimportação independente de GLB. A composição de cenários permanece fora do escopo.
 
 Pátina de cor localizada implementada em vértices (base úmida e borda musgosa). Máscaras locais de rugosidade e normal, bem como liquens detalhados, continuam pendentes.
+
+## v7
+
+Vitrais geométricos em três paletas, ferragens de porta com três opções e pátina regional com materiais PBR distintos, sem adicionar geometria de cenário. O acabamento regional usa classificação por triângulo e não substitui uma máscara contínua de rugosidade e relevo. Ainda pendem revisão visual, interiores completos e anexo habitável, sockets universais, LOD, reimportação externa e otimização.
