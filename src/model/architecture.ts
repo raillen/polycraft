@@ -1,6 +1,8 @@
 import type { BuildingParameters } from './parameters';
 
 export type AnnexSide = 'none' | 'left' | 'right';
+export type WeatheringLevel = 'clean' | 'light' | 'strong';
+export type InheritableWeatheringLevel = 'inherit' | WeatheringLevel;
 
 export interface ArchitectureOptions {
   annexSide: AnnexSide;
@@ -10,7 +12,14 @@ export interface ArchitectureOptions {
   cantilever: 'none' | 'short' | 'deep';
   hasCommercialGroundFloor: boolean;
   hasDetailedFacade: boolean;
-  facadeWear: 'clean' | 'light' | 'strong';
+  facadeWear: WeatheringLevel;
+  facadeWearIntensity: number;
+  facadeMossAmount: number;
+  doorWear: InheritableWeatheringLevel;
+  windowWear: InheritableWeatheringLevel;
+  componentWear: InheritableWeatheringLevel;
+  artisticProfile: 'natural' | 'warm' | 'dramatic' | 'monochrome';
+  weatheringSeed: number;
   groundWallTexture: BuildingParameters['wallTexture'] | 'inherit';
   upperWallTexture: BuildingParameters['wallTexture'] | 'inherit';
   floorWallTextures: Readonly<Partial<Record<number, BuildingParameters['wallTexture']>>>;
@@ -40,6 +49,13 @@ const architectureDefaults: Readonly<ArchitectureOptions> = {
   hasCommercialGroundFloor: false,
   hasDetailedFacade: false,
   facadeWear: 'clean',
+  facadeWearIntensity: 1,
+  facadeMossAmount: 0.35,
+  doorWear: 'inherit',
+  windowWear: 'inherit',
+  componentWear: 'inherit',
+  artisticProfile: 'natural',
+  weatheringSeed: 1,
   groundWallTexture: 'inherit',
   upperWallTexture: 'inherit',
   floorWallTextures: {},
@@ -64,6 +80,10 @@ export const cantileverDepths = { none: 0, short: 0.8, deep: 1.6 } as const;
 
 export function getArchitectureOptions(overrides?: Partial<ArchitectureOptions>): ArchitectureOptions {
   return overrides ? { ...architectureDefaults, ...overrides } : { ...architectureDefaults };
+}
+
+export function resolveWeatheringLevel(level: InheritableWeatheringLevel, fallback: WeatheringLevel): WeatheringLevel {
+  return level === 'inherit' ? fallback : level;
 }
 
 export function setArchitectureOption<Name extends keyof ArchitectureOptions>(

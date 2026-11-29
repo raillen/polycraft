@@ -3,11 +3,10 @@ import { test } from 'node:test';
 import { getArchitectureOptions } from '../src/model/architecture';
 import { optionValues } from '../src/model/parameters';
 import { randomizeStudio } from '../src/model/randomize';
-import { shaderModes } from '../src/model/settings';
 import { createInitialState } from '../src/model/studio';
 import { facadeSides, maximumWindowColumns } from '../src/model/window-layout';
 
-test('o sorteio cobre todos os controles do modelo, das fachadas e do estilo de apresentação', () => {
+test('o sorteio cobre modelo, arquitetura e aparência sem alterar o shader', () => {
   let seed = 19;
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -29,10 +28,7 @@ test('o sorteio cobre todos os controles do modelo, das fachadas e do estilo de 
     const observed = new Set(model.map(parameters => parameters[name as keyof typeof optionValues]));
     for (const option of options) assert.ok(observed.has(option), `${name} / ${option}`);
   }
-  assert.deepEqual(new Set(variations.map(variation => variation.shader.mode)), new Set(shaderModes));
-  for (const key of Object.keys(initial.shader) as Array<keyof typeof initial.shader>) {
-    assert.ok(distinct(variations.map(variation => variation.shader[key])).size > 1, key);
-  }
+  assert.ok(variations.every(variation => JSON.stringify(variation.shader) === JSON.stringify(initial.shader)));
   assert.deepEqual(new Set(variations.map(variation => variation.viewport.isNight)), new Set([true, false]));
   const layouts = model.flatMap(parameters => parameters.windowLayout ? [parameters.windowLayout] : []);
   assert.ok(layouts.length > 0 && layouts.length < model.length);

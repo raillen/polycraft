@@ -63,7 +63,7 @@ function buildArchedDoorFrame(context: BuildingContext, doorGroup: Three.Group, 
   const { addPart, materials } = context;
   const border = getEntranceProfile(width, height, frameThickness, context.parameters.doorType);
   const opening = getEntranceProfile(width, height, 0, context.parameters.doorType);
-  addPart(doorGroup, extrudeWindowProfile(border, 0.18, opening, 0.012), materials.frame,
+  addPart(doorGroup, extrudeWindowProfile(border, 0.18, opening, 0.012), materials.doorFrame,
     [0, height / 2, 0.065], undefined, 'ArchedDoorFrame');
   addPart(doorGroup, createBeveledBox(width + 0.18, 0.06, 0.29, 0.012), materials.pavement,
     [0, 0.03, 0.06], undefined, 'DoorThreshold', false);
@@ -86,9 +86,9 @@ function buildDoorFrame(context: BuildingContext, doorGroup: Three.Group, { widt
 ) {
   const { addPart, materials } = context;
   const jambDepth = 0.2;
-  addPart(doorGroup, createBeveledBox(frameThickness, doorHeight + frameThickness, jambDepth, 0.015), materials.frame, [-doorWidth / 2 - frameThickness / 2, (doorHeight + frameThickness) / 2, jambDepth * 0.35], [0, 0, 0], 'DoorJambL');
-  addPart(doorGroup, createBeveledBox(frameThickness, doorHeight + frameThickness, jambDepth, 0.015), materials.frame, [doorWidth / 2 + frameThickness / 2, (doorHeight + frameThickness) / 2, jambDepth * 0.35], [0, 0, 0], 'DoorJambR');
-  addPart(doorGroup, createBeveledBox(doorWidth + frameThickness * 2 + 0.06, frameThickness * 1.15, jambDepth + 0.04, 0.02), materials.frame, [0, doorHeight + frameThickness / 2, jambDepth * 0.38], [0, 0, 0], 'DoorHeader');
+  addPart(doorGroup, createBeveledBox(frameThickness, doorHeight + frameThickness, jambDepth, 0.015), materials.doorFrame, [-doorWidth / 2 - frameThickness / 2, (doorHeight + frameThickness) / 2, jambDepth * 0.35], [0, 0, 0], 'DoorJambL');
+  addPart(doorGroup, createBeveledBox(frameThickness, doorHeight + frameThickness, jambDepth, 0.015), materials.doorFrame, [doorWidth / 2 + frameThickness / 2, (doorHeight + frameThickness) / 2, jambDepth * 0.35], [0, 0, 0], 'DoorJambR');
+  addPart(doorGroup, createBeveledBox(doorWidth + frameThickness * 2 + 0.06, frameThickness * 1.15, jambDepth + 0.04, 0.02), materials.doorFrame, [0, doorHeight + frameThickness / 2, jambDepth * 0.38], [0, 0, 0], 'DoorHeader');
   addPart(doorGroup, createBeveledBox(doorWidth + frameThickness * 2 + 0.14, 0.07, jambDepth + 0.12, 0.015), materials.pavement, [0, 0.035, jambDepth * 0.45], [0, 0, 0], 'DoorThreshold', false);
 
   if (includeBacking) addPart(doorGroup, new Three.BoxGeometry(doorWidth, doorHeight, 0.03), materials.interiorBack, [0, doorHeight / 2, 0.02], [0, 0, 0], 'DoorInterior', false);
@@ -103,7 +103,7 @@ function buildModernDoor(context: BuildingContext, doorGroup: Three.Group, { wid
   }
 
   const glassWidth = doorWidth * 0.18;
-  addPart(doorGroup, createBeveledBox(glassWidth + 0.06, doorHeight * 0.72 + 0.06, 0.1, 0.01), materials.frame, [-doorWidth * 0.26, doorHeight * 0.52, 0.07], [0, 0, 0], 'DoorGlassFrame', false);
+  addPart(doorGroup, createBeveledBox(glassWidth + 0.06, doorHeight * 0.72 + 0.06, 0.1, 0.01), materials.doorFrame, [-doorWidth * 0.26, doorHeight * 0.52, 0.07], [0, 0, 0], 'DoorGlassFrame', false);
   addPart(doorGroup, new Three.BoxGeometry(glassWidth, doorHeight * 0.72, 0.03), materials.interiorBack, [-doorWidth * 0.26, doorHeight * 0.52, 0.08], [0, 0, 0], 'DoorGlassBack', false);
   addPart(doorGroup, new Three.BoxGeometry(glassWidth, doorHeight * 0.72, 0.02), materials.glass, [-doorWidth * 0.26, doorHeight * 0.52, 0.115], [0, 0, 0], 'DoorGlass', false);
 
@@ -136,7 +136,7 @@ function buildCartoonDoor(context: BuildingContext, doorGroup: Three.Group, { wi
   addPart(doorGroup, createBeveledBox(doorWidth * 0.74, doorHeight * 0.3, 0.05, 0.015), materials.accent, [0, doorHeight * 0.24, 0.105], [0, 0, 0], 'DoorInset', false);
 
   const portholeRadius = doorWidth * 0.18;
-  addPart(doorGroup, new Three.TorusGeometry(portholeRadius, 0.038, 8, 14), materials.frame, [0, doorHeight * 0.68, 0.115], [0, 0, 0], 'DoorPortholeRing', false);
+  addPart(doorGroup, new Three.TorusGeometry(portholeRadius, 0.038, 8, 14), materials.doorFrame, [0, doorHeight * 0.68, 0.115], [0, 0, 0], 'DoorPortholeRing', false);
   addPart(doorGroup, new Three.CylinderGeometry(portholeRadius, portholeRadius, 0.02, 14), materials.glass, [0, doorHeight * 0.68, 0.112], [Math.PI / 2, 0, 0], 'DoorPortholeGlass', false);
 
   addPart(doorGroup, new Three.CylinderGeometry(0.06, 0.06, 0.02, 10), materials.metal, [doorWidth * 0.34, doorHeight * 0.45, 0.115], [Math.PI / 2, 0, 0], 'KnobPlate', false);
@@ -146,8 +146,8 @@ function buildCartoonDoor(context: BuildingContext, doorGroup: Three.Group, { wi
 function buildCommercialDoor(context: BuildingContext, doorGroup: Three.Group, { width: doorWidth, height: doorHeight }: DoorDimensions) {
   const { addPart, materials } = context;
   addPart(doorGroup, new Three.BoxGeometry(doorWidth, doorHeight, 0.03), materials.glass, [0, doorHeight / 2, 0.08], [0, 0, 0], 'LobbyGlass', false);
-  addPart(doorGroup, createBeveledBox(0.08, doorHeight, 0.1, 0.01), materials.frame, [0, doorHeight / 2, 0.085], [0, 0, 0], 'LobbyMullion', false);
-  addPart(doorGroup, createBeveledBox(doorWidth, 0.16, 0.1, 0.01), materials.frame, [0, 0.08, 0.085], [0, 0, 0], 'LobbyKick', false);
+  addPart(doorGroup, createBeveledBox(0.08, doorHeight, 0.1, 0.01), materials.doorFrame, [0, doorHeight / 2, 0.085], [0, 0, 0], 'LobbyMullion', false);
+  addPart(doorGroup, createBeveledBox(doorWidth, 0.16, 0.1, 0.01), materials.doorFrame, [0, 0.08, 0.085], [0, 0, 0], 'LobbyKick', false);
   addPart(doorGroup, new Three.CylinderGeometry(0.024, 0.024, doorWidth * 0.84, 8), materials.metal, [0, doorHeight * 0.45, 0.145], [0, 0, Math.PI / 2], 'LobbyPushBar', false);
 }
 
@@ -179,10 +179,10 @@ function buildDoorAwning(
     });
   } else {
 
-    addPart(doorGroup, createBeveledBox(awningWidth, 0.1, 0.12, 0.015), materials.frame, [0, awningY, 0.06], [0, 0, 0], 'CanopyWallBeam', false);
-    addPart(doorGroup, createBeveledBox(awningWidth, 0.09, 0.1, 0.015), materials.frame, [0, awningY, awningDepth], [0, 0, 0], 'CanopyFrontBeam', false);
+    addPart(doorGroup, createBeveledBox(awningWidth, 0.1, 0.12, 0.015), materials.doorFrame, [0, awningY, 0.06], [0, 0, 0], 'CanopyWallBeam', false);
+    addPart(doorGroup, createBeveledBox(awningWidth, 0.09, 0.1, 0.015), materials.doorFrame, [0, awningY, awningDepth], [0, 0, 0], 'CanopyFrontBeam', false);
     [-awningWidth / 2 + 0.05, 0, awningWidth / 2 - 0.05].forEach((supportX) => {
-      addPart(doorGroup, createBeveledBox(0.08, 0.08, awningDepth, 0.01), materials.frame, [supportX, awningY, awningDepth / 2], [0, 0, 0], 'CanopyRib', false);
+      addPart(doorGroup, createBeveledBox(0.08, 0.08, awningDepth, 0.01), materials.doorFrame, [supportX, awningY, awningDepth / 2], [0, 0, 0], 'CanopyRib', false);
     });
 
     addPart(doorGroup, new Three.BoxGeometry(awningWidth - 0.1, 0.03, awningDepth - 0.1), materials.balconyGlass, [0, awningY + 0.045, awningDepth / 2], [0, 0, 0], 'CanopyGlass', false);

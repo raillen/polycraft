@@ -21,8 +21,8 @@ test('o trecho da fachada só é bloqueado quando as alturas e as profundidades 
 test('os escorridos acompanham o contorno e a posição do peitoril', () => {
   const contour: FacadePoint[] = [[-1, 1.5], [0, 0.5], [1, 1.5], [0, 2.5]];
   const shifted: FacadePoint[] = contour.map(([x, y]) => [x + 0.75, y + 0.2]);
-  const light = planFacadeWear(6, 3, false, 'light', [], [contour]);
-  const strong = planFacadeWear(6, 3, true, 'strong', [], [shifted]);
+  const light = planFacadeWear(6, 3, false, 'light', 1, 0, 1, [], [contour]);
+  const strong = planFacadeWear(6, 3, true, 'strong', 1, 0, 1, [], [shifted]);
   assert.ok(light && strong);
   assert.equal(light.runoff.length, 2);
   assert.equal(strong.runoff.length, 2);
@@ -36,8 +36,8 @@ test('os escorridos acompanham o contorno e a posição do peitoril', () => {
     assert.ok(Math.abs(moved.y - runoff.y - 0.2) < 0.00001);
     assert.ok(moved.length > runoff.length);
   }
-  assert.equal(planFacadeWear(6, 3, true, 'clean', [], [contour]), undefined);
-  assert.equal(planFacadeWear(6, 3, false, 'strong', [], []), undefined);
+  assert.equal(planFacadeWear(6, 3, true, 'clean', 1, 0, 1, [], [contour]), undefined);
+  assert.equal(planFacadeWear(6, 3, false, 'strong', 1, 0, 1, [], []), undefined);
 });
 
 test('o mapa de desgaste recebe apenas os triângulos externos da parede', () => {

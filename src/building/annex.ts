@@ -39,10 +39,10 @@ function buildGarageFront(
   const { materials } = context;
   const doorWidth = width - 0.48;
   for (const jambSide of [-1, 1]) {
-    placeBox(context, 'GarageJamb', materials.frame, [0.22, openingHeight, 0.21],
+    placeBox(context, 'GarageJamb', materials.doorFrame, [0.22, openingHeight, 0.21],
       [jambSide * (doorWidth / 2 + 0.095), 0.1 + openingHeight / 2, 0.01]);
   }
-  placeBox(context, 'GarageLintel', materials.frame, [width, 0.2, 0.23], [0, openingHeight + 0.175, 0.03]);
+  placeBox(context, 'GarageLintel', materials.doorFrame, [width, 0.2, 0.23], [0, openingHeight + 0.175, 0.03]);
   placeBox(context, 'GarageDriveway', materials.pavement, [doorWidth + 0.28, 0.075, 0.98], [0, 0.02, 0.49]);
   if (doorType !== 'open') buildGarageDoor(context, doorWidth, openingHeight, doorType, garageAngle);
 }
@@ -71,21 +71,21 @@ function buildEnclosedAnnexFront(
 }
 
 function buildAnnexWindow(context: BuildingContext, opening: WallCutout, center: number) {
-  const { frame, glass } = context.materials;
+  const { windowFrame, glass } = context.materials;
   const width = opening.right - opening.left;
   const height = opening.top - opening.bottom;
   const positionY = (opening.bottom + opening.top) / 2;
   placeBox(context, 'AnnexWindowGlass', glass, [width, height, 0.035], [center, positionY, 0.025]);
   for (const positionX of [opening.left, center, opening.right]) {
-    placeBox(context, 'AnnexWindowFrame', frame, [0.055, height + 0.05, 0.08], [positionX, positionY, 0.034]);
+    placeBox(context, 'AnnexWindowFrame', windowFrame, [0.055, height + 0.05, 0.08], [positionX, positionY, 0.034]);
   }
   for (const edge of [opening.bottom, opening.top]) {
-    placeBox(context, 'AnnexWindowFrame', frame, [width + 0.055, 0.055, 0.08], [center, edge, 0.034]);
+    placeBox(context, 'AnnexWindowFrame', windowFrame, [width + 0.055, 0.055, 0.08], [center, edge, 0.034]);
   }
 }
 
 function buildGarageDoor(context: BuildingContext, width: number, height: number, doorType: ArchitectureOptions['garageDoor'], angle = -0.26) {
-  const { woodAccent, darkMetal, metal, frame } = context.materials;
+  const { woodAccent, darkMetal, metal, doorFrame } = context.materials;
   if (doorType === 'slatted') {
     placeBox(context, 'GarageSlattedPanel', darkMetal, [width, height, 0.075], [0, 0.1 + height / 2, -0.07]);
     const count = Math.ceil(width / 0.135);
@@ -101,7 +101,7 @@ function buildGarageDoor(context: BuildingContext, width: number, height: number
   for (let index = 1; index < 5; index++) {
     placeBox(hinge, 'GaragePanelSeam', darkMetal, [width, 0.035, 0.02], [0, -height * index / 5, 0.044]);
   }
-  placeBox(hinge, 'GarageHandle', frame, [0.25, 0.047, 0.075], [0, -height * 0.8, 0.055]);
+  placeBox(hinge, 'GarageHandle', doorFrame, [0.25, 0.047, 0.075], [0, -height * 0.8, 0.055]);
 }
 
 function buildAnnexTerrace(context: BuildingContext, width: number, depth: number, height: number, side: number) {

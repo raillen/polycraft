@@ -24,7 +24,7 @@ Cada parede usa um referencial comum para o revestimento. As fiadas continuam na
 
 A Casa Terraço vem com a opção **Arquitetura → Fachada → Vãos reais na fachada** ativa. Nos demais modelos ela pode ser ligada pelo painel. A receita registra a opção em `hasDetailedFacade`.
 
-Em **Aparência → Materiais da fachada → Desgaste da fachada**, os níveis **Leve** e **Marcado** aplicam escorridos sob os vãos instalados e umidade junto à base das paredes do térreo. O cálculo usa a borda inferior de cada peitoril, inclusive em janelas redondas. A receita grava a intensidade em `facadeWear`. O GLB inclui a textura de cor com as marcas e preserva os mapas de normais e rugosidade da parede.
+Em **Aparência → Materiais da fachada → Desgaste da fachada**, os níveis **Leve** e **Marcado** aplicam escorridos sob os vãos instalados e umidade junto à base das paredes do térreo. Intensidade, musgo, portas, janelas, cobertura, componentes e semente podem ser ajustados separadamente. O cálculo usa a borda inferior de cada peitoril, inclusive em janelas redondas. A receita grava esses valores em `facadeWear`, `facadeWearIntensity`, `facadeMossAmount`, `doorWear`, `windowWear`, `componentWear` e `weatheringSeed`. O GLB inclui a textura de cor com as marcas, as cores de vértice dos componentes e preserva os mapas de normais e rugosidade da parede.
 
 O GLB incorpora malhas, normais, coordenadas de textura e materiais Standard. A iluminação, os contornos e os shaders de apresentação ficam no visor. [Malha da parede](../src/building/facade-wall.ts) · [Mapas de superfície](../src/rendering/surface-maps.ts) · [Exportador GLB](../src/export/glb.ts)
 

@@ -11,6 +11,8 @@ interface ToolbarActions {
   resetCamera: () => void;
   resetParameters: () => void;
   randomize: () => void;
+  loadFile: (file: File) => Promise<void>;
+  validateProject: () => void;
   exportFile: (format: ExportFormat) => void | Promise<void>;
 }
 
@@ -38,7 +40,7 @@ export function bindToolbar(actions: ToolbarActions) {
       refresh();
     });
   }
-  bindExportMenu(actions.exportFile);
+  bindFileMenu(actions.loadFile, actions.validateProject, actions.exportFile);
 
   function refresh() {
     const viewport = actions.getViewport();
@@ -52,22 +54,56 @@ export function bindToolbar(actions: ToolbarActions) {
   return refresh;
 }
 
-function bindExportMenu(exportFile: ToolbarActions['exportFile']) {
+function bindFileMenu(
+  loadFile: ToolbarActions['loadFile'],
+  validateProject: ToolbarActions['validateProject'],
+  exportFile: ToolbarActions['exportFile'],
+) {
   const trigger = requireElement('#btn-export', HTMLButtonElement);
+  const loadButton = requireElement('#btn-load-project', HTMLButtonElement);
+  const fileInput = requireElement('#project-file-input', HTMLInputElement);
   const close = bindActionPopover(trigger, elementById('export-options'));
-  const formats = ['glb', 'obj', 'json', 'html'] as const satisfies readonly ExportFormat[];
-  let isExporting = false;
+  const formats = ['project', 'json', 'glb', 'obj', 'html'] as const satisfies readonly ExportFormat[];
+  let isBusy = false;
+
+  loadButton.addEventListener('click', () => {
+    close(true);
+    fileInput.value = '';
+    fileInput.click();
+  });
+  elementById('btn-validate-project').addEventListener('click', () => {
+    close(true);
+    validateProject();
+  });
+  fileInput.addEventListener('change', async () => {
+    const file = fileInput.files?.item(0);
+    fileInput.value = '';
+    if (!file || isBusy) return;
+    isBusy = true;
+    trigger.setAttribute('aria-busy', 'true');
+    trigger.setAttribute('aria-disabled', 'true');
+    loadButton.setAttribute('aria-busy', 'true');
+    try {
+      await loadFile(file);
+    } finally {
+      isBusy = false;
+      trigger.removeAttribute('aria-busy');
+      trigger.removeAttribute('aria-disabled');
+      loadButton.removeAttribute('aria-busy');
+    }
+  });
+
   for (const format of formats) {
     elementById(`btn-export-${format}`).addEventListener('click', async () => {
-      if (isExporting) return;
+      if (isBusy) return;
       close(true);
-      isExporting = true;
+      isBusy = true;
       trigger.setAttribute('aria-busy', 'true');
       trigger.setAttribute('aria-disabled', 'true');
       try {
         await exportFile(format);
       } finally {
-        isExporting = false;
+        isBusy = false;
         trigger.removeAttribute('aria-busy');
         trigger.removeAttribute('aria-disabled');
       }

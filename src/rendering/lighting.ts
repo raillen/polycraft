@@ -9,7 +9,8 @@ export function createStudioLighting(scene: Three.Scene) {
   const ambientLight = new Three.HemisphereLight(0xf0f7ff, 0x8b95a5, 0.65);
   const sunLight = createSunLight();
   const fillLight = new Three.DirectionalLight(0x93c5fd, 0.42);
-  scene.add(ambientLight, sunLight, fillLight, createShadowPlane());
+  const shadowPlane = createShadowPlane();
+  scene.add(ambientLight, sunLight, fillLight, shadowPlane);
 
   function update(sunAngle: number, isNight: boolean) {
     const sunDirection = getSunDirection(sunAngle, isNight);
@@ -25,7 +26,15 @@ export function createStudioLighting(scene: Three.Scene) {
     ambientLight.groundColor.setHex(isNight ? 0x0f172a : 0x8b95a5);
   }
 
-  return { update };
+  return {
+    update,
+    dispose() {
+      shadowPlane.geometry.dispose();
+      for (const material of [shadowPlane.material].flat()) material.dispose();
+      const shadowTarget = sunLight.shadow.map as unknown as { dispose?(): void } | null;
+      shadowTarget?.dispose?.();
+    },
+  };
 }
 
 function createSunLight() {

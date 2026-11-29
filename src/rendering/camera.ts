@@ -87,24 +87,53 @@ export function createCameraControls(camera: Three.PerspectiveCamera, canvas: HT
     }
   }
 
+  function preventContextMenu(event: MouseEvent) {
+    event.preventDefault();
+  }
+
+  function releaseMouse() {
+    dragMode = null;
+  }
+
+  function releaseTouch() {
+    dragMode = null;
+  }
+
+  function zoomWheel(event: WheelEvent) {
+    event.preventDefault();
+    const zoomSpeed = desiredOrbit.radius * 0.0012;
+    desiredOrbit.radius = Three.MathUtils.clamp(desiredOrbit.radius + event.deltaY * zoomSpeed, 5, maximumRadius);
+  }
+
+  function startMouse(event: MouseEvent) {
+    previousPoint = { x: event.clientX, y: event.clientY };
+    dragMode = event.shiftKey || event.button === 1 || event.button === 2 ? 'pan' : primaryGesture;
+  }
+
   function bindInput() {
-    canvas.addEventListener('contextmenu', event => event.preventDefault());
-    canvas.addEventListener('mousedown', event => {
-      previousPoint = { x: event.clientX, y: event.clientY };
-      dragMode = event.shiftKey || event.button === 1 || event.button === 2 ? 'pan' : primaryGesture;
-    });
+    canvas.addEventListener('contextmenu', preventContextMenu);
+    canvas.addEventListener('mousedown', startMouse);
     window.addEventListener('mousemove', moveMouse);
-    window.addEventListener('mouseup', () => { dragMode = null; });
-    canvas.addEventListener('wheel', event => {
-      event.preventDefault();
-      const zoomSpeed = desiredOrbit.radius * 0.0012;
-      desiredOrbit.radius = Three.MathUtils.clamp(desiredOrbit.radius + event.deltaY * zoomSpeed, 5, maximumRadius);
-    }, { passive: false });
+    window.addEventListener('mouseup', releaseMouse);
+    canvas.addEventListener('wheel', zoomWheel, { passive: false });
     canvas.addEventListener('touchstart', startTouch);
     canvas.addEventListener('touchmove', moveTouch, { passive: false });
-    canvas.addEventListener('touchend', () => { dragMode = null; });
-    canvas.addEventListener('touchcancel', () => { dragMode = null; });
+    canvas.addEventListener('touchend', releaseTouch);
+    canvas.addEventListener('touchcancel', releaseTouch);
     canvas.addEventListener('keydown', moveKeyboard);
+  }
+
+  function dispose() {
+    canvas.removeEventListener('contextmenu', preventContextMenu);
+    canvas.removeEventListener('mousedown', startMouse);
+    window.removeEventListener('mousemove', moveMouse);
+    window.removeEventListener('mouseup', releaseMouse);
+    canvas.removeEventListener('wheel', zoomWheel);
+    canvas.removeEventListener('touchstart', startTouch);
+    canvas.removeEventListener('touchmove', moveTouch);
+    canvas.removeEventListener('touchend', releaseTouch);
+    canvas.removeEventListener('touchcancel', releaseTouch);
+    canvas.removeEventListener('keydown', moveKeyboard);
   }
 
   function zoomIn() { desiredOrbit.radius = Math.max(5.5, desiredOrbit.radius * 0.82); }
@@ -181,7 +210,7 @@ export function createCameraControls(camera: Three.PerspectiveCamera, canvas: HT
   return {
     frameBuilding,
     update,
-    zoomIn, zoomOut, getPose, restorePose, adaptToAspect,
+    zoomIn, zoomOut, getPose, restorePose, adaptToAspect, dispose,
     setPrimaryGesture: (mode: 'orbit' | 'pan') => { primaryGesture = mode; },
   };
 }

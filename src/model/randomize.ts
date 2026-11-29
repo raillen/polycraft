@@ -1,9 +1,9 @@
+import { createSeededRandom, normalizeSeed } from '../core/seed';
 import type { ArchitectureOptions } from './architecture';
 import type { FacadeWindowOptions } from './facade-window-options';
 import { optionValues } from './parameters';
 import type { BuildingParameters } from './parameters';
 import { palettes } from './presets';
-import { shaderModes } from './settings';
 import type { StudioState } from './studio';
 import { facadeSides, maximumWindowColumns } from './window-layout';
 import type { FacadeSide, WindowLayout } from './window-layout';
@@ -30,7 +30,12 @@ export function randomizeBuilding(random = Math.random): BuildingParameters {
   return createBuildingVariation(createSampler(random));
 }
 
-function createBuildingVariation(sampler: Sampler): BuildingParameters {
+export function randomizeBuildingFromSeed(seed: number): BuildingParameters {
+  const normalizedSeed = normalizeSeed(seed);
+  return createBuildingVariation(createSampler(createSeededRandom(normalizedSeed)), normalizedSeed);
+}
+
+function createBuildingVariation(sampler: Sampler, seed?: number): BuildingParameters {
   const { choose, chance, sampleRange } = sampler;
   const isBuilding = !chance(0.5);
   const floors = isBuilding ? sampleRange(3, 8) : sampleRange(1, 3);
@@ -40,6 +45,7 @@ function createBuildingVariation(sampler: Sampler): BuildingParameters {
   const showBase = chance(0.82);
   const isFlat = roofType === 'flat';
   const architecture = sampleArchitecture(sampler, { floors, roofType, balconyType, topSetback, showBase });
+  if (seed !== undefined) architecture.weatheringSeed = seed;
   if (architecture.hasCommercialGroundFloor) architecture.entranceSwing = 'closed';
   if (!architecture.hasExternalStair) architecture.stairLayout = 'straight';
 
@@ -85,6 +91,7 @@ function createBuildingVariation(sampler: Sampler): BuildingParameters {
     textureStrength: sampleRange(0, 1, 0.05),
     glassOpacity: sampleRange(0.18, 0.82, 0.04),
     colors: { ...choose<(typeof palettes)[number]>(palettes).colors },
+    ...(seed === undefined ? {} : { seed }),
     architecture,
   };
   if (chance(0.5)) parameters.windowLayout = sampleWindowLayout(sampler);
@@ -126,7 +133,7 @@ function sampleWindowLayout({ chance, sampleRange }: Sampler): WindowLayout {
 }
 
 function sampleArchitecture(
-  { choose, chance }: Sampler,
+  { choose, chance, sampleRange }: Sampler,
   { floors, roofType, balconyType, topSetback, showBase }: Pick<BuildingParameters, 'floors' | 'roofType' | 'balconyType' | 'topSetback' | 'showBase'>,
 ): ArchitectureOptions {
   const annexSide = choose(['none', 'none', 'left', 'right'] as const);
@@ -147,6 +154,13 @@ function sampleArchitecture(
     hasCommercialGroundFloor: chance(floors >= 3 ? 0.36 : 0.16),
     hasDetailedFacade,
     facadeWear: hasDetailedFacade ? choose(['clean', 'clean', 'light', 'strong']) : 'clean',
+    facadeWearIntensity: sampleRange(0.4, 1.5, 0.05),
+    facadeMossAmount: sampleRange(0, 1, 0.05),
+    doorWear: choose(['inherit', 'inherit', 'clean', 'light', 'strong']),
+    windowWear: choose(['inherit', 'inherit', 'clean', 'light', 'strong']),
+    componentWear: choose(['inherit', 'inherit', 'clean', 'light', 'strong']),
+    artisticProfile: choose(['natural', 'warm', 'dramatic', 'monochrome']),
+    weatheringSeed: sampleRange(1, 999_999),
     groundWallTexture: choose(textures),
     upperWallTexture: floors > 1 ? choose(textures) : 'inherit',
     floorWallTextures,
@@ -169,19 +183,16 @@ function sampleArchitecture(
 }
 
 export function randomizeStudio(state: StudioState, random = Math.random): StudioState {
-  const sampler = createSampler(random);
-  const { choose, chance, sampleRange } = sampler;
+  const seed = normalizeSeed(Math.floor(random() * 4_294_967_296));
+  const sampler = createSampler(createSeededRandom(seed));
+  const { chance } = sampler;
   return {
     ...state,
+    documentName: `Variação ${seed}`,
+    seed,
     isVariation: true,
-    parameters: createBuildingVariation(sampler),
-    shader: {
-      mode: choose(['standard', 'standard', 'standard', 'toon', 'toon', ...shaderModes]),
-      celBands: sampleRange(2, 6),
-      outlineWidth: sampleRange(0.01, 0.09, 0.005),
-      rimPower: sampleRange(0, 1, 0.05),
-      sunAngle: sampleRange(0, 360, 5),
-    },
+    parameters: createBuildingVariation(sampler, seed),
+    shader: state.shader,
     viewport: { ...state.viewport, isNight: chance(0.24) },
   };
 }

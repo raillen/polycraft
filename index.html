@@ -108,6 +108,18 @@
                 <input type="range" id="shader-rim-power" aria-label="Brilho de borda" min="0" max="1" step="0.05" value="0.35" class="flat-range" />
               </div>
 
+              <label id="ctrl-ambient-occlusion" class="flex items-center justify-between gap-3">
+                <span class="font-medium text-slate-600">Oclusão ambiente (SSAO)</span>
+                <input id="shader-ambient-occlusion" type="checkbox" class="h-4 w-4 accent-brand-600" />
+              </label>
+              <label class="flex items-center justify-between gap-3">
+                <span class="font-medium text-slate-600">Qualidade</span>
+                <select id="render-quality" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700">
+                  <option value="performance">Desempenho</option>
+                  <option value="balanced">Equilibrada</option>
+                  <option value="high">Alta</option>
+                </select>
+              </label>
               <div>
                 <div class="flex justify-between mb-1">
                   <span class="font-medium text-slate-600">Ângulo do Sol</span>
@@ -165,16 +177,20 @@
         </button>
         <div class="export-control">
           <button id="btn-export" type="button" class="studio-button studio-button-primary" aria-controls="export-options" aria-expanded="false">
-            <i class="ph-bold ph-download-simple" aria-hidden="true"></i>
-            <span>Exportar</span>
+            <i class="ph-bold ph-folder-open" aria-hidden="true"></i>
+            <span>Arquivo</span>
             <i class="ph-bold ph-caret-down export-caret" aria-hidden="true"></i>
           </button>
-          <div id="export-options" class="studio-popover export-popover" role="group" aria-label="Formatos de exportação" hidden>
+          <div id="export-options" class="studio-popover export-popover" role="group" aria-label="Arquivo e exportação" hidden>
+            <button id="btn-load-project" type="button"><strong>Carregar JSON</strong><span>Receita ou projeto salvo localmente</span></button>
+            <button id="btn-validate-project" type="button"><strong>Validar cena</strong><span>Parâmetros e geometria atual</span></button>
+            <button id="btn-export-project" type="button"><strong>Projeto JSON</strong><span>Cena, câmera e materiais</span></button>
+            <button id="btn-export-json" type="button"><strong>Receita JSON</strong><span>Parâmetros e shader</span></button>
             <button id="btn-export-glb" type="button"><strong>GLB</strong><span>Modelo com materiais e texturas</span></button>
             <button id="btn-export-obj" type="button"><strong>OBJ</strong><span>Geometria da malha</span></button>
-            <button id="btn-export-json" type="button"><strong>JSON</strong><span>Receita do modelo</span></button>
             <button id="btn-export-html" type="button"><strong>HTML</strong><span>Apresentação 3D interativa</span></button>
           </div>
+          <input id="project-file-input" type="file" accept=".json,application/json" hidden />
         </div>
         <button id="btn-inspector-open" type="button" class="studio-button mobile-inspector-button" aria-controls="inspector" aria-expanded="false">
           <i class="ph-bold ph-sliders-horizontal" aria-hidden="true"></i><span>Personalizar</span>
@@ -692,7 +708,7 @@
             <span class="section-icon"><i class="ph-bold ph-palette" aria-hidden="true"></i></span>
             <span class="section-heading">
               <span class="section-title">Materiais da fachada</span>
-              <span class="section-description">Textura, desgaste e revestimentos por andar</span>
+              <span class="section-description">Textura, desgaste, perfil artístico e revestimentos por andar</span>
             </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
           </summary>
@@ -831,7 +847,7 @@
           </div>
           <div>
             <h3 id="glsl-modal-title" class="text-sm font-bold text-slate-900">Código Fonte GLSL</h3>
-            <p class="text-[11px] text-slate-500">Vertex & Fragment Shader em execução na GPU</p>
+            <p id="glsl-modal-subtitle" class="text-[11px] text-slate-500">Vertex & Fragment Shader em execução na GPU</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -852,6 +868,15 @@
       <div class="flex-1 overflow-auto bg-slate-900 p-4 flat-scroll">
         <pre id="glsl-code-display" class="font-mono text-xs leading-relaxed text-emerald-300 whitespace-pre"></pre>
       </div>
+    </div>
+  </dialog>
+
+  <dialog id="project-feedback-dialog" aria-labelledby="project-feedback-title" class="hidden open:flex fixed inset-0 z-50 m-0 h-screen w-screen max-h-none max-w-none items-center justify-center bg-slate-900/50 p-4">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+      <h2 id="project-feedback-title" class="text-base font-bold text-slate-900">Arquivo</h2>
+      <p id="project-feedback-summary" class="mt-1 text-sm text-slate-600"></p>
+      <ul id="project-feedback-list" class="mt-4 max-h-72 space-y-2 overflow-auto text-sm text-slate-700"></ul>
+      <button id="btn-project-feedback-close" type="button" class="mt-5 min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">Fechar</button>
     </div>
   </dialog>
 

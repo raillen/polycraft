@@ -3,9 +3,9 @@ import type { StudioState } from '../model/studio';
 import type { CameraPose } from '../rendering/camera';
 import type { createViewport } from '../rendering/viewport';
 import { downloadFile } from './download';
-import { serializeRecipe, serializeWavefrontObject } from './serialize';
+import { serializeProject, serializeRecipe, serializeWavefrontObject } from './serialize';
 
-export type ExportFormat = 'glb' | 'obj' | 'json' | 'html';
+export type ExportFormat = 'glb' | 'obj' | 'json' | 'project' | 'html';
 
 interface ExportScene {
   state: StudioState;
@@ -17,14 +17,21 @@ interface ExportScene {
 }
 
 export async function exportStudioFile(format: ExportFormat, scene: ExportScene) {
-  const { parameters, shader, viewport, activePreset } = scene.state;
-  const filename = `polycraft-${activePreset}`;
+  const { parameters, shader, viewport, activePreset, documentName, seed } = scene.state;
+  const safeName = documentName.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() || activePreset;
+  const filename = `polycraft-${safeName}`;
+  const metadata = { name: documentName, basePreset: activePreset, seed };
   switch (format) {
     case 'obj':
       downloadFile(serializeWavefrontObject(scene.building, activePreset, new Date()), 'text/plain;charset=utf-8', `${filename}.obj`);
       return;
     case 'json':
-      downloadFile(serializeRecipe(parameters, shader), 'application/json', `polycraft-recipe-${activePreset}.json`);
+      downloadFile(serializeRecipe(parameters, shader, metadata), 'application/json', `${filename}-recipe.json`);
+      return;
+    case 'project':
+      downloadFile(serializeProject(parameters, shader, viewport, scene.camera, scene.aspect, metadata),
+        'application/json', `${filename}-project.json`);
       return;
     case 'html': {
       const { serializePresentation } = await import('./presentation');

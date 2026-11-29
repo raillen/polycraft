@@ -12,12 +12,14 @@ import './ui/inspector.css';
 
 import { Box3 } from 'three';
 import { getBuildingStatistics } from './building/generate';
+import { validateGeometryGroup } from './core/validation';
 import { exportStudioFile } from './export/studio-export';
 import { presetCatalog } from './model/catalog';
 import type { BuildingParameters } from './model/parameters';
 import { copyPreset } from './model/presets';
 import type { PresetName } from './model/presets';
 import { randomizeStudio } from './model/randomize';
+import { parseStudioDocument, serializeRecipeDocument } from './model/recipe-document';
 import type { ShaderMode, ShaderSettings, ViewportSettings } from './model/settings';
 import { createInitialState } from './model/studio';
 import type { StudioState } from './model/studio';
@@ -29,6 +31,7 @@ import { bindInspector } from './ui/inspector';
 import { bindDiagnosticInspector } from './ui/diagnostic-inspector';
 import { bindShaderControls } from './ui/shader-controls';
 import { bindToolbar } from './ui/toolbar';
+import { bindProjectFeedbackClose, readStudioDocument, showProjectFeedback } from './ui/project-file';
 
 function startStudio(showToast: ShowToast) {
   let state = createInitialState();
@@ -46,13 +49,26 @@ function startStudio(showToast: ShowToast) {
 
   let building = presentBuilding(viewport.rebuild(state.parameters, state.shader, state.viewport));
 
-  function applyBuildingState(nextState: StudioState) {
+  function applyBuildingState(nextState: StudioState, validateGeometry = false) {
+    const previousState = state;
     try {
-      building = presentBuilding(viewport.rebuild(nextState.parameters, nextState.shader, nextState.viewport));
+      const rebuilt = viewport.rebuild(nextState.parameters, nextState.shader, nextState.viewport);
+      if (validateGeometry) {
+        const report = validateGeometryGroup(rebuilt.buildingGroup);
+        if (!report.valid) throw new Error(report.issues.map(issue => issue.message).join(' '));
+      }
+      building = presentBuilding(rebuilt);
       state = nextState;
       return true;
     } catch (error) {
       console.error('Erro ao gerar asset 3D:', error);
+      if (validateGeometry) {
+        try {
+          building = presentBuilding(viewport.rebuild(previousState.parameters, previousState.shader, previousState.viewport));
+        } catch (rollbackError) {
+          console.error('Erro ao restaurar a cena anterior:', rollbackError);
+        }
+      }
       showToast('Erro ao atualizar geometria 3D', true);
       return false;
     }
@@ -60,7 +76,10 @@ function startStudio(showToast: ShowToast) {
 
   function loadPreset(presetName: PresetName, preserveAngle: boolean) {
     const parameters = copyPreset(presetName);
-    if (!applyBuildingState({ ...state, activePreset: presetName, isVariation: false, parameters })) return false;
+    if (!applyBuildingState({
+      ...state, activePreset: presetName, documentName: presetCatalog[presetName].name, seed: null,
+      isVariation: false, parameters,
+    })) return false;
     frameCurrentBuilding(preserveAngle);
     return true;
   }
@@ -88,14 +107,78 @@ function startStudio(showToast: ShowToast) {
   const refreshInspector = bindInspector({ getState: () => state, setParameters, loadPreset, showToast });
   const refreshShaderControls = bindShaderControls({
     getShader: () => state.shader,
+    getViewport: () => state.viewport,
     selectShader: (mode: ShaderMode) => applyBuildingState({ ...state, shader: { ...state.shader, mode } }),
-    setShaderValue: (setting: Exclude<keyof ShaderSettings, 'mode'>, value: number) => {
+    setShaderValue: (setting: Exclude<keyof ShaderSettings, 'mode' | 'ambientOcclusion'>, value: number) => {
       const shader = { ...state.shader, [setting]: value };
       viewport.updateShader(shader);
       state = { ...state, shader };
     },
+    setAmbientOcclusion: (enabled: boolean) => {
+      viewport.setAmbientOcclusion(enabled);
+      state = { ...state, shader: { ...state.shader, ambientOcclusion: enabled } };
+      refreshShaderControls();
+    },
+    setRenderQuality: (quality) => {
+      viewport.setRenderQuality(quality);
+      state = { ...state, viewport: { ...state.viewport, renderQuality: quality } };
+      refreshShaderControls();
+    },
     showToast,
   });
+
+  async function loadFile(file: File) {
+    const result = await readStudioDocument(file);
+    if (!result.ok) {
+      showProjectFeedback('Não foi possível carregar', 'Revise os campos abaixo. A cena atual foi preservada.', result.errors);
+      return;
+    }
+    const document = result.data;
+    const nextState: StudioState = {
+      ...state,
+      activePreset: document.basePreset ?? state.activePreset,
+      documentName: document.name,
+      seed: document.seed,
+      isVariation: document.basePreset === null,
+      parameters: { ...document.params, seed: document.seed ?? undefined },
+      shader: document.shader,
+      viewport: document.kind === 'project' ? document.viewport : state.viewport,
+    };
+    if (!applyBuildingState(nextState, true)) {
+      showProjectFeedback('Não foi possível carregar', 'A geometria gerada falhou na validação. A cena anterior foi restaurada.', [
+        { code: 'geometry.invalid', path: '', message: 'Posições, normais, UVs ou índices inválidos.' },
+      ]);
+      return;
+    }
+    refreshInspector();
+    refreshShaderControls();
+    refreshToolbar();
+    if (document.kind === 'project') {
+      viewport.cameraControls.restorePose(document.camera);
+      viewport.cameraControls.adaptToAspect(document.aspect);
+    } else frameCurrentBuilding(true);
+    if (result.warnings.length > 0) {
+      showProjectFeedback('Arquivo carregado', document.name, result.warnings);
+    } else {
+      showToast(`Arquivo "${document.name}" carregado.`);
+    }
+  }
+
+  function validateProject() {
+    const document = serializeRecipeDocument(state.parameters, state.shader, {
+      name: state.documentName, basePreset: state.activePreset, seed: state.seed,
+    });
+    const parsed = parseStudioDocument(document);
+    const geometry = validateGeometryGroup(building);
+    if (parsed.ok && geometry.valid) {
+      showToast(`Cena válida: ${geometry.meshes} malhas e ${geometry.triangles} triângulos.`);
+      return;
+    }
+    const messages = parsed.ok
+      ? geometry.issues.map(issue => ({ code: issue.code, path: issue.objectName, message: issue.message }))
+      : parsed.errors;
+    showProjectFeedback('Validação da cena', 'Foram encontrados problemas na configuração ou na geometria.', messages);
+  }
 
   const refreshToolbar = bindToolbar({
     getViewport: () => state.viewport,
@@ -114,8 +197,10 @@ function startStudio(showToast: ShowToast) {
       refreshShaderControls();
       refreshToolbar();
       frameCurrentBuilding(true);
-      showToast('Nova variação gerada.');
+      showToast(`Nova variação gerada com a seed ${state.seed}.`);
     },
+    loadFile,
+    validateProject,
     async exportFile(format) {
       const model = presetCatalog[state.activePreset].name;
       const title = state.isVariation ? `Variação de ${model}` : model;
@@ -137,6 +222,7 @@ function startStudio(showToast: ShowToast) {
 }
 
 const showToast = createToast();
+bindProjectFeedbackClose();
 try {
   startStudio(showToast);
 } catch (error) {

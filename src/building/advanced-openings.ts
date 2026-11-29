@@ -50,10 +50,15 @@ export function buildFloorEnvelope(
         contours.push(getEntranceProfile(arch.right - arch.left, arch.top - arch.bottom, 0, context.parameters.doorType)
           .map(point => [point.x + centerX, point.y + centerY]));
       }
-      const wear = planFacadeWear(wall.length, floorHeight, index === 0, architecture.facadeWear, rectangularOpenings, contours);
+      const wallSeed = architecture.weatheringSeed + index * 97 + wallSides.indexOf(side) * 7_919;
+      const wear = planFacadeWear(
+        wall.length, floorHeight, index === 0, architecture.facadeWear,
+        architecture.facadeWearIntensity, architecture.facadeMossAmount, wallSeed,
+        rectangularOpenings, contours,
+      );
       const geometry = createFacadeWall(wall.length, floorHeight, wallThickness, rectangularOpenings, contours, Boolean(wear));
       if (geometry) {
-        const wallMaterial = wear ? [material, context.materials.createWeatheredWall(index, wear)] : material;
+        const wallMaterial = wear ? [material, context.materials.createWeatheredWall(index, wear, wallSeed)] : material;
         face.addPart(face.buildingGroup, geometry, wallMaterial, undefined, undefined, 'WallPanel', false, null);
       }
     } else {
@@ -108,11 +113,11 @@ function decorateOpening(context: BuildingContext, opening: WallOpening, side: W
 }
 
 function buildClearAccess(context: BuildingContext, width: number, height: number, name: string, pose: StairDoorPose | undefined) {
-  const { frame, glass, metal } = context.materials;
+  const { doorFrame, glass, metal } = context.materials;
   for (const side of [-1, 1]) {
-    placeBox(context, `${name}DoorJamb`, frame, [0.045, height, 0.16], [side * (width / 2 - 0.0225), height / 2, -0.025]);
+    placeBox(context, `${name}DoorJamb`, doorFrame, [0.045, height, 0.16], [side * (width / 2 - 0.0225), height / 2, -0.025]);
   }
-  placeBox(context, `${name}DoorHead`, frame, [width, 0.045, 0.16], [0, height - 0.0225, -0.025]);
+  placeBox(context, `${name}DoorHead`, doorFrame, [width, 0.045, 0.16], [0, height - 0.0225, -0.025]);
   placeBox(context, `${name}DoorThreshold`, metal, [width - 0.09, 0.018, 0.2], [0, 0.009, -0.04]);
 
   if (!pose) return;
@@ -121,10 +126,10 @@ function buildClearAccess(context: BuildingContext, width: number, height: numbe
   const leafWidth = width - 0.115;
   const leafHeight = height - 0.08;
   for (const center of [0.035, leafWidth - 0.035]) {
-    placeBox(leaf, `${name}DoorStile`, frame, [0.07, leafHeight, 0.04], [center, leafHeight / 2, 0]);
+    placeBox(leaf, `${name}DoorStile`, doorFrame, [0.07, leafHeight, 0.04], [center, leafHeight / 2, 0]);
   }
   for (const level of [0.045, leafHeight - 0.045]) {
-    placeBox(leaf, `${name}DoorLeafRail`, frame, [leafWidth - 0.14, 0.09, 0.04], [leafWidth / 2, level, 0]);
+    placeBox(leaf, `${name}DoorLeafRail`, doorFrame, [leafWidth - 0.14, 0.09, 0.04], [leafWidth / 2, level, 0]);
   }
   placeBox(leaf, `${name}DoorGlazing`, glass, [leafWidth - 0.13, leafHeight - 0.17, 0.027],
     [leafWidth / 2, leafHeight / 2, 0]);
@@ -132,18 +137,18 @@ function buildClearAccess(context: BuildingContext, width: number, height: numbe
 }
 
 function buildSlidingAccess(context: BuildingContext, width: number, height: number, isOpen: boolean, name: string) {
-  const { frame, glass, metal } = context.materials;
+  const { doorFrame, glass, metal } = context.materials;
   const panelWidth = width / 2 - 0.08;
   const panelHeight = height - 0.13;
   for (const side of [-1, 1]) {
-    placeBox(context, `${name}DoorJamb`, frame, [0.07, height, 0.14], [side * (width / 2 - 0.035), height / 2, 0.015]);
+    placeBox(context, `${name}DoorJamb`, doorFrame, [0.07, height, 0.14], [side * (width / 2 - 0.035), height / 2, 0.015]);
     placeBox(context, `${name}DoorTrack`, metal, [width, 0.055, 0.14], [0, side < 0 ? 0.03 : height - 0.03, 0.03]);
     const center = isOpen ? -width / 4 : side * width / 4;
     const track = side < 0 ? 0.035 : 0.085;
     placeBox(context, `${name}SlidingGlass`, glass, [panelWidth, panelHeight, 0.025],
       [center, height / 2, track]);
     for (const edge of [-1, 1]) {
-      placeBox(context, `${name}SlidingStile`, frame, [0.032, panelHeight, 0.046], [center + edge * panelWidth / 2, height / 2, track]);
+      placeBox(context, `${name}SlidingStile`, doorFrame, [0.032, panelHeight, 0.046], [center + edge * panelWidth / 2, height / 2, track]);
     }
     const handleOffset = isOpen && side < 0 ? -0.04 : 0.03;
     placeBox(context, `${name}DoorHandle`, metal, [0.032, 0.19, 0.05],
@@ -152,7 +157,7 @@ function buildSlidingAccess(context: BuildingContext, width: number, height: num
 }
 
 function buildBayWindow(context: BuildingContext, width: number, height: number) {
-  const { frame, glass, metal } = context.materials;
+  const { windowFrame, glass, metal } = context.materials;
   const projection = bayWindowProjection;
   const centralWidth = width * 0.64;
   const sideShift = (width - centralWidth) / 2;
@@ -177,25 +182,25 @@ function buildBayWindow(context: BuildingContext, width: number, height: number)
     placeBox(context, 'BayWindowAngledGlass', glass, [flankLength, height, 0.034],
       [flankX, height / 2, projection / 2], [0, side * flankAngle, 0]);
     for (const [edgeX, edgeZ] of [[width / 2, 0], [centralWidth / 2, projection]] as const) {
-      placeBox(context, 'BayWindowFrame', frame, [0.054, height, 0.055], [side * edgeX, height / 2, edgeZ]);
+      placeBox(context, 'BayWindowFrame', windowFrame, [0.054, height, 0.055], [side * edgeX, height / 2, edgeZ]);
     }
   }
 }
 
 function buildCornerWindow(context: BuildingContext, width: number, height: number, side: WallSide) {
-  const { frame, glass } = context.materials;
+  const { windowFrame, glass } = context.materials;
   // As duas chapas atravessam ligeiramente a linha da junta e dispensam um pilar no encontro.
   const cornerSign = side === 'front' ? 1 : -1;
   placeBox(context, 'CornerWindowGlass', glass, [width + 0.028, height - 0.07, 0.024],
     [cornerSign * 0.014, height / 2, 0.014]);
-  placeBox(context, 'CornerWindowJamb', frame, [0.052, height, 0.085], [-cornerSign * (width / 2 - 0.022), height / 2, 0.015]);
+  placeBox(context, 'CornerWindowJamb', windowFrame, [0.052, height, 0.085], [-cornerSign * (width / 2 - 0.022), height / 2, 0.015]);
   for (const level of [0.024, height - 0.024]) {
-    placeBox(context, 'CornerWindowEdge', frame, [width + 0.018, 0.047, 0.064], [cornerSign * 0.009, level, 0.018]);
+    placeBox(context, 'CornerWindowEdge', windowFrame, [width + 0.018, 0.047, 0.064], [cornerSign * 0.009, level, 0.018]);
   }
 }
 
 function buildStorefront(context: BuildingContext, width: number, height: number, hasPorch: boolean) {
-  const { frame, glass, metal, white, pavement, awningStripe } = context.materials;
+  const { windowFrame, glass, metal, white, pavement, awningStripe } = context.materials;
   const panelCount = getStorefrontPanelCount(width);
   const panelWidth = width / panelCount;
   for (let index = 0; index < panelCount; index++) {
@@ -204,8 +209,8 @@ function buildStorefront(context: BuildingContext, width: number, height: number
       buildSlidingAccess(createPlacedGroup(context, [center, 0, 0]), panelWidth, height, false, 'Shop');
     } else {
       placeBox(context, 'ShopDisplayGlass', glass, [panelWidth - 0.05, height - 0.14, 0.035], [center, height / 2, 0.024]);
-      placeBox(context, 'ShopDisplayMullion', frame, [0.045, height, 0.1], [center - panelWidth / 2, height / 2, 0]);
-      placeBox(context, 'ShopDisplayMullion', frame, [0.045, height, 0.1], [center + panelWidth / 2, height / 2, 0]);
+      placeBox(context, 'ShopDisplayMullion', windowFrame, [0.045, height, 0.1], [center - panelWidth / 2, height / 2, 0]);
+      placeBox(context, 'ShopDisplayMullion', windowFrame, [0.045, height, 0.1], [center + panelWidth / 2, height / 2, 0]);
     }
   }
 
@@ -214,7 +219,7 @@ function buildStorefront(context: BuildingContext, width: number, height: number
     const rise = context.parameters.foundationHeight / 2;
     placeBox(context, 'ShopEntryStep', pavement, [width + 0.1, rise, 0.34], [0, -rise * 1.5, 0.68]);
   }
-  placeBox(context, 'ShopFascia', frame, [width + 0.12, 0.32, 0.14], [0, height + 0.12, 0.05]);
+  placeBox(context, 'ShopFascia', windowFrame, [width + 0.12, 0.32, 0.14], [0, height + 0.12, 0.05]);
   buildLetterSign(createPlacedGroup(context, [0, height + 0.12, 0.137]), 'ShopLetter', ['L', 'O', 'J', 'A'], white, 0.043);
   if (!hasPorch) buildStripedAwning(context, width + 0.16, height - 0.025, awningStripe ?? metal, white);
 }

@@ -2,29 +2,23 @@ import * as Three from 'three';
 import { isAssetMesh } from '../building/parts';
 import type { BuildingParameters } from '../model/parameters';
 import type { PresetName } from '../model/presets';
-import type { ShaderSettings } from '../model/settings';
+import { serializeProjectDocument, serializeRecipeDocument } from '../model/recipe-document';
+import type { CameraSnapshot, RecipeMetadata } from '../model/recipe-document';
+import type { ShaderSettings, ViewportSettings } from '../model/settings';
 
-export function serializeRecipe(parameters: BuildingParameters, shader: ShaderSettings) {
-  return JSON.stringify({
-    generator: 'PolyCraft Studio',
-    category: 'Houses & Buildings',
-    shader,
-    params: serializeRecipeParameters(parameters),
-  }, null, 2);
+export function serializeRecipe(parameters: BuildingParameters, shader: ShaderSettings, metadata?: RecipeMetadata) {
+  return JSON.stringify(serializeRecipeDocument(parameters, shader, metadata), null, 2);
 }
 
-// Preserve the field names used by recipes exported before the TypeScript refactor.
-const recipeFieldNames = new Map<string, string>(Object.entries({
-  hasArchitecturalDetails: 'hasArchDetails',
-  hasAirConditioningUnits: 'hasAcUnits',
-  windowColumns: 'windowCols',
-  doorPosition: 'doorPos',
-} satisfies Partial<Record<keyof BuildingParameters, string>>));
-
-function serializeRecipeParameters(parameters: BuildingParameters) {
-  return Object.fromEntries(
-    Object.entries(parameters).map(([name, value]) => [recipeFieldNames.get(name) ?? name, value]),
-  );
+export function serializeProject(
+  parameters: BuildingParameters,
+  shader: ShaderSettings,
+  viewport: ViewportSettings,
+  camera: CameraSnapshot,
+  aspect: number,
+  metadata?: RecipeMetadata,
+) {
+  return JSON.stringify(serializeProjectDocument(parameters, shader, viewport, camera, aspect, metadata), null, 2);
 }
 
 export function serializeWavefrontObject(building: Three.Group, preset: PresetName, generatedAt: Date) {

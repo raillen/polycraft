@@ -3,6 +3,7 @@ import type { Texture } from 'three';
 import type { FacadeWear } from '../building/facade-wear';
 import { wallTextureRepeatsPerMeter } from '../building/facade-wall';
 import { requireDrawingContext } from './drawing-context';
+import { createSeededRandom } from '../core/seed';
 
 interface FacadeTextureTiles {
   color?: Texture;
@@ -33,6 +34,7 @@ export function bakeFacadeWear(wear: FacadeWear, tiles: FacadeTextureTiles) {
     if (addWear) {
       context.globalAlpha = 1;
       paintWear(context, wear);
+      paintMoss(context, wear);
     }
     const texture = new CanvasTexture(canvas);
     if (addWear) texture.encoding = sRGBEncoding;
@@ -56,6 +58,37 @@ function drawTile(context: CanvasRenderingContext2D, source: unknown, width: num
   pattern.setTransform(new DOMMatrix([width / source.width, 0, 0, height / source.height, canvasWidth / 2, canvasHeight]));
   context.fillStyle = pattern;
   context.fillRect(0, 0, canvasWidth, canvasHeight);
+}
+
+function paintMoss(context: CanvasRenderingContext2D, wear: FacadeWear) {
+  if (wear.mossAmount <= 0) return;
+  const random = createSeededRandom(wear.seed);
+  const { width, height } = context.canvas;
+  const patchCount = Math.round((10 + width * height / 8_000) * wear.mossAmount);
+  context.save();
+  context.globalCompositeOperation = 'source-over';
+  for (let patchIndex = 0; patchIndex < patchCount; patchIndex++) {
+    const runoff = wear.runoff.length > 0 && random() > 0.45
+      ? wear.runoff[Math.floor(random() * wear.runoff.length)]
+      : undefined;
+    const centerX = runoff
+      ? width / 2 + runoff.x * width / wear.length + (random() - 0.5) * width * 0.08
+      : random() * width;
+    const baseY = runoff ? height - runoff.y * height / wear.height : height;
+    const centerY = runoff
+      ? Math.max(0, baseY - random() * height * 0.16)
+      : height * (0.72 + random() * 0.28);
+    const radius = Math.max(2, Math.min(width, height) * (0.012 + random() * 0.05) * (0.6 + wear.mossAmount));
+    const gradient = context.createRadialGradient(centerX, centerY, 0, centerX, centerY, radius);
+    gradient.addColorStop(0, `rgba(66, 84, 31, ${0.32 + wear.mossAmount * 0.42})`);
+    gradient.addColorStop(0.55, `rgba(82, 101, 39, ${0.2 + wear.mossAmount * 0.32})`);
+    gradient.addColorStop(1, 'rgba(82, 101, 39, 0)');
+    context.fillStyle = gradient;
+    context.beginPath();
+    context.ellipse(centerX, centerY, radius, radius * (0.45 + random() * 0.55), random() * Math.PI, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.restore();
 }
 
 function paintWear(context: CanvasRenderingContext2D, wear: FacadeWear) {

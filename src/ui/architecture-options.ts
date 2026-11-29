@@ -1,4 +1,4 @@
-import { getArchitectureOptions, setArchitectureOption } from '../model/architecture';
+import { getArchitectureOptions, resolveWeatheringLevel, setArchitectureOption } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
 import { hasBalconySelection } from '../model/balcony-sides';
 import type { BuildingParameters } from '../model/parameters';
@@ -9,6 +9,7 @@ import { createOptionIcon } from './option-icons';
 type OptionName = keyof ArchitectureOptions;
 type ToggleName = { [Name in OptionName]: ArchitectureOptions[Name] extends boolean ? Name : never }[OptionName];
 type ChoiceName = { [Name in OptionName]: ArchitectureOptions[Name] extends string ? Name : never }[OptionName];
+type NumberName = { [Name in OptionName]: ArchitectureOptions[Name] extends number ? Name : never }[OptionName];
 type AvailableWhen = (parameters: BuildingParameters, options: ArchitectureOptions) => boolean;
 
 interface ArchitectureEditor {
@@ -49,11 +50,38 @@ const hasPitchedRoof: AvailableWhen = parameters =>
 
 const architectureSections = {
   'appearance-wear': [
+    choice('artisticProfile', 'Perfil artístico', [
+      { value: 'natural', label: 'Natural', icon: 'leaf' },
+      { value: 'warm', label: 'Quente', icon: 'sun' },
+      { value: 'dramatic', label: 'Dramático', icon: 'sparkle' },
+      { value: 'monochrome', label: 'Monocromático', icon: 'circle-half' },
+    ]),
     choice('facadeWear', 'Desgaste da fachada', [
       { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
       { value: 'light', label: 'Leve', icon: 'drop-half' },
       { value: 'strong', label: 'Marcado', icon: 'drop' },
     ], { availableWhen: (_parameters, options) => options.hasDetailedFacade, descriptionId: 'facade-wear-note' }),
+    number('facadeWearIntensity', 'Intensidade do desgaste', 0, 1.5, 0.05),
+    number('facadeMossAmount', 'Quantidade de musgo', 0, 1, 0.05),
+    choice('doorWear', 'Desgaste das portas', [
+      { value: 'inherit', label: 'Herdar fachada', icon: 'copy' },
+      { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
+      { value: 'light', label: 'Leve', icon: 'drop-half' },
+      { value: 'strong', label: 'Marcado', icon: 'drop' },
+    ]),
+    choice('windowWear', 'Desgaste das janelas', [
+      { value: 'inherit', label: 'Herdar fachada', icon: 'copy' },
+      { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
+      { value: 'light', label: 'Leve', icon: 'drop-half' },
+      { value: 'strong', label: 'Marcado', icon: 'drop' },
+    ]),
+    choice('componentWear', 'Cobertura e componentes', [
+      { value: 'inherit', label: 'Herdar fachada', icon: 'copy' },
+      { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
+      { value: 'light', label: 'Leve', icon: 'drop-half' },
+      { value: 'strong', label: 'Marcado', icon: 'drop' },
+    ]),
+    number('weatheringSeed', 'Semente do desgaste', 1, 4_294_967_295, 1),
   ],
   'architecture-annex': [
     choice('annexSide', 'Posição do anexo', [
@@ -192,6 +220,43 @@ function toggle(name: ToggleName, label: string, icon: string, availability: Con
       tile.hidden = Boolean(availability.hideWhenUnavailable && !isAvailable);
     };
   };
+}
+
+function number(name: NumberName, label: string, minimum: number, maximum: number, step: number): OptionControl {
+  return (container, editor) => {
+    const field = document.createElement('label');
+    field.className = 'parameter-field';
+    const heading = document.createElement('span');
+    heading.className = 'parameter-heading';
+    heading.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.id = `architecture-${name}`;
+    input.className = 'parameter-exact';
+    input.min = String(minimum);
+    input.max = String(maximum);
+    input.step = String(step);
+    input.required = true;
+    field.append(heading, input);
+    container.append(field);
+    input.addEventListener('change', () => {
+      const value = input.valueAsNumber;
+      if (!Number.isFinite(value)) return;
+      const normalizedValue = name === 'weatheringSeed' ? Math.round(value) : value;
+      editor.setOption(name, Math.min(maximum, Math.max(minimum, normalizedValue)));
+    });
+    return (_parameters, options) => {
+      input.value = String(options[name]);
+      input.disabled = !hasActiveWear(options);
+    };
+  };
+}
+
+function hasActiveWear(options: ArchitectureOptions) {
+  return options.facadeWear !== 'clean'
+    || resolveWeatheringLevel(options.doorWear, options.facadeWear) !== 'clean'
+    || resolveWeatheringLevel(options.windowWear, options.facadeWear) !== 'clean'
+    || resolveWeatheringLevel(options.componentWear, options.facadeWear) !== 'clean';
 }
 
 function choice<Name extends ChoiceName>(

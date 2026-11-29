@@ -178,10 +178,10 @@ function mountRoofEquipment(
 
   const deckTop = Math.max(center.height, ...feet.map(foot => foot.height)) + 0.16;
   const stand = createPlacedGroup(context, [centerX, deckTop, centerZ]);
-  placeBox(stand, 'RoofEquipmentPlatform', context.materials.darkMetal, [supportSize, 0.105, supportSize], [0, -0.05, 0]);
+  placeBox(stand, 'RoofEquipmentPlatform', context.materials.equipmentMetal, [supportSize, 0.105, supportSize], [0, -0.05, 0]);
   for (const { positionX, positionZ, height } of feet) {
     const postHeight = deckTop - height + 0.02;
-    placeBox(stand, 'RoofEquipmentSupport', context.materials.darkMetal, [0.08, postHeight, 0.08],
+    placeBox(stand, 'RoofEquipmentSupport', context.materials.equipmentMetal, [0.08, postHeight, 0.08],
       [positionX, -postHeight / 2, positionZ]);
   }
   reserved.push({ ...placement.footprint, source });
@@ -189,10 +189,10 @@ function mountRoofEquipment(
 }
 
 function buildElevatorTower(context: BuildingContext) {
-  const { dark, accent, metal, frame } = context.materials;
-  placeBox(context, 'ElevatorTower', accent, [1.28, 1.46, 1.18], [0, 0.73, 0]);
-  placeBox(context, 'ElevatorTowerCap', frame, [1.4, 0.13, 1.3], [0, 1.49, 0]);
-  placeBox(context, 'ElevatorAccessDoor', metal, [0.52, 0.96, 0.062], [0, 0.6, 0.616]);
+  const { dark, equipmentMetal } = context.materials;
+  placeBox(context, 'ElevatorTower', equipmentMetal, [1.28, 1.46, 1.18], [0, 0.73, 0]);
+  placeBox(context, 'ElevatorTowerCap', equipmentMetal, [1.4, 0.13, 1.3], [0, 1.49, 0]);
+  placeBox(context, 'ElevatorAccessDoor', equipmentMetal, [0.52, 0.96, 0.062], [0, 0.6, 0.616]);
   placeBox(context, 'ElevatorDoorPull', dark, [0.027, 0.18, 0.042], [0.2, 0.63, 0.66]);
   for (const height of [0.97, 1.09, 1.21]) {
     placeBox(context, 'ElevatorVent', dark, [0.035, 0.055, 0.47], [0.652, height, 0]);
@@ -202,12 +202,12 @@ function buildElevatorTower(context: BuildingContext) {
 function buildWaterTank(context: BuildingContext) {
   const { materials, addPart, buildingGroup } = context;
   placeBox(context, 'WaterTankPlinth', materials.pavement, [1.13, 0.15, 1.13], [0, 0.075, 0]);
-  addPart(buildingGroup, new Three.CylinderGeometry(0.52, 0.47, 0.86, 12), materials.solar,
+  addPart(buildingGroup, new Three.CylinderGeometry(0.52, 0.47, 0.86, 12), materials.equipmentMetal,
     [0, 0.58, 0], [0, 0, 0], 'WaterTank');
-  addPart(buildingGroup, new Three.CylinderGeometry(0.49, 0.545, 0.12, 12), materials.solar,
+  addPart(buildingGroup, new Three.CylinderGeometry(0.49, 0.545, 0.12, 12), materials.equipmentMetal,
     [0, 1.05, 0], [0, 0, 0], 'WaterTankLid');
   for (const level of [0.28, 0.54, 0.8]) {
-    addPart(buildingGroup, new Three.CylinderGeometry(0.526, 0.52, 0.046, 12), materials.darkMetal,
+    addPart(buildingGroup, new Three.CylinderGeometry(0.526, 0.52, 0.046, 12), materials.equipmentMetal,
       [0, level, 0], [0, 0, 0], 'WaterTankBand');
   }
 }

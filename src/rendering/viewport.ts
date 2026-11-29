@@ -3,7 +3,7 @@ import { disposeBuildingGeometry, generateBuilding } from '../building/generate'
 import { isAssetMesh } from '../building/parts';
 import type { SmokePuff } from '../building/parts';
 import type { BuildingParameters } from '../model/parameters';
-import type { ShaderSettings, ViewportSettings } from '../model/settings';
+import type { RenderQuality, ShaderSettings, ViewportSettings } from '../model/settings';
 import { createCameraControls } from './camera';
 import { createDiagnosticOverlay } from './diagnostics';
 import { createEnvironmentTexture } from './environment';
@@ -11,14 +11,25 @@ import { createStudioLighting } from './lighting';
 import { createMaterialSet } from './materials';
 import { applySkyTheme, createSkyDome } from './sky';
 import { createProceduralTextures } from './textures';
-import { createRealisticTextures } from './realistic-textures';
+import { createRealisticTextures, disposeRealisticTextures } from './realistic-textures';
 import { loadRealisticAssets } from './realistic-assets';
 import { prepareAmbientOcclusionCoordinates } from './realistic-material';
+import { shaderDefinitions } from './shaders';
+import { createSsaoController } from './postprocessing';
+import type { PostprocessingController } from './postprocessing';
+import { bakeTriplanarMaterials } from './triplanar-bake';
+
+const qualityProfiles = {
+  performance: { pixelRatio: 1, ssaoKernelSize: 16, ssaoScale: 0.5 },
+  balanced: { pixelRatio: 1.5, ssaoKernelSize: 24, ssaoScale: 0.75 },
+  high: { pixelRatio: 2, ssaoKernelSize: 32, ssaoScale: 1 },
+} as const satisfies Record<RenderQuality, { pixelRatio: number; ssaoKernelSize: number; ssaoScale: number }>;
 
 interface RenderedBuilding {
   parameters: BuildingParameters;
   geometry: ReturnType<typeof generateBuilding>;
   materials: ReturnType<typeof createMaterialSet>;
+  shader: ShaderSettings;
 }
 
 export function createViewport(
@@ -29,6 +40,7 @@ export function createViewport(
   const scene = new Three.Scene();
   const camera = new Three.PerspectiveCamera(40, 1, 0.1, 220);
   const renderer = createRenderer(canvas);
+  const shaderPrecision = renderer.capabilities.precision === 'highp' ? 'highp' : 'mediump';
   const textures = createProceduralTextures();
   let realisticTextures: ReturnType<typeof createRealisticTextures> | undefined;
   const sky = createSkyDome();
@@ -42,28 +54,32 @@ export function createViewport(
   applySkyTheme(scene, sky, viewport.isNight);
   let currentBuilding: RenderedBuilding | undefined;
   let diagnosticOverlay: ReturnType<typeof createDiagnosticOverlay> | undefined;
+  let postprocessing: PostprocessingController | undefined;
 
   const cameraControls = createCameraControls(camera, canvas);
   const clock = new Three.Clock();
+  let animationFrameId = 0;
+  let disposed = false;
 
   function rebuild(parameters: BuildingParameters, shader: ShaderSettings, nextViewport: ViewportSettings) {
     const themeChanged = viewport.isNight !== nextViewport.isNight;
+    const renderQualityChanged = viewport.renderQuality !== nextViewport.renderQuality;
     const nextEnvironment = themeChanged ? createEnvironmentTexture(nextViewport.isNight) : environment;
-    if (shader.mode === 'realisticLowPoly' && !realisticTextures) {
+    if ((shader.mode === 'realisticLowPoly' || shader.mode === 'triplanar') && !realisticTextures) {
       realisticTextures = createRealisticTextures(textures);
       loadRealisticAssets(realisticTextures);
     }
     const materials = createMaterialSet({
       parameters, shader, viewport: nextViewport, textures, realisticTextures, environment: nextEnvironment,
+      precision: shaderPrecision,
     });
+    materials.setResolution(canvas.width, canvas.height);
 
     let geometry: ReturnType<typeof generateBuilding>;
     try {
       geometry = generateBuilding(parameters, nextViewport.isNight, materials.createMaterial, materials.outlineMaterial);
-      if (shader.mode === 'realisticLowPoly') {
-        prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
-        prepareAmbientOcclusionCoordinates(geometry.smokeGroup);
-      }
+      prepareAmbientOcclusionCoordinates(geometry.buildingGroup);
+      prepareAmbientOcclusionCoordinates(geometry.smokeGroup);
       materials.updateUniforms(shader, nextViewport.isNight);
     } catch (error) {
       materials.dispose();
@@ -86,31 +102,77 @@ export function createViewport(
       environment = nextEnvironment;
     }
 
-    currentBuilding = { parameters, geometry, materials };
+    currentBuilding = { parameters, geometry, materials, shader };
     scene.add(geometry.buildingGroup, geometry.smokeGroup);
     applyViewportSettings(nextViewport);
+    if (renderQualityChanged) applyRenderQuality();
     lighting.update(shader.sunAngle, viewport.isNight);
+    syncPostprocessing(shader, nextViewport);
     return geometry;
   }
 
   function updateShader(shader: ShaderSettings) {
+    if (currentBuilding) currentBuilding.shader = shader;
     currentBuilding?.materials.updateUniforms(shader, viewport.isNight);
     lighting.update(shader.sunAngle, viewport.isNight);
   }
 
+  function setAmbientOcclusion(enabled: boolean) {
+    if (!currentBuilding) return;
+    const shader = { ...currentBuilding.shader, ambientOcclusion: enabled };
+    currentBuilding.shader = shader;
+    syncPostprocessing(shader, viewport);
+  }
+
+  function setRenderQuality(quality: RenderQuality) {
+    viewport = { ...viewport, renderQuality: quality };
+    applyRenderQuality();
+  }
+
+  function applyRenderQuality() {
+    const profile = qualityProfiles[viewport.renderQuality];
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatio));
+    postprocessing?.setQuality(profile.ssaoKernelSize, profile.ssaoScale);
+    resize();
+  }
+
+  function syncPostprocessing(shader: ShaderSettings, settings: ViewportSettings) {
+    const enabled = shader.ambientOcclusion && Boolean(shaderDefinitions[shader.mode].supportsSsao) && !settings.wireframe;
+    if (enabled && !postprocessing) {
+      // O controller aplica o pixel ratio internamente. canvas.width já é físico.
+      const width = Math.max(1, wrapper.clientWidth);
+      const height = Math.max(1, wrapper.clientHeight);
+      postprocessing = createSsaoController(renderer, scene, camera, width, height, {
+        quality: settings.renderQuality,
+      });
+    }
+    postprocessing?.setEnabled(enabled);
+  }
+
   function createExportAsset(parameters: BuildingParameters, shader: ShaderSettings, settings: ViewportSettings) {
+    const exportShader = shader.mode === 'triplanar' ? shader : { ...shader, mode: 'standard' as const };
     const materials = createMaterialSet({
-      parameters, textures, environment,
-      shader: { ...shader, mode: 'standard' },
+      parameters, textures, realisticTextures, environment,
+      shader: exportShader,
       viewport: { ...settings, wireframe: false },
+      precision: shaderPrecision,
     });
+    materials.setResolution(canvas.width, canvas.height);
     try {
       const { buildingGroup, smokeGroup } = generateBuilding(parameters, settings.isNight, materials.createMaterial, null);
-      const dispose = () => {
+      prepareAmbientOcclusionCoordinates(buildingGroup);
+      try {
+        const triplanarBake = shader.mode === 'triplanar' ? bakeTriplanarMaterials(buildingGroup) : undefined;
+        const dispose = () => {
+          triplanarBake?.dispose();
+          disposeBuildingGeometry(buildingGroup, smokeGroup);
+          materials.dispose();
+        };
+        return { buildingGroup, dispose };
+      } catch (error) {
         disposeBuildingGeometry(buildingGroup, smokeGroup);
-        materials.dispose();
-      };
-      return { buildingGroup, dispose };
+        throw error;
+      }
     } catch (error) {
       materials.dispose();
       throw error;
@@ -153,10 +215,13 @@ export function createViewport(
     if (currentBuilding) cameraControls.adaptToAspect(previousAspect);
     camera.updateProjectionMatrix();
     renderer.setSize(width, height, false);
+    currentBuilding?.materials.setResolution(canvas.width, canvas.height);
+    postprocessing?.resize(width, height);
   }
 
   function renderFrame() {
-    requestAnimationFrame(renderFrame);
+    if (disposed) return;
+    animationFrameId = requestAnimationFrame(renderFrame);
     const deltaSeconds = Math.min(clock.getDelta(), 0.1);
     cameraControls.update(deltaSeconds, viewport.autoRotate);
 
@@ -164,13 +229,44 @@ export function createViewport(
       currentBuilding.materials.updateAnimationTime(clock.elapsedTime);
       animateSmoke(currentBuilding.geometry.smokePuffs, clock.elapsedTime, deltaSeconds);
     }
-    renderer.render(scene, camera);
+    const shader = currentBuilding?.shader;
+    const activePostprocessing = postprocessing;
+    const usePostprocessing = activePostprocessing && shader?.ambientOcclusion
+      && Boolean(shaderDefinitions[shader.mode].supportsSsao) && !viewport.wireframe;
+    if (usePostprocessing) activePostprocessing.render(deltaSeconds);
+    else renderer.render(scene, camera);
   }
 
-  resize();
+  applyRenderQuality();
   window.addEventListener('resize', resize);
   return {
-    cameraControls, rebuild, updateShader, createExportAsset, applyViewportSettings, renderFrame,
+    cameraControls, rebuild, updateShader, setAmbientOcclusion, setRenderQuality, createExportAsset, applyViewportSettings, renderFrame,
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      cancelAnimationFrame(animationFrameId);
+      window.removeEventListener('resize', resize);
+      clearDiagnosticOverlay();
+      postprocessing?.dispose();
+      if (currentBuilding) {
+        const { buildingGroup, smokeGroup } = currentBuilding.geometry;
+        scene.remove(buildingGroup, smokeGroup);
+        disposeBuildingGeometry(buildingGroup, smokeGroup);
+        currentBuilding.materials.dispose();
+        currentBuilding = undefined;
+      }
+      sky.mesh.geometry.dispose();
+      for (const material of [sky.mesh.material].flat()) material.dispose();
+      grid.geometry.dispose();
+      for (const material of [grid.material].flat()) material.dispose();
+      environment.dispose();
+      for (const texture of Object.values(textures)) texture.dispose?.();
+      if (realisticTextures) disposeRealisticTextures(realisticTextures);
+      lighting.dispose();
+      cameraControls.dispose();
+      scene.clear();
+      renderer.dispose();
+    },
     getDiagnosticEntries: () => diagnosticOverlay?.entries ?? [],
     selectDiagnostic: (index: number | undefined) => diagnosticOverlay?.select(index),
     pickDiagnostic,
@@ -199,7 +295,6 @@ function createVisibilityTest(building: Three.Group, camera: Three.Camera) {
 
 function createRenderer(canvas: HTMLCanvasElement) {
   const renderer = new Three.WebGLRenderer({ canvas, antialias: true, alpha: false, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = Three.PCFSoftShadowMap;
   renderer.outputEncoding = Three.sRGBEncoding;

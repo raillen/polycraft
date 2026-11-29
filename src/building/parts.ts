@@ -3,6 +3,8 @@ import type { BuildingParameters } from '../model/parameters';
 import type { BuildingMaterials } from './materials';
 import { prepareFlatGeometry } from './geometry';
 import type { Coordinates } from './geometry';
+import { applyWeatheringColors } from './weathering';
+import type { WeatheringPlan } from './weathering';
 
 export interface FloorPlacement {
   index: number;
@@ -41,7 +43,10 @@ export function createPartWriter(outlineMaterial: Three.ShaderMaterial | null) {
     allowOutline = true,
     tileScale: number | null = 0.45,
   ) {
-    const mesh = new Three.Mesh(tileScale === null ? geometry : prepareFlatGeometry(geometry, tileScale), material);
+    const preparedGeometry = tileScale === null ? geometry : prepareFlatGeometry(geometry, tileScale);
+    const weathering = getWeatheringPlan(material);
+    if (weathering) applyWeatheringColors(preparedGeometry, weathering);
+    const mesh = new Three.Mesh(preparedGeometry, material);
     mesh.position.set(...position);
     mesh.rotation.set(...rotation);
     mesh.name = name;
@@ -66,4 +71,12 @@ export function createPartWriter(outlineMaterial: Three.ShaderMaterial | null) {
 
 export function isAssetMesh(object: Three.Object3D): object is Three.Mesh {
   return object instanceof Three.Mesh && object.userData.isOutline !== true;
+}
+
+function getWeatheringPlan(material: Three.Material | Three.Material[]): WeatheringPlan | undefined {
+  for (const surface of [material].flat()) {
+    const plan = surface.userData.weathering as WeatheringPlan | undefined;
+    if (plan) return plan;
+  }
+  return undefined;
 }

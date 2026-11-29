@@ -2,6 +2,18 @@
 
 ## Não publicado
 
+- Refinado o pós-processamento PBR para linear/HDR, com SSAO, ACES, saída sRGB e FXAA. O controle de qualidade oferece Desempenho, Equilibrada e Alta, com kernels SSAO de 16, 24 e 32 amostras. Projetos carregados restauram essa qualidade sem duplicar o pixel ratio.
+- Ampliado o PBR para onze superfícies, incluindo metal, solo e folhagem. Cobertura e equipamentos recebem desgaste com normal, ORM e AO próprios, e o controle de componentes ficou independente da fachada detalhada.
+- Adicionados os perfis artísticos Natural, Quente, Dramático e Monocromático, com efeitos declarativos sobre paleta, albedo, textura, rugosidade e metalicidade.
+- O GLB Triplanar passa por um bake aproximado de UV dominante por face. O ORM é pré-composto para preservar a força parcial da textura. A exportação mantém materiais Standard, UV secundária para AO, cores de vértice e mapas PBR, sem injetar o shader Triplanar.
+- Concluídos os planos P1 e P2 dos shaders: GradientMap, contornos clip-space, SSAO opcional, Matcap Studio, X-Ray/Cutaway, Paper/Sketch, Pixel/Dither e Triplanar PBR. Os doze modos foram validados em WebGL.
+- Documentada a auditoria dos shaders, o plano de melhorias P0–P2 e a cobertura do botão Aleatório em `docs/shaders.md`.
+- Concluído o plano P0 dos shaders: tone mapping e sRGB nos modos estilizados, normalMatrix em view space, precisão adaptativa, derivadas para anti-aliasing, declaração de iluminação e inspetor GLSL corrigido.
+- O botão **Aleatório** deixou de alterar o shader selecionado e seus parâmetros. O sorteio continua cobrindo modelo, arquitetura, aparência e iluminação dia/noite. A semente do desgaste aceita toda a faixa de 32 bits e o editor normaliza valores digitados para inteiros.
+- A gaveta **Personalizar** no mobile passou a abrir pela direita, deixar uma faixa da viewport visível e preservar foco, fechamento por Escape e área externa.
+- O desgaste ganhou intensidade, quantidade de musgo, níveis independentes para portas e janelas e semente reproduzível. Aplica-se a paredes, folhas de porta, caixilhos, peitoris, cobertura e componentes sem atingir vidro ou ferragens. O GLB preserva as cores de vértice e os mapas PBR.
+- Adicionados carregamento local de receitas e projetos JSON, contrato versionado, migração do formato legado, seed persistente e validação de parâmetros e geometria antes de substituir a cena.
+- Adicionada medição reproduzível da reconstrução dos cinco presets com `npm run measure:performance`.
 - Integrado o modo Realistic Low Poly ao desgaste da fachada, com mapas PBR dimensionados para cada parede. Corrigidos os fixtures dos testes de materiais.
 - Adicionados telhados em L, T e U com rincões e uma laje inferior que fecha os recessos. As águas e os apoios dos acessórios usam a mesma superfície.
 - Adicionadas portas em arco e ogiva com recortes na parede, abertura adaptativa da entrada e opção de abrir o portão basculante. **Ver encaixes** mostra os bloqueios no giro.
@@ -20,7 +32,7 @@
 - **Arquitetura** passou a agrupar anexos, acessos, fachada e cobertura em cartões com ícones. O tipo de anexo aparece após escolher um lado. As opções de portão aparecem para garagem.
 - **Janelas** ganhou distribuição por fachada, com quantidade por pavimento e vínculo entre as laterais. As janelas comuns procuram trechos livres junto aos obstáculos. A distribuição também pode ser sorteada e é registrada na receita JSON e na apresentação HTML.
 
-- **Aleatório** passou a sortear todas as opções de modelo e arquitetura, incluindo acabamentos de fachada e por andar, detalhes modulares, terreno, iluminação e estilo de renderização.
+- **Aleatório** passou a sortear todas as opções de modelo e arquitetura, incluindo acabamentos de fachada e por andar, detalhes modulares, terreno e iluminação. O estilo de renderização é preservado.
 - Reorganizados os controles de personalização. O painel inclui a porta de entrada, indica opções indisponíveis e leva o foco ao primeiro controle ao abrir uma seção. Em telas estreitas, **Personalizar** abre a gaveta e o visor ocupa a tela. As notificações passaram para o topo.
 - Reunidos **GLB**, **OBJ**, **JSON** e **HTML** no menu **Exportar**. A apresentação HTML inclui a cena com WebGL, o enquadramento, controles de câmera, a contagem de peças e triângulos e a marca PolyCraft Studio. O arquivo abre sem conexão.
 
