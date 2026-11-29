@@ -10,10 +10,10 @@ export interface StudioState {
   viewport: ViewportSettings;
 }
 
-export function createInitialState(): StudioState {
+export function createInitialState(activePreset: PresetName = 'modernHouse'): StudioState {
   return {
-    activePreset: 'modernHouse',
-    parameters: copyPreset('modernHouse'),
+    activePreset,
+    parameters: copyPreset(activePreset),
     shader: { mode: 'standard', celBands: 3, outlineWidth: 0.035, rimPower: 0.35, sunAngle: 45 },
     viewport: { isNight: false, autoRotate: false, showGrid: true, wireframe: false },
   };

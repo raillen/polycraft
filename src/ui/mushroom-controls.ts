@@ -73,10 +73,27 @@ export function bindMushroomControls(actions: Actions) {
   fields.append(profileLabel);
   profile.addEventListener('change', () => commit('capProfile', profile.value === 'umbrella' ? 'umbrella' : 'rounded'));
 
-  const toggles = (['capSpots', 'lanterns'] as const).map(parameter => {
+  const asymmetryLabel = document.createElement('label');
+  asymmetryLabel.className = 'mushroom-control';
+  asymmetryLabel.textContent = 'Assimetria do chapéu';
+  const asymmetry = document.createElement('input');
+  asymmetry.type = 'number';
+  asymmetry.id = 'mushroom-capAsymmetry';
+  asymmetry.min = '0';
+  asymmetry.max = '0.7';
+  asymmetry.step = '0.01';
+  asymmetry.required = true;
+  asymmetry.className = 'parameter-exact';
+  asymmetryLabel.append(asymmetry);
+  fields.append(asymmetryLabel);
+  asymmetry.addEventListener('change', () => {
+    if (asymmetry.validity.valid && Number.isFinite(asymmetry.valueAsNumber)) commit('capAsymmetry', asymmetry.valueAsNumber);
+    else asymmetry.reportValidity();
+  });
+  const toggles = (['capSpots', 'lanterns', 'chimney'] as const).map(parameter => {
     const label = document.createElement('label');
     label.className = 'parameter-toggle';
-    label.textContent = parameter === 'capSpots' ? 'Manchas orgânicas' : 'Lanternas da entrada';
+    label.textContent = parameter === 'capSpots' ? 'Manchas orgânicas' : parameter === 'chimney' ? 'Chaminé' : 'Lanternas da entrada';
     const input = document.createElement('input');
     input.type = 'checkbox';
     input.id = 'mushroom-' + parameter;
@@ -94,8 +111,9 @@ export function bindMushroomControls(actions: Actions) {
     if (!mushroom) return;
     const values = normalizeMushroom(mushroom);
     for (const { parameter, input } of numeric) input.value = String(Number(values[parameter].toFixed(3)));
-    for (const { parameter, input } of toggles) input.checked = values[parameter];
+    for (const { parameter, input } of toggles) input.checked = values[parameter] === true;
     profile.value = values.capProfile;
+    asymmetry.value = String(values.capAsymmetry ?? 0.32);
   }
   return refresh;
 }

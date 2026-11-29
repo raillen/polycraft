@@ -12,8 +12,12 @@ O caule usa bandas radiais com cortes de porta e janelas, molduras, revelos e vi
 
 ## Revisão de qualidade
 
-A meta é paridade artística com os quatro modelos convencionais. Validar frente, lados, costas, topo, dia/noite, PBR Studio e Realistic Low Poly; conferir vãos, sombras, UVs, limites e exportação. O protótipo não tem interior completo, claraboia, varanda, chaminé, colônias ou LODs alternativos. A miniatura inicialmente usa ícone, não uma imagem que simula uma captura. A paridade visual exige revisão humana das capturas reais; testes de geometria e build não a demonstram sozinhos.
+A meta é paridade artística com os quatro modelos convencionais. Validar frente, lados, costas, topo, dia/noite, PBR Studio e Realistic Low Poly; conferir vãos, sombras, UVs, limites e exportação. O protótipo não tem interior completo, claraboia, varanda, colônias ou LODs alternativos. O chapéu tem assimetria regulável e uma chaminé opcional. A miniatura inicialmente usa ícone, não uma imagem que simula uma captura. A paridade visual exige revisão humana das capturas reais; testes de geometria e build não a demonstram sozinhos.
 
 ## Continuação
 
 Após revisão do protótipo, criar captura real de catálogo, refinar materiais/casca, acrescentar LOD e acessórios por etapas. Casa cápsula (S01) e casa-colmeia (O06) são as próximas propostas experimentais, não entregas realizadas.
+
+## Subpágina de avaliação
+
+A publicação experimental em `/mushroom-house/` abre diretamente a Casa-cogumelo em Realistic Low Poly, sem grade. É uma cópia independente do editor da branch de protótipo, não um merge na main. O link de retorno leva ao editor estável. O workflow de publicação fixa a revisão experimental para evitar que alterações não verificadas sejam publicadas automaticamente.

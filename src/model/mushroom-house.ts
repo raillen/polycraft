@@ -8,6 +8,8 @@ export interface MushroomHouseParameters {
   capProfile: 'rounded' | 'umbrella';
   windowCount: number;
   capSpots: boolean;
+  capAsymmetry?: number;
+  chimney?: boolean;
   lanterns: boolean;
   seed: number;
 }
@@ -15,6 +17,7 @@ export interface MushroomHouseParameters {
 export const mushroomDefaults: Readonly<MushroomHouseParameters> = {
   stemRadius: 2.05, stemHeight: 3.35, capOverhang: 1.28, capHeight: 1.85,
   capProfile: 'rounded', windowCount: 3, capSpots: true, lanterns: true, seed: 42,
+  capAsymmetry: 0.32, chimney: true,
 };
 
 export const mushroomRanges = {
@@ -38,6 +41,8 @@ export function normalizeMushroom(parameters: MushroomHouseParameters): Mushroom
     capProfile: parameters.capProfile === 'umbrella' ? 'umbrella' : 'rounded',
     windowCount: Math.round(number('windowCount')), seed: Math.round(number('seed')),
     capSpots: parameters.capSpots === true, lanterns: parameters.lanterns === true,
+    capAsymmetry: Number.isFinite(parameters.capAsymmetry) ? Math.min(0.7, Math.max(0, parameters.capAsymmetry ?? 0.32)) : 0.32,
+    chimney: parameters.chimney ?? true,
   };
 }
 
@@ -52,6 +57,7 @@ export function randomizeMushroom(parameters: MushroomHouseParameters, random: (
     capProfile: random() > 0.5 ? 'umbrella' : 'rounded',
     windowCount: sample('windowCount'), seed: sample('seed'),
     capSpots: random() > 0.15, lanterns: random() > 0.2,
+    capAsymmetry: Math.round(random() * 14) / 20, chimney: random() > 0.2,
   });
 }
 

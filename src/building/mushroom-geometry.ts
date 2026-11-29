@@ -129,3 +129,22 @@ export function createCapSpot(x: number, z: number, radius: number, profile: rea
   for (let index = 0; index < segments; index++) surface.triangle(center, edge(index), edge(index + 1));
   return surface.finish();
 }
+
+/** Shared deformation applied to all cap meshes, not the stem or its openings. */
+export function deformMushroomCap(geometry: Three.BufferGeometry, radius: number, amplitude: number, phase: number) {
+  const positions = geometry.getAttribute('position');
+  for (let index = 0; index < positions.count; index++) {
+    const x = positions.getX(index), y = positions.getY(index), z = positions.getZ(index);
+    const distance = Math.hypot(x, z);
+    const angle = Math.atan2(x, z);
+    const weight = Three.MathUtils.smoothstep(distance / radius, 0.45, 1);
+    const ripple = amplitude * weight * (0.65 * Math.sin(angle * 3 + phase) + 0.35 * Math.sin(angle * 5 - phase));
+    const scale = 1 + ripple * 0.12;
+    positions.setXYZ(index, x * scale, y + ripple * radius * 0.20, z * scale);
+  }
+  positions.needsUpdate = true;
+  geometry.computeVertexNormals();
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  // The attachment at the central stem is unchanged (weight = zero).
+}

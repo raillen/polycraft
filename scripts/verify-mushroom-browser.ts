@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdir } from 'node:fs/promises';
+import { cp, mkdir } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { chromium } from 'playwright';
 
 const destination = 'verification/mushroom';
 await mkdir(destination, { recursive: true });
+await mkdir('dist/mushroom-house', { recursive: true });
+await cp('dist/index.html', 'dist/mushroom-house/index.html');
+await cp('dist/assets', 'dist/mushroom-house/assets', { recursive: true });
 const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1', '--port', '4173', '--strictPort'], { stdio: 'inherit' });
 try {
   for (let attempt = 0; attempt < 60; attempt++) {
@@ -36,6 +39,8 @@ try {
     await page.locator('#mushroom-windowCount').fill('4');
     await page.locator('#mushroom-windowCount').press('Tab');
     await page.waitForTimeout(750);
+    await page.locator('#mushroom-capAsymmetry').fill('0.55');
+    await page.locator('#mushroom-capAsymmetry').press('Tab');
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/umbrella-realistic.png' });
     await page.locator('#btn-day-night').click();
     await page.waitForTimeout(750);
@@ -50,6 +55,11 @@ try {
     await page.locator('#inspector-tab-models').click();
     await page.locator('#asset-category').selectOption('buildings');
     await page.waitForTimeout(400);
+    await page.goto('http://127.0.0.1:4173/mushroom-house/', { waitUntil: 'networkidle' });
+    await page.getByRole('link', { name: 'Voltar ao editor principal' }).waitFor();
+    assert.equal(await page.locator('#asset-category').inputValue(), 'organic');
+    assert.equal(await page.locator('#active-shader-label').textContent(), 'Realistic Low Poly');
+    await page.locator('#viewport-canvas').screenshot({ path: destination + '/dedicated-preview.png' });
     assert.deepEqual(errors, [], 'Browser or shader errors');
   } finally { await browser.close(); }
 } finally { server.kill(); }

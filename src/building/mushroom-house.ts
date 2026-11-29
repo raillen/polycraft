@@ -4,7 +4,7 @@ import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
 import type { CreateMaterial } from './materials';
 import type { BuildingContext } from './parts';
-import { createCapSpot, createOpeningReveal, createRadialBand, createRadialProfile, radialPoint, sampleProfileHeight } from './mushroom-geometry';
+import { createCapSpot, createOpeningReveal, createRadialBand, createRadialProfile, deformMushroomCap, radialPoint, sampleProfileHeight } from './mushroom-geometry';
 import type { ProfilePoint, RadialSample } from './mushroom-geometry';
 
 const tau = Math.PI * 2;
@@ -160,6 +160,7 @@ function capProfiles(shape: HouseShape, parameters: MushroomHouseParameters) {
 }
 
 function buildCap(context: BuildingContext, shape: HouseShape, parameters: MushroomHouseParameters, materials: OrganicMaterials) {
+  const firstCapPart = context.buildingGroup.children.length;
   const { underside, crown } = capProfiles(shape, parameters);
   addSurface(context, createRadialProfile(underside), materials.underside, 'CapUnderside');
   addSurface(context, createRadialProfile(crown), materials.cap, 'MushroomCap');
@@ -180,14 +181,17 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
     context.addPart(context.buildingGroup, new Three.TubeGeometry(curve, 8, 0.035, 4, false), materials.gill,
       [0, 0, 0], [0, 0, 0], 'CapGill_' + index, false);
   }
-  if (!parameters.capSpots) return;
   const random = createMushroomRandom(parameters.seed);
-  for (let index = 0; index < 15; index++) {
+  for (let index = 0; parameters.capSpots && index < 15; index++) {
     const angle = index * 2.399963 + random() * 0.14;
     const distance = shape.capRadius * (0.13 + 0.66 * Math.sqrt((index + 0.5) / 15));
     const radius = shape.capRadius * (0.045 + random() * 0.038);
     addSurface(context, createCapSpot(Math.sin(angle) * distance, Math.cos(angle) * distance, radius, crown, random() * tau), materials.spot, 'CapSpot_' + index);
   }
+  for (const part of context.buildingGroup.children.slice(firstCapPart)) {
+    if (part instanceof Three.Mesh) deformMushroomCap(part.geometry, shape.capRadius, parameters.capAsymmetry ?? 0.32, parameters.seed * 0.01);
+  }
+  if (parameters.chimney) buildChimney(context, shape, crown);
 }
 
 function buildGround(context: BuildingContext, shape: HouseShape) {
@@ -243,4 +247,17 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   buildStem(context, shape, planOpenings(shape, parameters.windowCount), materials);
   buildCap(context, shape, parameters, materials);
   if (parameters.lanterns) buildLanterns(context, shape);
+}
+
+function buildChimney(context: BuildingContext, shape: HouseShape, crown: readonly ProfilePoint[]) {
+  const { addPart, buildingGroup: group, materials } = context;
+  const position = radialPoint(-1.2, shape.capRadius * 0.38, 0);
+  const y = sampleProfileHeight(crown, Math.hypot(position.x, position.z));
+  // Embed the stack in the crown; the cap deformation is zero this close to the center.
+  addPart(group, createBeveledBox(0.46, 0.76, 0.46, 0.045), materials.foundation,
+    [position.x, y + 0.20, position.z], [0, 0.2, 0], 'OrganicChimneyStack');
+  addPart(group, createBeveledBox(0.58, 0.12, 0.58, 0.025), materials.accent,
+    [position.x, y + 0.62, position.z], [0, 0.2, 0], 'OrganicChimneyCoping');
+  addPart(group, new Three.CylinderGeometry(0.13, 0.13, 0.015, 12), materials.dark,
+    [position.x, y + 0.69, position.z], [0, 0, 0], 'OrganicChimneyOpening', false);
 }

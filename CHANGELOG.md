@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Refinado o protótipo Casa-cogumelo com assimetria compartilhada entre chapéu, manchas e nervuras, chaminé opcional e inicialização dedicada da prévia em `/mushroom-house/`. Ajustado runner de verificação WebGL.
+
 - Implementado protótipo procedural Casa-cogumelo: categoria orgânica, formas radiais, dois perfis de cobertura, vãos arqueados, decoração seedada, controles, compatibilidade com materiais e exportação OBJ/JSON. Revisão visual, miniatura real, LOD e acessórios avançados permanecem pendentes.
 
 - Configurado workflow de publicação no GitHub Pages, com testes e build obrigatórios antes do deploy do diretório `dist/`.

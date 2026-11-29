@@ -44,6 +44,7 @@ function inspect(profile: 'rounded' | 'umbrella', extreme: 'min' | 'max' | 'defa
     });
     assert.ok(names.includes('MushroomCap'));
     assert.ok(names.includes('CapUnderside'));
+    assert.equal(names.includes('OrganicChimneyStack'), input.chimney === true);
     assert.ok(names.includes('Door_Inset'));
     assert.equal(names.filter(name => /^Window_\d+_Inset$/.test(name)).length, input.windowCount);
     assert.equal(names.filter(name => name.startsWith('OpeningReveal_')).length, input.windowCount + 1);
@@ -85,4 +86,10 @@ test('casa-cogumelo: geração determinística e cópias independentes', () => {
     assert.equal(result.floors, 1);
     assert.notEqual(result.mushroom, second.mushroom);
   }
+});
+
+test('preview initial state can select the organic preset without changing the default', () => {
+  assert.equal(createInitialState().activePreset, 'modernHouse');
+  assert.equal(createInitialState('mushroomHouse').activePreset, 'mushroomHouse');
+  assert.ok(createInitialState('mushroomHouse').parameters.mushroom);
 });
