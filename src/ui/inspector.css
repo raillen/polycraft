@@ -831,7 +831,7 @@
 
 .mushroom-preview-link {
   position: fixed;
-  bottom: 0.65rem;
+  bottom: 4.4rem;
   left: 0.65rem;
   z-index: 20;
   padding: 0.55rem 0.8rem;
@@ -841,3 +841,6 @@
   border-radius: 0.6rem;
   font-size: 0.75rem;
 }
+
+.mushroom-preview-link:hover { border-color: var(--inspector-accent); }
+.mushroom-preview-link:focus-visible { outline: 3px solid var(--inspector-accent); outline-offset: 3px; }
