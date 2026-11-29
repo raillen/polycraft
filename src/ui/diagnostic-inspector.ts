@@ -25,6 +25,7 @@ const sourceLabels: Record<DiagnosticSource, string> = {
   downspout: 'Descida da calha',
   'ground-railing': 'Guarda-corpo do deck térreo',
   louvers: 'Painel ripado',
+  sign: 'Placa personalizada',
   circulation: 'Passagem da sacada',
   chimney: 'Chaminé',
   ventilation: 'Climatização',

@@ -5,6 +5,8 @@ import type { ShaderSettings, ViewportSettings } from './settings';
 
 export interface StudioState {
   activePreset: PresetName;
+  documentName: string;
+  seed: number | null;
   isVariation?: boolean;
   parameters: BuildingParameters;
   shader: ShaderSettings;
@@ -14,8 +16,10 @@ export interface StudioState {
 export function createInitialState(activePreset: PresetName = 'modernHouse'): StudioState {
   return {
     activePreset,
+    documentName: activePreset === 'mushroomHouse' ? 'Casa-cogumelo' : 'Casa moderna',
+    seed: null,
     parameters: copyPreset(activePreset),
-    shader: { mode: 'standard', celBands: 3, outlineWidth: 0.035, rimPower: 0.35, sunAngle: 45 },
-    viewport: { isNight: false, autoRotate: false, showGrid: true, wireframe: false, showDiagnostics: false },
+    shader: { mode: 'standard', celBands: 3, outlineWidth: 0.035, rimPower: 0.35, sunAngle: 45, ambientOcclusion: false },
+    viewport: { isNight: false, autoRotate: false, showGrid: true, wireframe: false, showDiagnostics: false, renderQuality: 'balanced' },
   };
 }

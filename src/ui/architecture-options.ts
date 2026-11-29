@@ -1,6 +1,7 @@
-import { getArchitectureOptions, setArchitectureOption } from '../model/architecture';
+import { getArchitectureOptions, resolveWeatheringLevel, setArchitectureOption } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
 import { hasBalconySelection } from '../model/balcony-sides';
+import { maximumSignTextLength, normalizeSignText } from '../model/signs';
 import type { BuildingParameters } from '../model/parameters';
 import { elementById } from './elements';
 import { bindFloorTextures } from './floor-textures';
@@ -9,6 +10,7 @@ import { createOptionIcon } from './option-icons';
 type OptionName = keyof ArchitectureOptions;
 type ToggleName = { [Name in OptionName]: ArchitectureOptions[Name] extends boolean ? Name : never }[OptionName];
 type ChoiceName = { [Name in OptionName]: ArchitectureOptions[Name] extends string ? Name : never }[OptionName];
+type NumberName = { [Name in OptionName]: ArchitectureOptions[Name] extends number ? Name : never }[OptionName];
 type AvailableWhen = (parameters: BuildingParameters, options: ArchitectureOptions) => boolean;
 
 interface ArchitectureEditor {
@@ -49,11 +51,38 @@ const hasPitchedRoof: AvailableWhen = parameters =>
 
 const architectureSections = {
   'appearance-wear': [
+    choice('artisticProfile', 'Perfil artístico', [
+      { value: 'natural', label: 'Natural', icon: 'leaf' },
+      { value: 'warm', label: 'Quente', icon: 'sun' },
+      { value: 'dramatic', label: 'Dramático', icon: 'sparkle' },
+      { value: 'monochrome', label: 'Monocromático', icon: 'circle-half' },
+    ]),
     choice('facadeWear', 'Desgaste da fachada', [
       { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
       { value: 'light', label: 'Leve', icon: 'drop-half' },
       { value: 'strong', label: 'Marcado', icon: 'drop' },
     ], { availableWhen: (_parameters, options) => options.hasDetailedFacade, descriptionId: 'facade-wear-note' }),
+    number('facadeWearIntensity', 'Intensidade do desgaste', 0, 1.5, 0.05),
+    number('facadeMossAmount', 'Quantidade de musgo', 0, 1, 0.05),
+    choice('doorWear', 'Desgaste das portas', [
+      { value: 'inherit', label: 'Herdar fachada', icon: 'copy' },
+      { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
+      { value: 'light', label: 'Leve', icon: 'drop-half' },
+      { value: 'strong', label: 'Marcado', icon: 'drop' },
+    ]),
+    choice('windowWear', 'Desgaste das janelas', [
+      { value: 'inherit', label: 'Herdar fachada', icon: 'copy' },
+      { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
+      { value: 'light', label: 'Leve', icon: 'drop-half' },
+      { value: 'strong', label: 'Marcado', icon: 'drop' },
+    ]),
+    choice('componentWear', 'Cobertura e componentes', [
+      { value: 'inherit', label: 'Herdar fachada', icon: 'copy' },
+      { value: 'clean', label: 'Sem desgaste', icon: 'sparkle' },
+      { value: 'light', label: 'Leve', icon: 'drop-half' },
+      { value: 'strong', label: 'Marcado', icon: 'drop' },
+    ]),
+    number('weatheringSeed', 'Semente do desgaste', 1, 4_294_967_295, 1),
   ],
   'architecture-annex': [
     choice('annexSide', 'Posição do anexo', [
@@ -144,7 +173,20 @@ const architectureSections = {
     toggle('hasWaterTank', 'Caixa d’água', 'cylinder'),
     toggle('hasElevatorTower', 'Torre de elevador', 'elevator'),
     toggle('hasAntennas', 'Antenas', 'broadcast'),
-    toggle('hasNeonSign', 'Letreiro de neon', 'signpost'),
+  ],
+  'architecture-sign': [
+    toggle('hasNeonSign', 'Exibir placa', 'text-aa'),
+    text('signText', 'Texto da placa', { availableWhen: (_parameters, options) => options.hasNeonSign, hideWhenUnavailable: true, descriptionId: 'architecture-sign-note' }),
+    choice('signStyle', 'Material da placa', [
+      { value: 'neon', label: 'Neon', icon: 'lightbulb' },
+      { value: 'wood', label: 'Madeira', icon: 'barcode' },
+      { value: 'metal', label: 'Metal', icon: 'building' },
+    ], { availableWhen: (_parameters, options) => options.hasNeonSign, hideWhenUnavailable: true }),
+    choice('signPlacement', 'Posição da placa', [
+      { value: 'roof', label: 'Cobertura', icon: 'caret-double-up' },
+      { value: 'facade', label: 'Fachada', icon: 'building' },
+      { value: 'hanging', label: 'Pendurada', icon: 'arrow-down' },
+    ], { availableWhen: (_parameters, options) => options.hasNeonSign, hideWhenUnavailable: true }),
   ],
 } satisfies Record<string, readonly OptionControl[]>;
 
@@ -192,6 +234,94 @@ function toggle(name: ToggleName, label: string, icon: string, availability: Con
       tile.hidden = Boolean(availability.hideWhenUnavailable && !isAvailable);
     };
   };
+}
+
+function text(name: 'signText', label: string, availability: ControlAvailability = {}): OptionControl {
+  return (container, editor) => {
+    const field = document.createElement('label');
+    field.className = 'parameter-field';
+    const heading = document.createElement('span');
+    heading.className = 'parameter-heading';
+    heading.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = `architecture-${name}`;
+    input.className = 'parameter-exact';
+    input.maxLength = maximumSignTextLength;
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    input.required = true;
+    describeInput(input, availability.descriptionId);
+    field.append(heading, input);
+    container.append(field);
+    function validateInput() {
+      const normalizedValue = normalizeSignText(input.value);
+      input.setCustomValidity(normalizedValue
+        ? ''
+        : 'Use pelo menos um caractere compatível com a placa.');
+      return normalizedValue;
+    }
+    input.addEventListener('input', validateInput);
+    input.addEventListener('change', () => {
+      const normalizedValue = validateInput();
+      if (!normalizedValue) {
+        input.reportValidity();
+        return;
+      }
+      editor.setOption(name, normalizedValue);
+    });
+    let currentValue = '';
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      input.value = currentValue;
+      input.setCustomValidity('');
+    });
+    return (parameters, options) => {
+      currentValue = options[name];
+      input.value = currentValue;
+      input.setCustomValidity('');
+      const isAvailable = availability.availableWhen?.(parameters, options) ?? true;
+      input.disabled = !isAvailable;
+      field.hidden = Boolean(availability.hideWhenUnavailable && !isAvailable);
+    };
+  };
+}
+
+function number(name: NumberName, label: string, minimum: number, maximum: number, step: number): OptionControl {
+  return (container, editor) => {
+    const field = document.createElement('label');
+    field.className = 'parameter-field';
+    const heading = document.createElement('span');
+    heading.className = 'parameter-heading';
+    heading.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'number';
+    input.id = `architecture-${name}`;
+    input.className = 'parameter-exact';
+    input.min = String(minimum);
+    input.max = String(maximum);
+    input.step = String(step);
+    input.required = true;
+    field.append(heading, input);
+    container.append(field);
+    input.addEventListener('change', () => {
+      const value = input.valueAsNumber;
+      if (!Number.isFinite(value)) return;
+      const normalizedValue = name === 'weatheringSeed' ? Math.round(value) : value;
+      editor.setOption(name, Math.min(maximum, Math.max(minimum, normalizedValue)));
+    });
+    return (_parameters, options) => {
+      input.value = String(options[name]);
+      input.disabled = !hasActiveWear(options);
+    };
+  };
+}
+
+function hasActiveWear(options: ArchitectureOptions) {
+  return options.facadeWear !== 'clean'
+    || resolveWeatheringLevel(options.doorWear, options.facadeWear) !== 'clean'
+    || resolveWeatheringLevel(options.windowWear, options.facadeWear) !== 'clean'
+    || resolveWeatheringLevel(options.componentWear, options.facadeWear) !== 'clean';
 }
 
 function choice<Name extends ChoiceName>(

@@ -60,6 +60,7 @@ export interface BuildingParameters {
   textureStrength: number;
   glassOpacity: number;
   colors: AssetColors;
+  seed?: number;
   architecture?: Partial<ArchitectureOptions>;
   mushroom?: MushroomHouseParameters;
 }

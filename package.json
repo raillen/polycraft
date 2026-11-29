@@ -11,7 +11,8 @@
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "measure:performance": "node --import tsx scripts/measure-performance.ts"
   },
   "dependencies": {
     "@fontsource/inter": "5.3.0",

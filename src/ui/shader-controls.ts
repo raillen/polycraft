@@ -1,4 +1,4 @@
-import type { ShaderMode, ShaderSettings } from '../model/settings';
+import type { RenderQuality, ShaderMode, ShaderSettings } from '../model/settings';
 import { shaderDefinitions } from '../rendering/shaders';
 import { elementById, requireElement } from './elements';
 import type { ShowToast } from './feedback';
@@ -6,12 +6,15 @@ import { bindActionPopover } from './action-popover';
 
 interface ShaderActions {
   getShader: () => ShaderSettings;
+  getViewport: () => { renderQuality: RenderQuality };
   selectShader: (mode: ShaderMode) => boolean;
   setShaderValue: (setting: ShaderNumber, value: number) => void;
+  setAmbientOcclusion: (enabled: boolean) => void;
+  setRenderQuality: (quality: RenderQuality) => void;
   showToast: ShowToast;
 }
 
-type ShaderNumber = Exclude<keyof ShaderSettings, 'mode'>;
+type ShaderNumber = Exclude<keyof ShaderSettings, 'mode' | 'ambientOcclusion'>;
 type ShaderStage = 'vertexSource' | 'fragmentSource';
 
 const sliders = [
@@ -31,10 +34,14 @@ export function bindShaderControls(actions: ShaderActions) {
     '[data-shader-id][aria-pressed="true"]');
   const refreshOptions = bindShaderOptions(actions);
   const refreshSliders = bindSliders(actions);
+  const refreshAmbientOcclusion = bindAmbientOcclusion(actions);
+  const refreshRenderQuality = bindRenderQuality(actions);
   bindSourceInspector(actions, closePopover);
   return () => {
     refreshOptions();
     refreshSliders();
+    refreshAmbientOcclusion();
+    refreshRenderQuality();
   };
 }
 
@@ -56,6 +63,9 @@ function bindShaderOptions(actions: ShaderActions) {
     elementById('active-shader-label').textContent = definition.name;
     elementById('ctrl-cel-bands').hidden = mode !== 'toon' && mode !== 'comic';
     elementById('ctrl-outline-width').hidden = !definition.usesOutline;
+    const ambientOcclusionControl = elementById('ctrl-ambient-occlusion');
+    ambientOcclusionControl.hidden = !definition.supportsSsao;
+    ambientOcclusionControl.style.display = definition.supportsSsao ? '' : 'none';
     for (const entry of buttons) {
       const selected = entry.mode === mode;
       entry.button.className = selected ? shaderSelected : shaderAvailable;
@@ -113,6 +123,18 @@ function bindSliders(actions: ShaderActions) {
   return refresh;
 }
 
+function bindAmbientOcclusion(actions: ShaderActions) {
+  const checkbox = requireElement('#shader-ambient-occlusion', HTMLInputElement);
+  checkbox.addEventListener('change', () => actions.setAmbientOcclusion(checkbox.checked));
+  return () => { checkbox.checked = actions.getShader().ambientOcclusion; };
+}
+
+function bindRenderQuality(actions: ShaderActions) {
+  const select = requireElement('#render-quality', HTMLSelectElement);
+  select.addEventListener('change', () => actions.setRenderQuality(select.value as RenderQuality));
+  return () => { select.value = actions.getViewport().renderQuality; };
+}
+
 function bindSourceInspector(actions: ShaderActions, closePopover: () => void) {
   const modal = requireElement('#glsl-modal', HTMLDialogElement);
   const display = elementById('glsl-code-display');
@@ -125,12 +147,19 @@ function bindSourceInspector(actions: ShaderActions, closePopover: () => void) {
 
   function refresh() {
     const definition = shaderDefinitions[actions.getShader().mode];
-    elementById('glsl-modal-title').textContent = `Shader GLSL: ${definition.name}`;
-    display.textContent = definition[stage].trim();
+    const nativeMaterial = definition.nativeMaterial;
+    elementById('glsl-modal-title').textContent = nativeMaterial ? `Material nativo: ${definition.name}` : `Shader GLSL: ${definition.name}`;
+    elementById('glsl-modal-subtitle').textContent = nativeMaterial
+      ? 'Material Three.js com shader gerado pelo renderer'
+      : 'Vertex & Fragment Shader em execução na GPU';
+    display.textContent = nativeMaterial
+      ? `${nativeMaterial}\n\n${definition.description ?? ''}`
+      : definition[stage].trim();
     copyLabel.textContent = 'Copiar';
     for (const tab of tabs) {
       tab.button.className = tab.stage === stage ? tabSelected : tabAvailable;
       tab.button.setAttribute('aria-pressed', String(tab.stage === stage));
+      if (tab.button instanceof HTMLButtonElement) tab.button.disabled = Boolean(nativeMaterial);
     }
   }
 

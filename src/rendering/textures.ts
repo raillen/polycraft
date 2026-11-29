@@ -26,7 +26,14 @@ function createCanvasPair(size: number) {
   };
 }
 
-function finalizeTexturePair(pair: ReturnType<typeof createCanvasPair>) {
+export interface ProceduralTexturePair {
+  map: Three.Texture;
+  bump: Three.CanvasTexture;
+  getSurfaceMaps(): ReturnType<typeof createSurfaceMaps>;
+  dispose?(): void;
+}
+
+function finalizeTexturePair(pair: ReturnType<typeof createCanvasPair>): ProceduralTexturePair {
   const map = new Three.CanvasTexture(pair.colorCanvas);
   map.wrapS = map.wrapT = Three.RepeatWrapping;
   map.encoding = Three.sRGBEncoding;
@@ -37,7 +44,20 @@ function finalizeTexturePair(pair: ReturnType<typeof createCanvasPair>) {
   bump.anisotropy = 8;
 
   let surfaceMaps: ReturnType<typeof createSurfaceMaps> | undefined;
-  return { map, bump, getSurfaceMaps: () => surfaceMaps ??= createSurfaceMaps(pair.bumpCanvas) };
+  let disposed = false;
+  return {
+    map,
+    bump,
+    getSurfaceMaps: () => surfaceMaps ??= createSurfaceMaps(pair.bumpCanvas),
+    dispose() {
+      if (disposed) return;
+      disposed = true;
+      map.dispose();
+      bump.dispose();
+      surfaceMaps?.normalMap.dispose();
+      surfaceMaps?.roughnessMetalnessMap.dispose();
+    },
+  };
 }
 
 function createStuccoTexture(size: number) {
@@ -360,6 +380,81 @@ function createSolarTexture(size: number) {
   return finalizeTexturePair(canvasPair);
 }
 
+function createMetalTexture(size: number) {
+  const canvasPair = createCanvasPair(size);
+  const random = createSeededRandom(909);
+  canvasPair.colorContext.fillStyle = '#b8c0c5';
+  canvasPair.colorContext.fillRect(0, 0, size, size);
+  canvasPair.bumpContext.fillStyle = '#808080';
+  canvasPair.bumpContext.fillRect(0, 0, size, size);
+  for (let lineIndex = 0; lineIndex < 420; lineIndex++) {
+    const positionY = random() * size;
+    const endPositionY = positionY + (random() - 0.5) * 2;
+    const shade = Math.floor(150 + random() * 80);
+    canvasPair.colorContext.strokeStyle = `rgba(${shade},${shade + 4},${shade + 8},0.22)`;
+    canvasPair.bumpContext.strokeStyle = `rgba(190,190,190,${0.08 + random() * 0.16})`;
+    canvasPair.colorContext.lineWidth = canvasPair.bumpContext.lineWidth = 0.5 + random();
+    for (const context of [canvasPair.colorContext, canvasPair.bumpContext]) {
+      context.beginPath();
+      context.moveTo(0, positionY);
+      context.lineTo(size, endPositionY);
+      context.stroke();
+    }
+  }
+  return finalizeTexturePair(canvasPair);
+}
+
+function createSoilTexture(size: number) {
+  const canvasPair = createCanvasPair(size);
+  const random = createSeededRandom(1010);
+  canvasPair.colorContext.fillStyle = '#6f5138';
+  canvasPair.colorContext.fillRect(0, 0, size, size);
+  canvasPair.bumpContext.fillStyle = '#808080';
+  canvasPair.bumpContext.fillRect(0, 0, size, size);
+  for (let clodIndex = 0; clodIndex < 1_500; clodIndex++) {
+    const positionX = random() * size;
+    const positionY = random() * size;
+    const radius = 1 + random() * 5;
+    const aspectRatio = 0.5 + random() * 0.7;
+    const rotation = random() * Math.PI;
+    const shade = Math.floor(70 + random() * 55);
+    const bumpShade = Math.floor(95 + random() * 70);
+    canvasPair.colorContext.fillStyle = `rgba(${shade + 22},${shade},${Math.max(30, shade - 22)},0.42)`;
+    canvasPair.bumpContext.fillStyle = `rgba(${bumpShade},${bumpShade},${bumpShade},0.5)`;
+    for (const context of [canvasPair.colorContext, canvasPair.bumpContext]) {
+      context.beginPath();
+      context.ellipse(positionX, positionY, radius, radius * aspectRatio, rotation, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  return finalizeTexturePair(canvasPair);
+}
+
+function createFoliageTexture(size: number) {
+  const canvasPair = createCanvasPair(size);
+  const random = createSeededRandom(1111);
+  canvasPair.colorContext.fillStyle = '#5f8f4a';
+  canvasPair.colorContext.fillRect(0, 0, size, size);
+  canvasPair.bumpContext.fillStyle = '#808080';
+  canvasPair.bumpContext.fillRect(0, 0, size, size);
+  for (let leafIndex = 0; leafIndex < 260; leafIndex++) {
+    const positionX = random() * size;
+    const positionY = random() * size;
+    const radius = 4 + random() * 13;
+    const rotation = random() * Math.PI;
+    const green = Math.floor(105 + random() * 70);
+    const bumpShade = Math.floor(110 + random() * 70);
+    canvasPair.colorContext.fillStyle = `rgba(${Math.floor(green * 0.65)},${green},${Math.floor(green * 0.55)},0.5)`;
+    canvasPair.bumpContext.fillStyle = `rgba(${bumpShade},${bumpShade},${bumpShade},0.55)`;
+    for (const context of [canvasPair.colorContext, canvasPair.bumpContext]) {
+      context.beginPath();
+      context.ellipse(positionX, positionY, radius, radius * 0.42, rotation, 0, Math.PI * 2);
+      context.fill();
+    }
+  }
+  return finalizeTexturePair(canvasPair);
+}
+
 function createFallbackTexture() {
   const canvasPair = createCanvasPair(32);
   canvasPair.colorContext.fillStyle = '#ffffff';
@@ -390,7 +485,7 @@ export function createProceduralTextures() {
   function surface(key: OrganicSurface) {
     const cached = organic.get(key);
     if (cached) return cached;
-    const resolution = key === 'fungalGill' || key === 'fungalSpot' ? 512 : 1024;
+    const resolution = 512;
     const pair = createCanvasPair(resolution);
     const pixels = createOrganicSurfacePixels(key, resolution);
     const color = pair.colorContext.createImageData(resolution, resolution);
@@ -418,6 +513,9 @@ export function createProceduralTextures() {
     pavement: createPavementTexture(size),
     grass: createGrassTexture(size),
     solar: createSolarTexture(size),
+    metal: createMetalTexture(size),
+    soil: createSoilTexture(size),
+    foliage: createFoliageTexture(size),
     none: createFallbackTexture(),
   };
 }

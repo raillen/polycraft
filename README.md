@@ -13,7 +13,7 @@ npm run dev
 
 Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou botão direito para deslocar e a roda para aproximar. Em telas de toque, arraste com um dedo para orbitar e use dois dedos para aproximar ou deslocar. Com o visor em foco, use as setas, Shift com as setas e as teclas + e −.
 
-`npm test` roda as regressões da geração e dos formatos de exportação. `npm run build` confere os tipos e gera o site estático em `dist/`. Use `npm run preview` para verificar esse build pelo navegador. A aplicação carrega Three.js, estilos, fontes e ícones do próprio build.
+`npm test` roda as regressões da geração, dos materiais, da validação e dos formatos de exportação. `npm run build` confere os tipos e gera o site estático em `dist/`. `npm run measure:performance` mede a reconstrução dos cinco presets. Use `npm run preview` para verificar esse build pelo navegador. A aplicação carrega Three.js, estilos, fontes e ícones do próprio build.
 
 ## Publicação no GitHub Pages
 
@@ -37,13 +37,23 @@ Além do editor, a [prévia da Casa-cogumelo](https://raillen.github.io/polycraf
 - Em **Arquitetura → Acessos e balanço**, ative a **Escada externa** e escolha o traçado. Em **Geometria → Sacadas**, escolha **Chanfrada** para unir os corrimãos nas quinas.
 - A janela **Em arco** tem moldura chanfrada, vidro recuado e travessas radiais. As venezianas acompanham o formato e giram pelas dobradiças ao abrir.
 - Ao escolher venezianas **Abertas**, cada folha gira até onde houver espaço. Em uma sacada rasa, por exemplo, o guarda-corpo pode limitar a abertura. **Ver encaixes** mostra qual folha foi afetada e o que bloqueou o giro.
-- Em telas estreitas, use **Personalizar** para abrir a gaveta sobre o visor. Ao abrir uma seção, o foco passa para o primeiro controle disponível.
+- Em telas estreitas, use **Personalizar** para abrir a gaveta lateral da direita. A gaveta deixa uma faixa do visor visível e pode ser fechada pelo botão X, pela área externa ou por Escape. Ao abrir uma seção, o foco passa para o primeiro controle disponível.
 - Use **Ver encaixes** na barra do visor. Clique ou toque em um contorno, ou use a lista **Inspecionar encaixe**, para ver as reservas e entender ajustes de janelas, da escada externa e dos acessórios da cobertura.
 - Arraste o controle deslizante ou digite um valor no campo ao lado. Pressione **Enter** para aplicar ou **Esc** para voltar ao último valor aplicado.
-- Use **Aleatório** para sortear dimensões, opções modulares, acabamentos, iluminação e estilo de renderização. Use **Restaurar** para recuperar os parâmetros do modelo em uso.
-- Abra **Exportar** para escolher **GLB** com materiais Standard e texturas, **OBJ** para a malha, **JSON** para a receita ou **HTML** para apresentar a cena 3D.
+- Use **Aleatório** para sortear dimensões, opções modulares, acabamentos e iluminação dia/noite. O shader selecionado é preservado. Use **Restaurar** para recuperar os parâmetros do modelo em uso.
+- Abra **Arquivo** para carregar uma receita ou um projeto JSON, exportar um projeto completo, uma receita, **GLB** com materiais Standard e texturas, **OBJ** para a malha ou **HTML** para apresentar a cena 3D.
 
 O **HTML** abre diretamente em um navegador com WebGL, inclusive sem conexão. O arquivo inclui o modelo, o enquadramento, o estilo de renderização e a iluminação do visor. As informações no topo mostram triângulos, peças e a marca PolyCraft Studio. A barra oferece órbita, deslocamento, zoom, reenquadramento e rotação automática.
+
+## Carregar e validar arquivos
+
+O carregamento é local e não envia o arquivo para a internet. O editor aceita:
+
+- **Receita JSON:** parâmetros, shader e seed. A viewport atual é preservada.
+- **Projeto JSON:** receita, viewport, câmera e proporção da tela.
+- **Receitas antigas:** o formato sem versão é migrado automaticamente.
+
+O arquivo é limitado a 1 MB. Campos, tipos, faixas, enums e estruturas aninhadas são validados antes de substituir a cena. A geometria também é conferida após a geração. Se houver erro, a cena anterior é restaurada. Use **Arquivo → Validar cena** para conferir a sessão atual sem carregar outro arquivo. [Contrato das receitas](docs/receitas-json.md)
 
 Em **Casas e prédios**, abra **Casa Terraço** para explorar o edifício de referência. Ele reúne balanço, vidro de canto, acesso à sacada e pergolado na cobertura. [Como os encaixes funcionam](docs/casa-terraco.md)
 
@@ -57,20 +67,19 @@ Consulte a [ficha da Casa-cogumelo](docs/mushroom-house.md) e a [especificação
 
 ## Shaders
 
-O menu de shaders inclui **Realistic Low Poly**, uma alternativa ao PBR Studio com
-base color, normal tangente OpenGL (+Y), ambient occlusion, roughness e metalness
-nas oito superfícies convencionais e nas superfícies orgânicas adicionais. Mantém a geometria, as cores configuráveis, o
-vidro físico e a iluminação do estúdio. O PBR Studio continua como padrão.
-Os mapas procedurais são gerados na primeira seleção e reutilizados durante a sessão. O desgaste da fachada também é incorporado aos mapas PBR nesse modo.
+O menu de shaders inclui **Realistic Low Poly**, **Matcap Studio**, **X-Ray / Cutaway**, **Paper / Sketch**, **Pixel / Dither** e **Triplanar PBR**, além do PBR Studio e dos modos estilizados existentes. A auditoria e os planos estão em [Shaders e renderização](docs/shaders.md).
 
-Para usar mapas de imagem, coloque os arquivos em `src/assets/realistic/<material>/`
-conforme o [contrato dos assets](src/assets/realistic/README.md). Vite incorpora
-os mapas no build e o editor troca cada conjunto completo após seu carregamento.
-Na ausência de arquivos ou em caso de erro de carga, usa o conjunto procedural.
-O height é uma referência para derivar a normal, não desloca a geometria.
+**Realistic Low Poly** é uma alternativa ao PBR Studio com base color, normal tangente OpenGL (+Y), ambient occlusion, roughness e metalness nas superfícies convencionais e orgânicas. O modo mantém a geometria, as cores configuráveis, o vidro físico e a iluminação do estúdio. O PBR Studio continua como padrão.
 
-O OBJ continua exportando somente a geometria; a receita JSON registra o modo
-selecionado, sem incorporar mapas de textura.
+Os mapas procedurais são gerados na primeira seleção e reutilizados durante a sessão. O desgaste da fachada, da cobertura e dos equipamentos também altera normal e rugosidade nesse modo.
+
+Com **Oclusão ambiente (SSAO)** ativa nos modos PBR compatíveis, o visor usa a sequência linear/HDR **SSAO → ACES → sRGB → FXAA**. O controle **Qualidade** ajusta a resolução e o custo do SSAO em **Desempenho**, **Equilibrada** e **Alta**.
+
+Em **Aparência → Materiais da fachada**, o **Perfil artístico** altera paleta e acabamento. As opções são **Natural**, **Quente**, **Dramático** e **Monocromático**.
+
+O projeto inclui mapas PBR 512 × 512 para as 21 superfícies convencionais e orgânicas em `src/assets/realistic/<material>/`, conforme o [contrato dos assets](src/assets/realistic/README.md). Vite incorpora os mapas no build; o editor baixa o pacote ao abrir o menu de shaders, cria cada conjunto sob demanda e mantém a carga inicial sem os PNGs. Para personalizar um material, substitua os três PNGs mantendo nomes, dimensões e canais. Na ausência de arquivos ou em caso de erro de carga, usa o conjunto procedural. O height é uma referência para derivar a normal, não desloca a geometria.
+
+O OBJ continua exportando somente a geometria. A receita JSON registra o modo selecionado, sem incorporar mapas de textura. O GLB Triplanar usa um bake aproximado por UV dominante, sem o shader injetado. A auditoria completa e a cobertura do botão **Aleatório** estão em [Shaders e renderização](docs/shaders.md).
 
 ## Opções de arquitetura
 
@@ -81,13 +90,16 @@ selecionado, sem incorporar mapas de textura.
 | Fachada | Vãos reais, térreo comercial, frisos, pilares, ripado, calhas e luzes. |
 | Janelas e sacadas | Janelas salientes e de canto, venezianas e portas de correr para sacadas. |
 | Materiais da fachada | Escolha revestimentos para o térreo, os andares superiores ou um andar específico. |
-| Cobertura e terraço | Águas-furtadas em telhados de duas águas, quatro águas e com chanfros. Pergolado no quintal, em cobertura plana ou sobre o anexo. Caixa d’água, torre de elevador, antenas e letreiro de neon. |
+| Cobertura e terraço | Águas-furtadas em telhados de duas águas, quatro águas e com chanfros. Pergolado no quintal, em cobertura plana ou sobre o anexo. Caixa d’água, torre de elevador e antenas. |
+| Placa personalizada | Texto de até 24 caracteres, materiais Neon, Madeira ou Metal e posição na cobertura, fachada ou pendurada. A largura acompanha o texto e respeita os espaços livres. |
 
 O material de um andar específico tem prioridade sobre o material do grupo. As aberturas se ajustam ao espaço disponível na fachada. O botão de reenquadrar a câmera considera os novos volumes.
 
 A fachada detalhada recorta o contorno das janelas e instala o vidro dentro da parede. A opção vem ativa na Casa Terraço e pode ser ativada nos outros modelos.
 
-Em **Aparência → Materiais da fachada → Desgaste da fachada**, escolha **Leve** ou **Marcado** para adicionar marcas abaixo das janelas e junto à base do térreo. As marcas acompanham as aberturas que couberem no modelo e vão incorporadas na textura do GLB.
+Em **Arquitetura → Placa personalizada**, ative a placa e escreva o texto. O editor normaliza acentos e maiúsculas, aumenta a placa conforme o texto e reduz ou reposiciona o conjunto quando encontra janelas, portas, sacadas ou equipamentos. Placas penduradas avançam para fora da fachada com suportes próprios.
+
+Em **Aparência → Materiais da fachada → Desgaste da fachada**, escolha **Leve** ou **Marcado** e ajuste intensidade, musgo e semente. Portas, janelas e cobertura/componentes têm níveis próprios e funcionam sem depender da fachada detalhada. O desgaste aparece em paredes, folhas de porta, caixilhos, peitoris, cobertura e equipamentos, sem atingir vidro ou ferragens. As marcas acompanham as aberturas e a base do térreo. O GLB Standard incorpora cores de vértice e mapas PBR de desgaste, incluindo normal, rugosidade e AO.
 
 Ao adicionar um anexo, as janelas respeitam o volume lateral. As colunas do alpendre liberam a passagem da entrada. No térreo comercial, o alpendre assume a função do toldo.
 
@@ -97,7 +109,7 @@ Quando um anexo ocupa parte da fachada, a sacada busca espaço livre no mesmo la
 
 O giro da porta de entrada, do portão basculante e das venezianas consulta os obstáculos no percurso. A escada usa o patamar para alinhar a soleira e a passagem no guarda-corpo. As folhas das venezianas consultam também as reservas das fachadas vizinhas.
 
-A receita JSON registra as opções de arquitetura, os revestimentos por andar e a distribuição das janelas e sacadas por fachada. **Aleatório** também pode sortear essas distribuições. A opção **Automática** das janelas calcula as colunas a partir da referência e das dimensões do edifício.
+A receita JSON registra as opções de arquitetura, os revestimentos por andar, a distribuição das janelas e sacadas por fachada e a seed da variação. **Aleatório** também pode sortear essas distribuições. A opção **Automática** das janelas calcula as colunas a partir da referência e das dimensões do edifício.
 
 ## Onde alterar
 
@@ -121,6 +133,8 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
 - [ROADMAP.md](ROADMAP.md) registra o que falta na pesquisa técnica e o pacote de expansão planejado para componentes, terraços e estilos de casa.
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
+- [Contrato das receitas JSON](docs/receitas-json.md) descreve versões, migração, seed e validação.
+- [Linha de base de desempenho](docs/performance-baseline.md) registra a medição de reconstrução por preset.
 - [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no roadmap; não representa categorias já disponíveis no editor.
 
 - [Catálogo de expansão arquitetônica](docs/architecture/README.md): 60 fichas propostas de edifícios convencionais, orgânicos, fantásticos e de ficção científica, com controles, motores, materiais, critérios de aceite e referências pesquisadas. Complementa P0–P4; não indica modelos implementados.

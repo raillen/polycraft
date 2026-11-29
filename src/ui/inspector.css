@@ -531,7 +531,9 @@
 }
 
 @media (max-width: 440px) {
+  .inspector-header { padding-inline: 0.75rem; }
   .inspector-tabs { padding-inline: 0.5rem; }
+  .inspector-tabs button { padding-inline: 0; font-size: 0.75rem; }
   .inspector-tabs i { display: none; }
   .inspector-action-prefix { display: none; }
 }
@@ -649,7 +651,7 @@
 .inspector-option, .palette-option, .architecture-select { min-block-size: 2.5rem; }
 
 @media (max-width: 1023px) {
-  .inspector-header { padding-block: 0.75rem; border-radius: 1rem 1rem 0 0; }
+  .inspector-header { padding-block: 0.75rem; border-start-start-radius: 1rem; }
   .parameter-toggle, .architecture-select, .inspector-option, .palette-option, .inspector-action { min-block-size: 2.75rem; }
   .parameter-exact { font-size: 1rem; }
   .architecture-select, .catalog-select select { font-size: 1rem; }

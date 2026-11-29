@@ -8,6 +8,7 @@ import { copyPreset, isPresetName } from '../src/model/presets';
 import originalPresets from './fixtures/original-presets.json' with { type: 'json' };
 import facadeCorrections from './fixtures/facade-corrections.json' with { type: 'json' };
 import { randomizeBuilding } from '../src/model/randomize';
+import { parseStudioDocument, recipeSchemaVersion } from '../src/model/recipe-document';
 import { createInitialState } from '../src/model/studio';
 
 const facadeReferences: Partial<Record<string, (typeof facadeCorrections.presets)[keyof typeof facadeCorrections.presets]>> =
@@ -24,7 +25,16 @@ for (const [presetName, original] of Object.entries(originalPresets)) {
       const reference = facadeReferences[presetName];
       assert.ok(reference, presetName);
       assert.deepEqual(getBuildingStatistics(buildingGroup), { triangles: reference.triangles, parts: reference.parts });
-      assert.deepEqual(JSON.parse(serializeRecipe(parameters, shader)), original.recipe);
+      const exported = JSON.parse(serializeRecipe(parameters, shader)) as unknown;
+      const parsedExport = parseStudioDocument(exported);
+      assert.equal(parsedExport.ok, true);
+      if (parsedExport.ok) {
+        assert.equal(parsedExport.data.schemaVersion, recipeSchemaVersion);
+        assert.deepEqual(parsedExport.data.params, parameters);
+      }
+      const migrated = parseStudioDocument(original.recipe);
+      assert.equal(migrated.ok, true);
+      if (migrated.ok) assert.deepEqual(migrated.data.params, parameters);
 
       const objectSource = serializeWavefrontObject(buildingGroup, presetName, new Date('2026-01-01T00:00:00Z'));
       const geometry = objectSource.replace(/Generated: .*/, 'Generated:');

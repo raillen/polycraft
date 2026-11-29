@@ -23,7 +23,7 @@
 - Considerar a altura e a profundidade das reservas na fachada detalhada. Mostrar os obstáculos que deslocaram, estreitaram ou impediram janelas e acessórios.
 - Planejar a escada reta por volumes, patamares e sentido do lance. Usar o mesmo encaixe na porta, na sacada e no guarda-corpo do terraço recuado.
 - Gerar telhados de contorno convexo com chanfros, molduras contínuas com bisel e apoios que consultam a superfície da cobertura. [Regras e verificação geométrica](docs/geometria-fase-1.md#encaixes-em-três-dimensões)
-- Cobrir as opções do modelo, da arquitetura e do estilo de apresentação no sorteio, com regras para combinações aplicáveis.
+- Cobrir as opções do modelo, da arquitetura e da aparência no sorteio, com regras para combinações aplicáveis. O shader selecionado é preservado.
 - Reorganizar a personalização, abrir seções com foco no primeiro controle e oferecer uma gaveta sobre o visor em telas estreitas.
 - Reunir os formatos em um menu e gerar uma apresentação HTML que funcione offline com a câmera, os materiais e as estatísticas da cena.
 - Permitir definir a quantidade de janelas por fachada e vincular as laterais. Redistribuir as janelas pelos trechos livres e registrar a configuração no sorteio e nas exportações.
@@ -36,15 +36,26 @@
 - Concluir os encaixes previstos para os componentes do catálogo atual. Verificar o giro de portas, portões e venezianas, cruzar reservas entre fachadas e compartilhar os volumes de escadas com os acessos, guarda-corpos e portões. Usar uma grade espacial nas fachadas com mais reservas.
 - Gerar telhados côncavos em L, T e U com rincões, perfis de porta em arco e ogiva e corrimãos com quinas chanfradas. Incluir escadas em L, U, helicoidais e com degraus em balanço.
 - Adicionar o modo Realistic Low Poly com mapas PBR procedurais, carregamento opcional de imagens e integração com o desgaste da fachada.
+- Ampliar o desgaste para paredes, portas, caixilhos e peitoris, com intensidade, musgo e semente configuráveis.
+- Versionar receitas e projetos JSON, persistir seeds e validar arquivos e geometria antes de substituir a cena.
+- Adicionar carregamento local de receitas e projetos, com migração do formato legado.
+- Medir a reconstrução dos cinco presets com uma linha de base reproduzível.
+- Abrir a personalização mobile em uma gaveta lateral que preserva parte da viewport.
 - Configurar a publicação do build da main no GitHub Pages por GitHub Actions.
+- Documentar a auditoria dos shaders e concluir os planos P0, P1 e P2, registrando a cobertura do sorteio.
+- Adicionar o pipeline linear/HDR com SSAO, ACES, saída sRGB e FXAA, além de três perfis de qualidade.
+- Ampliar o PBR para onze superfícies, incluir desgaste com normal, ORM e AO em cobertura e equipamentos e oferecer quatro perfis artísticos.
+- Exportar o Triplanar para GLB por um bake aproximado de UV dominante, preservando materiais Standard, cores e mapas PBR.
+- Adicionar placa personalizada com texto adaptativo, materiais Neon, Madeira e Metal, posição em cobertura, fachada ou pendurada e reservas de colisão.
+- Incorporar os 63 mapas PBR binários das 21 superfícies convencionais e orgânicas, mantendo o fallback procedural e o carregamento por conjunto completo.
 
 ## O que falta na pesquisa técnica
 
 | Frente | Pendente |
 | --- | --- |
-| Fundação e validação | Medir a fluidez durante o arraste e ampliar a linha de base para outros modelos, navegadores e telas de toque. Planejar a atualização do Three.js e versionar contratos e sementes. |
-| Materiais | Expandir os mapas PBR e a escala de textura para outras superfícies, estender o desgaste contextual a coberturas e componentes e combinar formas, paletas e acabamento em perfis artísticos. |
-| Renderização e exportação | Adicionar HDRI, oclusão ambiente, sombras de contato, perfis de qualidade, captura PNG e conversão de shaders personalizados em texturas exportáveis. |
+| Fundação e validação | Medir a fluidez durante o arraste e ampliar a linha de base para outros navegadores e telas de toque. Planejar a atualização do Three.js. |
+| Materiais | Revisar visualmente os mapas binários nos presets e expor uma escala de textura comum aos modos. |
+| Renderização e exportação | Adicionar HDRI, sombras de contato, captura PNG e conversão dos demais shaders personalizados em texturas exportáveis. O bake Triplanar atual é aproximado. |
 | Desempenho e catálogo | Implementar invalidação incremental, uso de workers quando medido, instâncias, níveis de detalhe, objetos de cena e um modo experimental de renderização com path tracing. |
 
 ## Pacote de expansão planejado
@@ -71,7 +82,7 @@ As mudanças entregues estão no [changelog](CHANGELOG.md). O [HTML da pesquisa]
 ## Próximos pontos de manutenção
 
 - Revisar visualmente o laboratório Casa-cogumelo v9 integrado, especialmente encaixes, PBR, desempenho e reimportação GLB em outros motores.
-- Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura, desgaste da fachada e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
+- Validar visualmente o Realistic Low Poly nos cinco presets em WebGL, incluindo repetição, força da textura, desgaste da fachada e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
 - Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
 - Expandir as verificações de interação em navegadores e telas de toque.
 - Medir a frequência e o custo da reconstrução da cena durante o arraste de controles para identificar ajustes de desempenho.

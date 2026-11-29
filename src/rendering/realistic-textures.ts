@@ -1,48 +1,24 @@
 import * as Three from 'three';
 import { requireDrawingContext } from './drawing-context';
 import type { ProceduralTextures } from './textures';
-import { deriveSurfaceMaps, surfaceRoughness } from './pbr-maps';
+import { surfaceDefinitions } from '../model/surfaces';
+import type { SurfaceDefinition, SurfaceTextureKey } from '../model/surfaces';
+import { deriveSurfaceMaps } from './pbr-maps';
+import { getRealisticAssetImages } from './realistic-assets';
 
-export type SurfaceTexture = Exclude<keyof ProceduralTextures, 'none'>;
+export type SurfaceTexture = SurfaceTextureKey;
 type TexturePair = ProceduralTextures[SurfaceTexture];
 
 export interface RealisticTextureSet {
-  map: Three.CanvasTexture;
-  normal: Three.CanvasTexture;
-  orm: Three.CanvasTexture;
-  height: Three.CanvasTexture;
+  map: Three.Texture;
+  normal: Three.Texture;
+  orm: Three.Texture;
+  height: Three.Texture;
 }
 
 export type RealisticTextures = Record<SurfaceTexture, RealisticTextureSet>;
 
-interface SurfaceDetail {
-  seed: number;
-  colorAmplitude: number;
-  bumpAmplitude: number;
-  grainWidth: number;
-  grainHeight: number;
-}
-
-const surfaceDetails = {
-  stucco: { seed: 101, colorAmplitude: 12, bumpAmplitude: 32, grainWidth: 128, grainHeight: 128 },
-  brick: { seed: 202, colorAmplitude: 13, bumpAmplitude: 22, grainWidth: 96, grainHeight: 96 },
-  concrete: { seed: 303, colorAmplitude: 10, bumpAmplitude: 20, grainWidth: 64, grainHeight: 64 },
-  wood: { seed: 404, colorAmplitude: 17, bumpAmplitude: 19, grainWidth: 128, grainHeight: 8 },
-  roof: { seed: 505, colorAmplitude: 11, bumpAmplitude: 18, grainWidth: 96, grainHeight: 96 },
-  pavement: { seed: 606, colorAmplitude: 12, bumpAmplitude: 24, grainWidth: 96, grainHeight: 96 },
-  grass: { seed: 707, colorAmplitude: 23, bumpAmplitude: 33, grainWidth: 128, grainHeight: 64 },
-  solar: { seed: 808, colorAmplitude: 5, bumpAmplitude: 3, grainWidth: 32, grainHeight: 32 },
-  fungalCap: { seed: 901, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalVelvet: { seed: 902, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalWeathered: { seed: 903, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalStem: { seed: 904, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalGill: { seed: 905, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalSpot: { seed: 906, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalVeined: { seed: 907, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalScaled: { seed: 908, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalFibrous: { seed: 909, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-  fungalMoss: { seed: 910, colorAmplitude: 0, bumpAmplitude: 0, grainWidth: 1, grainHeight: 1 },
-} as const satisfies Record<SurfaceTexture, SurfaceDetail>;
+type SurfaceDetail = SurfaceDefinition;
 
 function sampleNoise(column: number, row: number, seed: number) {
   let hash = Math.imul(column + seed, 374761393) + Math.imul(row + seed, 668265263);
@@ -66,7 +42,7 @@ function sampleWrappedGrain(horizontal: number, vertical: number, detail: Surfac
   return Three.MathUtils.lerp(top, bottom, smoothY);
 }
 
-function addSurfaceDetail(source: Three.CanvasTexture, detail: SurfaceDetail, amplitude: number) {
+function addSurfaceDetail(source: Three.Texture, detail: SurfaceDetail, amplitude: number) {
   const sourceCanvas = source.image;
   if (!(sourceCanvas instanceof HTMLCanvasElement)) throw new Error('Expected a procedural canvas texture.');
   const canvas = document.createElement('canvas');
@@ -112,14 +88,36 @@ function createDataTexture(data: Uint8ClampedArray, width: number, height: numbe
   return texture;
 }
 
+function createImageTexture(image: HTMLImageElement, encoding: Three.TextureEncoding) {
+  const texture = new Three.Texture(image);
+  texture.wrapS = texture.wrapT = Three.RepeatWrapping;
+  texture.encoding = encoding;
+  texture.anisotropy = 8;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function createRealisticPairFromImages(key: SurfaceTexture): RealisticTextureSet | undefined {
+  const images = getRealisticAssetImages(key);
+  if (!images) return undefined;
+  return {
+    map: createImageTexture(images.color, Three.sRGBEncoding),
+    normal: createImageTexture(images.normal, Three.LinearEncoding),
+    orm: createImageTexture(images.orm, Three.LinearEncoding),
+    height: createImageTexture(images.normal, Three.LinearEncoding),
+  };
+}
+
 function createRealisticPair(source: TexturePair, key: SurfaceTexture): RealisticTextureSet {
-  const detail = surfaceDetails[key];
+  const detail = surfaceDefinitions[key];
   const map = detail.colorAmplitude === 0 ? source.map : addSurfaceDetail(source.map, detail, detail.colorAmplitude);
   const height = detail.bumpAmplitude === 0 ? source.bump : addSurfaceDetail(source.bump, detail, detail.bumpAmplitude);
   const canvas = height.image;
   if (!(canvas instanceof HTMLCanvasElement)) throw new Error('Expected a height canvas.');
   const pixels = requireDrawingContext(canvas).getImageData(0, 0, canvas.width, canvas.height);
-  const { normal, orm } = deriveSurfaceMaps(pixels.data, canvas.width, canvas.height, surfaceRoughness[key], key === 'solar' ? 0.15 : 1);
+  const { normal, orm } = deriveSurfaceMaps(
+    pixels.data, canvas.width, canvas.height, detail.roughness, detail.reliefStrength, detail.metalness,
+  );
   return {
     map, height,
     normal: createDataTexture(normal, canvas.width, canvas.height),
@@ -130,29 +128,43 @@ function createRealisticPair(source: TexturePair, key: SurfaceTexture): Realisti
 // Keep the original texture set intact; the viewport caches this alternative on first use.
 export function createRealisticTextures(source: ProceduralTextures): RealisticTextures {
   const cache = new Map<SurfaceTexture, RealisticTextureSet>();
-  function organic(key: SurfaceTexture) {
+  function pair(key: SurfaceTexture) {
     const cached = cache.get(key);
     if (cached) return cached;
-    const result = createRealisticPair(source[key], key); cache.set(key, result); return result;
+    const result = createRealisticPairFromImages(key) ?? createRealisticPair(source[key], key);
+    cache.set(key, result);
+    return result;
   }
   return {
-    get fungalCap() { return organic('fungalCap'); },
-    get fungalVelvet() { return organic('fungalVelvet'); },
-    get fungalWeathered() { return organic('fungalWeathered'); },
-    get fungalStem() { return organic('fungalStem'); },
-    get fungalGill() { return organic('fungalGill'); },
-    get fungalSpot() { return organic('fungalSpot'); },
-    get fungalVeined() { return organic('fungalVeined'); },
-    get fungalScaled() { return organic('fungalScaled'); },
-    get fungalFibrous() { return organic('fungalFibrous'); },
-    get fungalMoss() { return organic('fungalMoss'); },
-    stucco: createRealisticPair(source.stucco, 'stucco'),
-    brick: createRealisticPair(source.brick, 'brick'),
-    concrete: createRealisticPair(source.concrete, 'concrete'),
-    wood: createRealisticPair(source.wood, 'wood'),
-    roof: createRealisticPair(source.roof, 'roof'),
-    pavement: createRealisticPair(source.pavement, 'pavement'),
-    grass: createRealisticPair(source.grass, 'grass'),
-    solar: createRealisticPair(source.solar, 'solar'),
+    get stucco() { return pair('stucco'); },
+    get brick() { return pair('brick'); },
+    get concrete() { return pair('concrete'); },
+    get wood() { return pair('wood'); },
+    get roof() { return pair('roof'); },
+    get pavement() { return pair('pavement'); },
+    get grass() { return pair('grass'); },
+    get solar() { return pair('solar'); },
+    get metal() { return pair('metal'); },
+    get soil() { return pair('soil'); },
+    get foliage() { return pair('foliage'); },
+    get fungalCap() { return pair('fungalCap'); },
+    get fungalVelvet() { return pair('fungalVelvet'); },
+    get fungalWeathered() { return pair('fungalWeathered'); },
+    get fungalStem() { return pair('fungalStem'); },
+    get fungalGill() { return pair('fungalGill'); },
+    get fungalSpot() { return pair('fungalSpot'); },
+    get fungalVeined() { return pair('fungalVeined'); },
+    get fungalScaled() { return pair('fungalScaled'); },
+    get fungalFibrous() { return pair('fungalFibrous'); },
+    get fungalMoss() { return pair('fungalMoss'); },
   };
+}
+
+export function disposeRealisticTextures(textures: RealisticTextures) {
+  for (const set of Object.values(textures)) {
+    set.map.dispose();
+    set.normal.dispose();
+    set.orm.dispose();
+    set.height.dispose();
+  }
 }

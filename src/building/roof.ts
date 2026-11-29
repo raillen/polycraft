@@ -50,7 +50,7 @@ function buildConcaveRoof(
   const { geometry, sample } = createConcaveHipRoof(type, width, depth, height, overhang);
   const deckHeight = 0.14;
   // The generator has a rectangular envelope; the uncovered recess is a lower deck.
-  addPart(buildingGroup, createBeveledBox(width, deckHeight, depth, 0.018), materials.dark,
+  addPart(buildingGroup, createBeveledBox(width, deckHeight, depth, 0.018), materials.roofDeck,
     [0, roofBaseY + deckHeight / 2, 0], undefined, 'RecessedRoofDeck');
   const accessoryBaseY = roofBaseY + deckHeight + 0.1;
   addPart(buildingGroup, geometry, materials.roof, [0, accessoryBaseY, 0], undefined, 'ConcaveHipRoof', true, 0.72);
@@ -86,7 +86,7 @@ function buildFlatRoof(context: BuildingContext, { width, depth, roofBaseY, heig
 
   buildParapet(context, { outerWidth, outerDepth, parapetHeight, parapetThickness, roofBaseY });
 
-  const deck = addPart(buildingGroup, new Three.BoxGeometry(outerWidth - parapetThickness * 2, 0.1, outerDepth - parapetThickness * 2), materials.dark, [0, roofBaseY + 0.15, 0], [0, 0, 0], 'RoofDeck', false);
+  const deck = addPart(buildingGroup, new Three.BoxGeometry(outerWidth - parapetThickness * 2, 0.1, outerDepth - parapetThickness * 2), materials.roofDeck, [0, roofBaseY + 0.15, 0], [0, 0, 0], 'RoofDeck', false);
   const accessoryBaseY = roofBaseY + 0.2;
 
   return { accessoryBaseY, faces: [deck] };
@@ -228,10 +228,10 @@ function buildAirConditioning(context: BuildingContext, center: RoofPoint, acces
   const { addPart, materials, buildingGroup } = context;
   const unitX = center.positionX - 0.39;
   const unitZ = center.positionZ;
-  addPart(buildingGroup, createBeveledBox(1.18, 0.88, 1.08, 0.025), materials.accent, [unitX, accessoryBaseY + 0.44, unitZ], [0, 0, 0], 'TechBox');
-  addPart(buildingGroup, createBeveledBox(1.28, 0.1, 1.18, 0.02), materials.frame, [unitX, accessoryBaseY + 0.91, unitZ], [0, 0, 0], 'TechCap', false);
+  addPart(buildingGroup, createBeveledBox(1.18, 0.88, 1.08, 0.025), materials.equipmentMetal, [unitX, accessoryBaseY + 0.44, unitZ], [0, 0, 0], 'TechBox');
+  addPart(buildingGroup, createBeveledBox(1.28, 0.1, 1.18, 0.02), materials.equipmentMetal, [unitX, accessoryBaseY + 0.91, unitZ], [0, 0, 0], 'TechCap', false);
 
-  addPart(buildingGroup, createBeveledBox(0.45, 0.65, 0.05, 0.01), materials.darkMetal, [unitX, accessoryBaseY + 0.34, unitZ + 0.55], [0, 0, 0], 'TechDoor', false);
+  addPart(buildingGroup, createBeveledBox(0.45, 0.65, 0.05, 0.01), materials.equipmentMetal, [unitX, accessoryBaseY + 0.34, unitZ + 0.55], [0, 0, 0], 'TechDoor', false);
 
   addPart(buildingGroup, createBeveledBox(0.68, 0.46, 0.56, 0.02), materials.white, [unitX + 1.05, accessoryBaseY + 0.23, unitZ], [0, 0, 0], 'HVAC_1');
   addPart(buildingGroup, new Three.CylinderGeometry(0.18, 0.18, 0.06, 12), materials.darkMetal, [unitX + 1.05, accessoryBaseY + 0.47, unitZ], [0, 0, 0], 'HVAC_Fan', false);

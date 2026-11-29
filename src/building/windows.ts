@@ -83,12 +83,12 @@ function buildRoundWindow(
     addPart(windowGroup, extrudeWindowProfile(profile, 0.016), materials.glass, [0, 0, 0.105], undefined, 'WinRoundGlass', false);
   } else {
     addPart(windowGroup, new Three.CylinderGeometry(radius * 0.98, radius * 0.98, 0.04, 16), materials.interiorBack, [0, 0, 0.025], [Math.PI / 2, 0, 0], 'WinRoundBack', false);
-    addPart(windowGroup, new Three.TorusGeometry(radius + frameThickness * 0.4, frameThickness * 0.72, 8, 18), materials.frame, [0, 0, 0.085], [0, 0, 0], 'WinRoundFrame');
+    addPart(windowGroup, new Three.TorusGeometry(radius + frameThickness * 0.4, frameThickness * 0.72, 8, 18), materials.windowFrame, [0, 0, 0.085], [0, 0, 0], 'WinRoundFrame');
     addPart(windowGroup, new Three.CylinderGeometry(radius, radius, 0.02, 16), materials.glass, [0, 0, 0.1], [Math.PI / 2, 0, 0], 'WinRoundGlass', false);
   }
 
-  addPart(windowGroup, new Three.BoxGeometry(radius * 1.95, frameThickness * 0.55, 0.035), materials.frame, [0, 0, 0.115], [0, 0, 0], 'WinCrossH', false);
-  addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.55, radius * 1.95, 0.035), materials.frame, [0, 0, 0.115], [0, 0, 0], 'WinCrossV', false);
+  addPart(windowGroup, new Three.BoxGeometry(radius * 1.95, frameThickness * 0.55, 0.035), materials.windowFrame, [0, 0, 0.115], [0, 0, 0], 'WinCrossH', false);
+  addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.55, radius * 1.95, 0.035), materials.windowFrame, [0, 0, 0.115], [0, 0, 0], 'WinCrossV', false);
 }
 
 function buildProfileFrame(
@@ -98,7 +98,7 @@ function buildProfileFrame(
   const glazing = createWindowProfile(style, width, height);
   const outline = createWindowProfile(style, width, height, frameThickness);
   const bevel = Math.min(0.008, frameThickness / 5);
-  addPart(group, extrudeWindowProfile(outline, 0.12, glazing, bevel), materials.frame, [0, 0, 0.07], undefined, name);
+  addPart(group, extrudeWindowProfile(outline, 0.12, glazing, bevel), materials.windowFrame, [0, 0, 0.07], undefined, name);
 }
 
 function buildRectangularWindow(context: BuildingContext, windowGroup: Three.Group, window: WindowPlacement, detailed: boolean) {
@@ -121,29 +121,29 @@ function buildRectangularWindow(context: BuildingContext, windowGroup: Three.Gro
 
   addPart(windowGroup, new Three.BoxGeometry(width, height, 0.02), materials.glass, [0, 0, 0.095], [0, 0, 0], 'WinGlass', false);
 
-  addPart(windowGroup, createBeveledBox(width + frameThickness * 2 + 0.18, frameThickness * 1.15, 0.26, 0.015), materials.accent, [0, -height / 2 - frameThickness, 0.095], [0, 0, 0], 'WinSill', false);
+  addPart(windowGroup, createBeveledBox(width + frameThickness * 2 + 0.18, frameThickness * 1.15, 0.26, 0.015), materials.windowSill, [0, -height / 2 - frameThickness, 0.095], [0, 0, 0], 'WinSill', false);
 
   if (parameters.windowType === 'grid') {
-    addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.55, height, 0.04), materials.frame, [0, 0, 0.11], [0, 0, 0], 'WinGridV', false);
-    addPart(windowGroup, new Three.BoxGeometry(width, frameThickness * 0.55, 0.04), materials.frame, [0, 0, 0.11], [0, 0, 0], 'WinGridH', false);
+    addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.55, height, 0.04), materials.windowFrame, [0, 0, 0.11], [0, 0, 0], 'WinGridV', false);
+    addPart(windowGroup, new Three.BoxGeometry(width, frameThickness * 0.55, 0.04), materials.windowFrame, [0, 0, 0.11], [0, 0, 0], 'WinGridH', false);
   } else if (parameters.windowType === 'panoramic' && subdivisions > 1) {
     for (let divisionIndex = 1; divisionIndex < subdivisions; divisionIndex++) {
       const mullionX = -width / 2 + (width / subdivisions) * divisionIndex;
-      addPart(windowGroup, createBeveledBox(frameThickness * 0.65, height, 0.06, 0.008), materials.frame, [mullionX, 0, 0.105], [0, 0, 0], 'WinMullion', false);
+      addPart(windowGroup, createBeveledBox(frameThickness * 0.65, height, 0.06, 0.008), materials.windowFrame, [mullionX, 0, 0.105], [0, 0, 0], 'WinMullion', false);
     }
   } else if (parameters.windowType === 'modern' && width > 0.85) {
 
-    addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.5, height, 0.045), materials.frame, [width * 0.16, 0, 0.105], [0, 0, 0], 'WinModBar', false);
+    addPart(windowGroup, new Three.BoxGeometry(frameThickness * 0.5, height, 0.045), materials.windowFrame, [width * 0.16, 0, 0.105], [0, 0, 0], 'WinModBar', false);
   }
 }
 
 function buildLegacyRectangularFrame(context: BuildingContext, group: Three.Group, width: number, height: number, frameThickness: number) {
   const { addPart, materials } = context;
   const depth = 0.16;
-  addPart(group, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.frame, [0, height / 2 + frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameT');
-  addPart(group, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.frame, [0, -height / 2 - frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameB');
-  addPart(group, createBeveledBox(frameThickness, height, depth, 0.012), materials.frame, [-width / 2 - frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameL');
-  addPart(group, createBeveledBox(frameThickness, height, depth, 0.012), materials.frame, [width / 2 + frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameR');
+  addPart(group, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.windowFrame, [0, height / 2 + frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameT');
+  addPart(group, createBeveledBox(width + frameThickness * 2, frameThickness, depth, 0.012), materials.windowFrame, [0, -height / 2 - frameThickness / 2, depth * 0.38], [0, 0, 0], 'WinFrameB');
+  addPart(group, createBeveledBox(frameThickness, height, depth, 0.012), materials.windowFrame, [-width / 2 - frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameL');
+  addPart(group, createBeveledBox(frameThickness, height, depth, 0.012), materials.windowFrame, [width / 2 + frameThickness / 2, 0, depth * 0.38], [0, 0, 0], 'WinFrameR');
 }
 
 function buildFlowerBox(context: BuildingContext, windowGroup: Three.Group, width: number, height: number, frameThickness: number) {

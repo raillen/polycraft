@@ -37,36 +37,3 @@ export function placeBeam(
   const beam = placeBox(context, name, material, [thickness, direction.length(), thickness], midpoint.toArray());
   beam.quaternion.setFromUnitVectors(new Three.Vector3(0, 1, 0), direction.normalize());
 }
-
-const signGlyphs = {
-  A: ['010', '101', '111', '101', '101'],
-  E: ['111', '100', '110', '100', '111'],
-  J: ['111', '001', '001', '101', '010'],
-  L: ['100', '100', '100', '100', '111'],
-  N: ['1001', '1101', '1011', '1001', '1001'],
-  O: ['010', '101', '101', '101', '010'],
-} as const;
-
-type SignGlyph = keyof typeof signGlyphs;
-
-export function buildLetterSign(
-  context: BuildingContext,
-  name: string,
-  letters: readonly SignGlyph[],
-  material: Three.Material,
-  cellSize: number,
-) {
-  const glyphs = letters.map(letter => signGlyphs[letter]);
-  const totalCells = glyphs.reduce((width, glyph) => width + glyph[0].length + 1, -1);
-  let characterStart = -totalCells * cellSize / 2;
-  for (const glyph of glyphs) {
-    for (const [row, pixels] of glyph.entries()) {
-      for (const [column, pixel] of Array.from(pixels).entries()) {
-        if (pixel !== '1') continue;
-        placeBox(context, name, material, [cellSize, cellSize, 0.028],
-          [characterStart + (column + 0.5) * cellSize, (2 - row) * cellSize, 0]);
-      }
-    }
-    characterStart += (glyph[0].length + 1) * cellSize;
-  }
-}

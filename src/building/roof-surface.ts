@@ -54,7 +54,7 @@ export interface RoofFootprint {
 }
 
 export type RoofReservationSource = 'chimney' | 'ventilation' | 'skylight' | 'garden' | 'pergola' | 'dormer'
-  | 'elevator' | 'water-tank' | 'antenna' | 'solar-panel';
+  | 'elevator' | 'water-tank' | 'antenna' | 'solar-panel' | 'sign';
 
 export interface RoofReservation extends RoofFootprint {
   source: RoofReservationSource;

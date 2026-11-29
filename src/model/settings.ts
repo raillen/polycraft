@@ -1,5 +1,10 @@
-export const shaderModes = ['standard', 'realisticLowPoly', 'toon', 'comic', 'clay', 'blueprint', 'holo'] as const;
+export const shaderModes = [
+  'standard', 'realisticLowPoly', 'toon', 'comic', 'clay', 'blueprint', 'holo',
+  'matcapStudio', 'xray', 'sketch', 'dither', 'triplanar',
+] as const;
 export type ShaderMode = (typeof shaderModes)[number];
+export const renderQualities = ['performance', 'balanced', 'high'] as const;
+export type RenderQuality = (typeof renderQualities)[number];
 
 export interface ShaderSettings {
   mode: ShaderMode;
@@ -7,6 +12,7 @@ export interface ShaderSettings {
   outlineWidth: number;
   rimPower: number;
   sunAngle: number;
+  ambientOcclusion: boolean;
 }
 
 export interface ViewportSettings {
@@ -15,4 +21,5 @@ export interface ViewportSettings {
   showGrid: boolean;
   wireframe: boolean;
   showDiagnostics: boolean;
+  renderQuality: RenderQuality;
 }

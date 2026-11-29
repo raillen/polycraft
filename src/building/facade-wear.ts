@@ -6,15 +6,22 @@ export interface FacadeWear {
   length: number;
   height: number;
   strength: number;
+  intensity: number;
+  mossAmount: number;
+  seed: number;
   nearGround: boolean;
   runoff: readonly { x: number; y: number; width: number; length: number }[];
 }
 
 export function planFacadeWear(
   length: number, height: number, nearGround: boolean, wear: ArchitectureOptions['facadeWear'],
+  intensity: number, mossAmount: number, seed: number,
   openings: readonly WallOpening[], windowContours: readonly FacadePoint[][],
 ): FacadeWear | undefined {
   if (wear === 'clean') return undefined;
+  const safeIntensity = Math.max(0, Math.min(1.5, intensity));
+  const safeMossAmount = Math.max(0, Math.min(1, mossAmount));
+  if (safeIntensity <= 0 && safeMossAmount <= 0) return undefined;
   const profiles = [
     ...openings.filter(opening => ['bay', 'corner', 'shop'].includes(opening.kind))
       .map(({ left, right, bottom }) => ({ left, right, getSill: () => bottom })),
@@ -24,7 +31,7 @@ export function planFacadeWear(
       getSill: (x: number) => lowerContourAt(points, x),
     })),
   ];
-  const strength = wear === 'light' ? 0.36 : 0.82;
+  const strength = (wear === 'light' ? 0.46 : 1) * safeIntensity;
   const runoff = profiles.flatMap(({ left, right, getSill }) => {
     const width = right - left;
     return [0.2, 0.79].flatMap((position, index) => {
@@ -38,8 +45,17 @@ export function planFacadeWear(
       }];
     });
   });
-  if (!nearGround && runoff.length === 0) return undefined;
-  return { length, height, strength, nearGround, runoff };
+  if (!nearGround && runoff.length === 0 && safeMossAmount <= 0) return undefined;
+  return {
+    length,
+    height,
+    strength,
+    intensity: safeIntensity,
+    mossAmount: safeMossAmount,
+    seed,
+    nearGround,
+    runoff,
+  };
 }
 
 function lowerContourAt(points: readonly FacadePoint[], x: number) {

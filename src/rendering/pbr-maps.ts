@@ -1,18 +1,4 @@
 // The height field is shared by the normal and occlusion maps so their features align.
-export const surfaceRoughness = {
-  stucco: 0.86, brick: 0.87, concrete: 0.78, wood: 0.68,
-  roof: 0.77, pavement: 0.83, grass: 0.91, solar: 0.23,
-  fungalCap: 0.49,
-  fungalVelvet: 0.86,
-  fungalWeathered: 0.78,
-  fungalStem: 0.78,
-  fungalGill: 0.9,
-  fungalSpot: 0.83,
-  fungalVeined: 0.39,
-  fungalScaled: 0.81,
-  fungalFibrous: 0.72,
-  fungalMoss: 0.88,
-} as const;
 
 function clampUnit(value: number) {
   return Math.min(1, Math.max(0, value));
@@ -24,10 +10,11 @@ function encode(value: number) {
 
 export function deriveSurfaceMaps(
   heightPixels: Uint8ClampedArray, width: number, height: number,
-  roughness: number, reliefStrength: number,
+  roughness: number, reliefStrength: number, metalness = 0,
 ) {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
-      heightPixels.length !== width * height * 4) {
+      heightPixels.length !== width * height * 4 || !Number.isFinite(roughness) || !Number.isFinite(metalness) ||
+      !Number.isFinite(reliefStrength) || reliefStrength <= 0) {
     throw new Error('Invalid height field dimensions.');
   }
 
@@ -59,10 +46,9 @@ export function deriveSurfaceMaps(
 
       const cavity = Math.max(0, (left + right + top + bottom) * 0.25 - center);
       // Packed ORM: red = ambient occlusion, green = roughness, blue = metalness.
-      // These surfaces, including the solar cover glass, are dielectrics.
       orm[offset] = encode(1 - cavity * reliefStrength * 0.8);
       orm[offset + 1] = encode(roughness + (0.5 - center) * 0.12 * reliefStrength);
-      orm[offset + 2] = 0;
+      orm[offset + 2] = encode(metalness);
       orm[offset + 3] = 255;
     }
   }

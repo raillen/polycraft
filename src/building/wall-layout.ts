@@ -30,7 +30,7 @@ export interface WallOpening extends WallCutout {
 }
 
 export type WallOpenings = Record<WallSide, WallOpening[]>;
-export type WallReservationSource = 'balcony-railing' | 'annex' | 'annex-railing' | 'entry-clearance' | 'downspout' | 'ground-railing' | 'louvers';
+export type WallReservationSource = 'balcony-railing' | 'annex' | 'annex-railing' | 'entry-clearance' | 'downspout' | 'ground-railing' | 'louvers' | 'sign' | 'ordinary-window';
 export interface WallReservation extends WallSpan {
   source: WallReservationSource;
   vertical?: Interval;
@@ -40,7 +40,7 @@ export type WallReservations = Record<WallSide, WallReservation[]>;
 export type WallObstacle = WallOpening | WallReservation;
 
 export interface FacadeAdjustment {
-  source: 'ordinary-window' | 'corner' | 'louvers' | 'balcony-platform';
+  source: 'ordinary-window' | 'corner' | 'louvers' | 'balcony-platform' | 'sign';
   side: WallSide;
   preferred: WallCutout;
   change: 'relocated' | 'narrowed' | 'omitted';

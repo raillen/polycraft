@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import * as Three from 'three';
 import { createInitialState } from '../src/model/studio';
 import { createMaterialSet } from '../src/rendering/materials';
-import { shaderDefinitions } from '../src/rendering/shaders';
+import { outlineVertexShader, shaderDefinitions } from '../src/rendering/shaders';
 import type { ProceduralTextures } from '../src/rendering/textures';
 import type { RealisticTextureSet, RealisticTextures } from '../src/rendering/realistic-textures';
 import { deriveSurfaceMaps } from '../src/rendering/pbr-maps';
@@ -28,17 +28,9 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
   };
   const textures: ProceduralTextures = {
     none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
-    roof: pair, pavement: pair, grass: pair, solar: pair,
-    fungalCap: pair,
-    fungalVelvet: pair,
-    fungalWeathered: pair,
-    fungalStem: pair,
-    fungalGill: pair,
-    fungalSpot: pair,
-    fungalVeined: pair,
-    fungalScaled: pair,
-    fungalFibrous: pair,
-    fungalMoss: pair,
+    roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
+    fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
+    fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
   };
   const normal = new Three.CanvasTexture({} as HTMLCanvasElement);
   const orm = new Three.CanvasTexture({} as HTMLCanvasElement);
@@ -46,22 +38,16 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
   const realisticTextures: RealisticTextures = {
     stucco: realistic, brick: realistic, concrete: realistic, wood: realistic,
     roof: realistic, pavement: realistic, grass: realistic, solar: realistic,
-    fungalCap: realistic,
-    fungalVelvet: realistic,
-    fungalWeathered: realistic,
-    fungalStem: realistic,
-    fungalGill: realistic,
-    fungalSpot: realistic,
-    fungalVeined: realistic,
-    fungalScaled: realistic,
-    fungalFibrous: realistic,
-    fungalMoss: realistic,
+    metal: realistic, soil: realistic, foliage: realistic,
+    fungalCap: realistic, fungalVelvet: realistic, fungalWeathered: realistic, fungalStem: realistic,
+    fungalGill: realistic, fungalSpot: realistic, fungalVeined: realistic, fungalScaled: realistic,
+    fungalFibrous: realistic, fungalMoss: realistic,
   };
   const environment = new Three.CubeTexture();
   const materials = createMaterialSet({
     parameters: { ...state.parameters, textureStrength: 1 },
     shader: { ...state.shader, mode: 'realisticLowPoly' },
-    viewport: state.viewport, textures, realisticTextures, environment,
+    viewport: state.viewport, textures, realisticTextures, environment, precision: 'highp',
   });
   try {
     const wall = materials.createMaterial('#ffffff', { textureKey: 'brick', bumpScale: 0.04 });
@@ -102,6 +88,187 @@ test('Realistic Low Poly mantém materiais PBR, vidro, relevo e modo sem textura
     orm.dispose();
     environment.dispose();
   }
+});
+
+test('os shaders estilizados aplicam correção de cor, normal e anti-aliasing', () => {
+  const customModes = ['toon', 'comic', 'clay', 'blueprint', 'holo', 'xray', 'sketch', 'dither'] as const;
+  for (const mode of customModes) {
+    const definition = shaderDefinitions[mode];
+    assert.match(definition.vertexSource, /normalMatrix \* normal/, mode);
+    assert.match(definition.fragmentSource, /#include <tonemapping_fragment>/, mode);
+    assert.match(definition.fragmentSource, /#include <encodings_fragment>/, mode);
+    assert.equal(definition.lightingModel, 'stylized', mode);
+    assert.equal(definition.receivesShadows, false, mode);
+  }
+  assert.doesNotMatch(shaderDefinitions.comic.fragmentSource, /smoothstep\(0\.26,\s*-0\.05/);
+  for (const mode of ['toon', 'comic', 'blueprint', 'holo', 'xray', 'sketch'] as const) {
+    assert.match(shaderDefinitions[mode].fragmentSource, /fwidth\(/, mode);
+  }
+});
+
+test('o material estilizado recebe precisão e derivadas do renderer', () => {
+  const state = createInitialState();
+  const map = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const bump = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const pair = { map, bump, getSurfaceMaps: () => ({ normalMap: map, roughnessMetalnessMap: bump }) };
+  const textures: ProceduralTextures = {
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
+    roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
+    fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
+    fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
+  };
+  const environment = new Three.CubeTexture();
+  const materials = createMaterialSet({
+    parameters: state.parameters,
+    shader: { ...state.shader, mode: 'toon' },
+    viewport: state.viewport,
+    textures,
+    environment,
+    precision: 'mediump',
+  });
+  try {
+    const material = materials.createMaterial('#ffffff');
+    assert.ok(material instanceof Three.ShaderMaterial);
+    assert.equal(material.precision, 'mediump');
+    assert.equal(material.extensions.derivatives, true);
+    assert.equal(material.userData.lightingModel, 'stylized');
+    assert.equal(material.userData.receivesShadows, false);
+    const resolution = material.uniforms.screenResolution;
+    assert.ok(resolution);
+    assert.ok(resolution.value instanceof Three.Vector2);
+  } finally {
+    materials.dispose();
+    map.dispose();
+    bump.dispose();
+    environment.dispose();
+  }
+});
+
+test('o contorno usa deslocamento em clip space', () => {
+  assert.match(outlineVertexShader, /clipPosition/);
+  assert.match(outlineVertexShader, /clipNormal/);
+  assert.doesNotMatch(outlineVertexShader, /position \+ normal \* outlineWidth/);
+});
+
+test('os modos PBR expõem o material nativo e declaram sombras', () => {
+  for (const mode of ['standard', 'realisticLowPoly', 'triplanar'] as const) {
+    const definition = shaderDefinitions[mode];
+    assert.equal(definition.lightingModel, 'physical', mode);
+    assert.equal(definition.receivesShadows, true, mode);
+    assert.ok(definition.nativeMaterial, mode);
+    assert.ok(definition.description, mode);
+  }
+});
+
+test('Matcap, X-Ray e Triplanar criam os materiais esperados', () => {
+  const state = createInitialState();
+  const map = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const bump = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const normal = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const orm = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const pair = { map, bump, getSurfaceMaps: () => ({ normalMap: map, roughnessMetalnessMap: bump }) };
+  const textures: ProceduralTextures = {
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
+    roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
+    fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
+    fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
+  };
+  const realisticSet: RealisticTextureSet = { map, height: bump, normal, orm };
+  const realisticTextures: RealisticTextures = {
+    stucco: realisticSet, brick: realisticSet, concrete: realisticSet, wood: realisticSet,
+    roof: realisticSet, pavement: realisticSet, grass: realisticSet, solar: realisticSet,
+    metal: realisticSet, soil: realisticSet, foliage: realisticSet,
+    fungalCap: realisticSet, fungalVelvet: realisticSet, fungalWeathered: realisticSet, fungalStem: realisticSet,
+    fungalGill: realisticSet, fungalSpot: realisticSet, fungalVeined: realisticSet, fungalScaled: realisticSet,
+    fungalFibrous: realisticSet, fungalMoss: realisticSet,
+  };
+  const environment = new Three.CubeTexture();
+  try {
+    const matcap = createMaterialSet({
+      parameters: state.parameters, shader: { ...state.shader, mode: 'matcapStudio' },
+      viewport: state.viewport, textures, environment, precision: 'highp',
+    });
+    try {
+      const material = matcap.createMaterial('#ffffff', { textureKey: 'brick' });
+      assert.ok(material instanceof Three.MeshMatcapMaterial);
+      assert.ok(material.matcap instanceof Three.DataTexture);
+    } finally { matcap.dispose(); }
+
+    const xray = createMaterialSet({
+      parameters: state.parameters, shader: { ...state.shader, mode: 'xray' },
+      viewport: state.viewport, textures, environment, precision: 'highp',
+    });
+    try {
+      const material = xray.createMaterial('#ffffff');
+      assert.ok(material instanceof Three.ShaderMaterial);
+      assert.equal(material.transparent, true);
+      assert.equal(material.blending, Three.NormalBlending);
+      assert.equal(material.depthWrite, false);
+    } finally { xray.dispose(); }
+
+    const triplanar = createMaterialSet({
+      parameters: { ...state.parameters, textureStrength: 1 },
+      shader: { ...state.shader, mode: 'triplanar' },
+      viewport: state.viewport, textures, realisticTextures, environment, precision: 'highp',
+    });
+    try {
+      const material = triplanar.createMaterial('#ffffff', { textureKey: 'brick', hasSurfaceMaps: true });
+      assert.ok(material instanceof Three.MeshStandardMaterial);
+      assert.equal(material.customProgramCacheKey(), 'polycraft-triplanar-pbr-v1:1:1:1');
+      assert.equal(typeof material.onBeforeCompile, 'function');
+      assert.equal(material.map, map);
+      assert.equal(material.normalMap, normal);
+      assert.equal(material.roughnessMap, orm);
+      assert.equal(material.metalnessMap, orm);
+      assert.equal(material.aoMap, null);
+      assert.equal(material.bumpMap, null);
+    } finally { triplanar.dispose(); }
+  } finally {
+    map.dispose();
+    bump.dispose();
+    normal.dispose();
+    orm.dispose();
+    environment.dispose();
+  }
+});
+
+test('o Toon atualiza o gradientMap conforme a quantidade de bandas', () => {
+  const state = createInitialState();
+  const map = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const bump = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const pair = { map, bump, getSurfaceMaps: () => ({ normalMap: map, roughnessMetalnessMap: bump }) };
+  const textures: ProceduralTextures = {
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair,
+    roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
+    fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
+    fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
+  };
+  const environment = new Three.CubeTexture();
+  const materials = createMaterialSet({
+    parameters: state.parameters, shader: { ...state.shader, mode: 'toon', celBands: 3 },
+    viewport: state.viewport, textures, environment, precision: 'highp',
+  });
+  try {
+    const material = materials.createMaterial('#ffffff');
+    assert.ok(material instanceof Three.ShaderMaterial);
+    const gradient = material.uniforms.gradientMap;
+    assert.ok(gradient);
+    assert.ok(gradient.value instanceof Three.DataTexture);
+    assert.equal(gradient.value.image.width, 3);
+    materials.updateUniforms({ ...state.shader, mode: 'toon', celBands: 5 }, false);
+    assert.equal(gradient.value.image.width, 5);
+  } finally {
+    materials.dispose();
+    map.dispose();
+    bump.dispose();
+    environment.dispose();
+  }
+});
+
+test('a superfície metálica preserva metalicidade no ORM', () => {
+  const pixels = new Uint8ClampedArray([128, 128, 128, 255, 128, 128, 128, 255]);
+  const { orm } = deriveSurfaceMaps(pixels, 2, 1, 0.36, 0.55, 0.92);
+  assert.ok(orm[2]! > 220);
 });
 
 test('height uniforme gera normal neutra e ORM dielétrico', () => {
