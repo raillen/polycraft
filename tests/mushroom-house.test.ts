@@ -54,7 +54,7 @@ function inspect(profile: 'rounded' | 'umbrella' | 'bell' | 'conical', extreme: 
     assert.ok(bounds.max.y > input.stemHeight);
     const recipe = JSON.parse(serializeRecipe(parameters, createInitialState().shader));
     assert.equal(recipe.generatorId, 'mushroomHouse');
-    assert.equal(recipe.generatorVersion, 3);
+    assert.equal(recipe.generatorVersion, 4);
     assert.deepEqual(recipe.params.mushroom, input);
     const obj = serializeWavefrontObject(groups.buildingGroup, 'mushroomHouse', new Date(0));
     assert.ok(obj.includes('o MushroomCap'));
@@ -98,9 +98,9 @@ test('preview initial state can select the organic preset without changing the d
 import { deformOrganicPoint } from '../src/building/mushroom-deformation';
 
 test('bend, escala e torção preservam a base e deslocam o topo', () => {
-  const parameters = { ...mushroomDefaults, bendX: 1.5, bendZ: -1, widthScale: 2, depthScale: 1.5, twist: 25 };
+  const parameters = { ...mushroomDefaults, bendX: 0.25, bendZ: -0.2, widthScale: 2, depthScale: 1.5, twist: 6 };
   assert.deepEqual(deformOrganicPoint(new Three.Vector3(1, 0.22, 2), parameters, false).toArray(), [2, 0.22, 3]);
-  assert.deepEqual(deformOrganicPoint(new Three.Vector3(0, 10, 0), parameters, false).toArray(), [1.5, 10, -1]);
+  assert.deepEqual(deformOrganicPoint(new Three.Vector3(0, 10, 0), parameters, false).toArray(), [0.25, 10, -0.2]);
   assert.deepEqual(deformOrganicPoint(new Three.Vector3(0, 10, 0), parameters, true).toArray(), [0, 10, 0]);
 });
 
@@ -124,4 +124,28 @@ test('decoração: todas as variantes de vãos e acessórios produzem malha expo
       finally{disposeBuildingGeometry(result.buildingGroup,result.smokeGroup);}
     }
   }finally{material.dispose();}
+});
+
+import { createMushroomRandom, randomizeMushroom } from '../src/model/mushroom-house';
+import { deformMushroomCap } from '../src/building/mushroom-geometry';
+
+test('contorções suaves: receitas antigas são limitadas e sorteio é conservador', () => {
+  const normalized = normalizeMushroom({ ...mushroomDefaults, bendX: 1.5, bendZ: -1.5, twist: 25, capAsymmetry: .7 });
+  assert.equal(normalized.bendX, .25); assert.equal(normalized.bendZ, -.25);
+  assert.equal(normalized.twist, 6); assert.equal(normalized.capAsymmetry, .22);
+  for (let seed = 0; seed < 100; seed++) {
+    const result = randomizeMushroom(mushroomDefaults, createMushroomRandom(seed));
+    assert.ok(Math.abs(result.bendX ?? 0) <= .1);
+    assert.ok(Math.abs(result.bendZ ?? 0) <= .1);
+    assert.ok(Math.abs(result.twist ?? 0) <= 3);
+    assert.ok((result.capAsymmetry ?? 0) <= .12);
+    assert.ok(Math.abs((result.widthScale ?? 1) - (result.depthScale ?? 1)) <= .151);
+  }
+  const geometry = new Three.SphereGeometry(8.5, 16, 8);
+  try {
+    const before = geometry.getAttribute('position').clone();
+    deformMushroomCap(geometry, 8.5, .22, 1);
+    const after = geometry.getAttribute('position');
+    for(let index=0;index<after.count;index++) assert.ok(Math.abs(after.getY(index)-before.getY(index)) <= .122);
+  } finally { geometry.dispose(); }
 });

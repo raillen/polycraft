@@ -39,17 +39,20 @@ try {
     await page.locator('#mushroom-windowCount').fill('4');
     await page.locator('#mushroom-windowCount').press('Tab');
     await page.waitForTimeout(750);
-    await page.locator('#mushroom-capAsymmetry').fill('0.55');
+    await page.locator('#mushroom-capAsymmetry').fill('0.20');
     await page.locator('#mushroom-capAsymmetry').press('Tab');
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/umbrella-realistic.png' });
     await page.locator('#mushroom-capProfile').selectOption('bell');
-    for (const [key, value] of [['widthScale', '1.45'], ['depthScale', '1.2'], ['bendX', '1.1'], ['bendZ', '-0.6'], ['twist', '18']]) {
+    for (const [key, value] of [['widthScale', '1.45'], ['depthScale', '1.2'], ['bendX', '0.25'], ['bendZ', '-0.2'], ['twist', '6']]) {
       await page.locator('#mushroom-' + key).fill(value);
       await page.locator('#mushroom-' + key).press('Tab');
     }
     await page.locator('#mushroom-capFinish').selectOption('weathered');
     await page.waitForTimeout(750);
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/bent-weathered.png' });
+    await page.getByRole('button',{name:'Zerar contorções'}).click();
+    for(const key of ['bendX','bendZ','twist','capAsymmetry']) assert.equal(await page.locator('#mushroom-'+key).inputValue(),'0');
+    await page.locator('#viewport-canvas').screenshot({path:destination+'/straight-weathered.png'});
     await page.locator('#inspector-tab-architecture').click();
     await page.locator('#mushroom-decor-theme').selectOption('witch');
     await page.locator('#mushroom-decor-door').selectOption('round');

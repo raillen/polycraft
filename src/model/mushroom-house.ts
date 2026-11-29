@@ -26,10 +26,12 @@ export interface MushroomHouseParameters {
   decoration?: MushroomDecoration;
 }
 
+export const capAsymmetryRange = { min: 0, max: 0.22, step: 0.01, defaultValue: 0.12 } as const;
+
 export const mushroomDefaults: Readonly<MushroomHouseParameters> = {
   stemRadius: 2.05, stemHeight: 3.35, capOverhang: 1.28, capHeight: 1.85,
   capProfile: 'rounded', windowCount: 3, capSpots: true, lanterns: true, seed: 42,
-  capAsymmetry: 0.32, chimney: true, capFinish: 'natural',
+  capAsymmetry: capAsymmetryRange.defaultValue, chimney: true, capFinish: 'natural',
   widthScale: 1,
   depthScale: 1,
   bendX: 0,
@@ -49,9 +51,9 @@ export const mushroomRanges = {
   seed: { min: 0, max: 999999, step: 1 },
   widthScale: { min: 0.75, max: 2, step: 0.05 },
   depthScale: { min: 0.75, max: 2, step: 0.05 },
-  bendX: { min: -1.5, max: 1.5, step: 0.05 },
-  bendZ: { min: -1.5, max: 1.5, step: 0.05 },
-  twist: { min: -25, max: 25, step: 1 },
+  bendX: { min: -0.25, max: 0.25, step: 0.05 },
+  bendZ: { min: -0.25, max: 0.25, step: 0.05 },
+  twist: { min: -6, max: 6, step: 1 },
   spotDensity: { min: 0, max: 40, step: 1 },
   gillCount: { min: 12, max: 64, step: 4 },
 } as const;
@@ -75,7 +77,7 @@ export function normalizeMushroom(parameters: MushroomHouseParameters): Mushroom
     gillCount: Math.round(number('gillCount')),
     windowCount: Math.round(number('windowCount')), seed: Math.round(number('seed')),
     capSpots: parameters.capSpots === true, lanterns: parameters.lanterns === true,
-    capAsymmetry: Number.isFinite(parameters.capAsymmetry) ? Math.min(0.7, Math.max(0, parameters.capAsymmetry ?? 0.32)) : 0.32,
+    capAsymmetry: Number.isFinite(parameters.capAsymmetry) ? Math.min(capAsymmetryRange.max, Math.max(capAsymmetryRange.min, parameters.capAsymmetry ?? capAsymmetryRange.defaultValue)) : capAsymmetryRange.defaultValue,
     chimney: parameters.chimney ?? true,
     decoration: normalizeDecoration(parameters.decoration),
     capFinish: parameters.capFinish === 'velvet' || parameters.capFinish === 'weathered' ? parameters.capFinish : 'natural',
@@ -87,18 +89,21 @@ export function randomizeMushroom(parameters: MushroomHouseParameters, random: (
     const { min, max, step } = mushroomRanges[key];
     return Math.min(max, Math.max(min, Math.round((min + random() * (max - min)) / step) * step));
   }
+  // Keep random silhouettes coherent; explicit width/depth controls retain their full ranges.
+  const sharedScale = 0.9 + random() * 0.55;
+  const subtleBend = () => Math.round((random() * 0.2 - 0.1) * 20) / 20;
   return normalizeMushroom({
     ...parameters, stemRadius: sample('stemRadius'), stemHeight: sample('stemHeight'),
     capOverhang: sample('capOverhang'), capHeight: sample('capHeight'),
     capProfile: (['rounded', 'umbrella', 'bell', 'conical'] as const)[Math.min(3, Math.floor(random() * 4))] ?? 'rounded',
     windowCount: sample('windowCount'), seed: sample('seed'),
     capSpots: random() > 0.15, lanterns: random() > 0.2,
-    capAsymmetry: Math.round(random() * 14) / 20, chimney: random() > 0.2,
-    widthScale: sample('widthScale'),
-    depthScale: sample('depthScale'),
-    bendX: sample('bendX'),
-    bendZ: sample('bendZ'),
-    twist: sample('twist'),
+    capAsymmetry: Math.round(random() * 12) / 100, chimney: random() > 0.2,
+    widthScale: Math.round(sharedScale * 20) / 20,
+    depthScale: Math.round((sharedScale + (random() - 0.5) * 0.2) * 20) / 20,
+    bendX: subtleBend(),
+    bendZ: subtleBend(),
+    twist: Math.round(random() * 6 - 3),
     spotDensity: sample('spotDensity'),
     gillCount: sample('gillCount'),
   });

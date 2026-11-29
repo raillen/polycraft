@@ -1,5 +1,5 @@
 import type { BuildingParameters } from '../model/parameters';
-import { mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
+import { capAsymmetryRange, mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { elementById } from './elements';
 import { bindMushroomDecoration } from './mushroom-decoration-controls';
@@ -99,9 +99,9 @@ export function bindMushroomControls(actions: Actions) {
   const asymmetry = document.createElement('input');
   asymmetry.type = 'number';
   asymmetry.id = 'mushroom-capAsymmetry';
-  asymmetry.min = '0';
-  asymmetry.max = '0.7';
-  asymmetry.step = '0.01';
+  asymmetry.min = String(capAsymmetryRange.min);
+  asymmetry.max = String(capAsymmetryRange.max);
+  asymmetry.step = String(capAsymmetryRange.step);
   asymmetry.required = true;
   asymmetry.className = 'parameter-exact';
   asymmetryLabel.append(asymmetry);
@@ -110,6 +110,17 @@ export function bindMushroomControls(actions: Actions) {
     if (asymmetry.validity.valid && Number.isFinite(asymmetry.valueAsNumber)) commit('capAsymmetry', asymmetry.valueAsNumber);
     else asymmetry.reportValidity();
   });
+  const resetShape = document.createElement('button');
+  resetShape.type = 'button';
+  resetShape.className = 'architecture-select';
+  resetShape.textContent = 'Zerar contorções';
+  resetShape.addEventListener('click', () => {
+    const parameters = actions.getParameters();
+    if (!parameters.mushroom) return;
+    actions.setParameters({ ...parameters, mushroom: normalizeMushroom({ ...parameters.mushroom, bendX: 0, bendZ: 0, twist: 0, capAsymmetry: 0 }) });
+    refresh();
+  });
+  fields.append(resetShape);
   const toggles = (['capSpots', 'lanterns', 'chimney'] as const).map(parameter => {
     const label = document.createElement('label');
     label.className = 'parameter-toggle';
@@ -136,7 +147,7 @@ export function bindMushroomControls(actions: Actions) {
     for (const { parameter, input } of toggles) input.checked = values[parameter] === true;
     profile.value = values.capProfile;
     finish.value = values.capFinish ?? 'natural';
-    asymmetry.value = String(values.capAsymmetry ?? 0.32);
+    asymmetry.value = String(values.capAsymmetry ?? capAsymmetryRange.defaultValue);
   }
   return refresh;
 }

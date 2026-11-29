@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Suavizadas as contorções da Casa-cogumelo: bend ±0,25 m por eixo, torção ±6°, assimetria até 0,22, ondulação menor, sorteio conservador e botão Zerar contorções. Receita orgânica v4, dimensões manuais preservadas.
+
 - Primeira passagem pelas oito fases de decoração: variantes de vãos, lanternas/chaminés, natureza, props, distribuição seedada, extensões iniciais, emissão/fumaça e oito temas. Receita orgânica v3; especificação integral e lacunas registradas.
 
 - Documentado plano de decoração e arquitetura da Casa-cogumelo em oito fases, com critérios de aceitação.

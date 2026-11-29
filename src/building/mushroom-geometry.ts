@@ -139,8 +139,8 @@ export function deformMushroomCap(geometry: Three.BufferGeometry, radius: number
     const angle = Math.atan2(x, z);
     const weight = Three.MathUtils.smoothstep(distance / radius, 0.45, 1);
     const ripple = amplitude * weight * (0.65 * Math.sin(angle * 3 + phase) + 0.35 * Math.sin(angle * 5 - phase));
-    const scale = 1 + ripple * 0.12;
-    positions.setXYZ(index, x * scale, y + ripple * radius * 0.20, z * scale);
+    const scale = 1 + ripple * 0.06;
+    positions.setXYZ(index, x * scale, y + ripple * Math.min(radius * 0.12, 0.55), z * scale);
   }
   positions.needsUpdate = true;
   geometry.computeVertexNormals();

@@ -4,7 +4,7 @@ Protótipo arquitetônico independente, com forma radial, quatro perfis de chap�
 
 ## Contrato
 
-A receita antiga de edifícios permanece inalterada. A receita orgânica v2 registra generatorId e generatorVersion e o bloco opcional mushroom, com parâmetros normalizados. O gerador não usa Math.random; a seed controla manchas. Não reutiliza as opções retangulares que não se aplicam. A exportação OBJ continua geométrica; JSON preserva a receita. Não existe importação de receita ou GLB nesta entrega.
+A receita antiga de edifícios permanece inalterada. A receita orgânica v4 registra generatorId e generatorVersion e o bloco opcional mushroom, com parâmetros normalizados. O gerador não usa Math.random; a seed controla manchas. Não reutiliza as opções retangulares que não se aplicam. A exportação OBJ continua geométrica; JSON preserva a receita. Não existe importação de receita ou GLB nesta entrega.
 
 ## Geometria e materiais
 
@@ -24,8 +24,12 @@ A publicação experimental em `/mushroom-house/` abre diretamente a Casa-cogume
 
 ## Refinamento orgânico v2
 
-Controles independentes de largura e profundidade (0,75–2×), raio do caule até 5 m, altura até 7 m, beiral até 3,5 m, chapéu até 4,5 m, bend lateral/frontal ±1,5 m e torção ±25°. A deformação CPU é aplicada a paredes, vãos, molduras, cobertura e acessórios, com base fixa; o OBJ registra a malha deformada. São quatro perfis (arredondado, guarda-chuva, sino, cônico), 2–6 janelas, 0–40 manchas e 12–64 lamelas. Escalas também afetam o diorama. O bend é deslocamento suave da linha central, não um arco estrutural. Em extremos, revisar juntas, colisões e distorção UV; não é simulação física.
+Controles independentes de largura e profundidade (0,75–2×), raio do caule até 5 m, altura até 7 m, beiral até 3,5 m, chapéu até 4,5 m, bend lateral/frontal ±0,25 m e torção ±6° (limites revistos na v4). A deformação CPU é aplicada a paredes, vãos, molduras, cobertura e acessórios, com base fixa; o OBJ registra a malha deformada. São quatro perfis (arredondado, guarda-chuva, sino, cônico), 2–6 janelas, 0–40 manchas e 12–64 lamelas. Escalas também afetam o diorama. O bend é deslocamento suave da linha central, não um arco estrutural. Em extremos, revisar juntas, colisões e distorção UV; não é simulação física.
 
 Seis superfícies próprias (caule fibroso, chapéu natural, aveludado e envelhecido, lamelas e manchas) usam ruído periódico multicamada, albedo tintável, height e normal/ORM derivados. Chapéus e caule 1024 px, lamelas/manchas 512 px, geradas sob demanda. A aparência é procedural, não fotogrametria. O acabamento do chapéu altera rugosidade e relevo; a parede orgânica usa material próprio. Referências técnicas: [Blender Simple Deform](https://docs.blender.org/manual/en/latest/modeling/modifiers/deform/simple_deform.html), [Three.js BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html), [Interactive Modeling of Mushrooms](https://www.researchgate.net/publication/250696600_Interactive_Modeling_of_Mushrooms). Nenhum asset de terceiros incorporado.
 
 [Especificação completa das oito fases de decoração](mushroom-decoration.md).
+
+## Ajuste de contorções v4
+
+A curvatura manual fica entre −0,25 e +0,25 m por eixo, torção ±6°, assimetria 0–0,22 (padrão 0,12). A ondulação da cobertura tem deslocamento vertical limitado a 0,121 m antes da escala horizontal. O sorteio usa bend ±0,10 m, torção ±3°, assimetria até 0,12 e escalas correlacionadas para reduzir proporções extremas. Largura/profundidade manuais permanecem 0,75–2×. O botão Zerar contorções restaura só bend, torção e assimetria, preservando dimensões, decoração e materiais. Valores antigos são limitados ao gerar; a revisão v4 altera intencionalmente a silhueta das receitas orgânicas extremas. Receitas convencionais intactas.

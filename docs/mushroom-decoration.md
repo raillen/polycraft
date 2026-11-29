@@ -47,3 +47,11 @@ Forest Cottage (madeira, pedra, flores, luz quente); Witch House (poções, cham
 | 8 | Oito temas selecionáveis com paletas e combinações editáveis | Neve geométrica, engrenagens, corvos, membranas e demais detalhes exclusivos; avaliação artística |
 
 O painel Arquitetura oferece as opções v3; a aba Geometria mantém os controles da v2. A seleção explícita de tema redefine as escolhas decorativas e cores, mas não dimensões. Os tubos e curvas utilizam a geometria de trajetória do Three.js ([TubeGeometry](https://threejs.org/docs/pages/TubeGeometry.html)). Os temas não são réplicas de construções existentes. A v3 é uma primeira passagem em todas as fases, não a conclusão integral de toda a especificação.
+
+## Prioridade após ajuste de contorções (v4)
+
+1. Qualidade e encaixes: inspecionar costuras das bandas radiais após bend, recortes reais das janelas, molduras, suporte e colisões com acessórios; revisar capturas e melhorar UV/material.
+2. Concluir F1 e F2: edição individual dos vãos/lanternas, mansardas, ferragens, abertura, cortinas, floreiras, chaminés e iluminação refinadas.
+3. Concluir F3–F5: máscaras de musgo/desgaste, biblioteca restante de props, sockets universais e reservas geométricas.
+4. Concluir F6–F8: acessos habitáveis, escadas espirais, pontes, partículas e detalhes exclusivos dos temas.
+5. Entrega de produto: LODs, miniatura real, comparação gráfica, desempenho e exportação GLB com materiais. A exportação OBJ é geométrica; JSON guarda parâmetros. Não marcar fase integralmente concluída enquanto houver pendências da matriz v3.

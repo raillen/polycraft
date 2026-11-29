@@ -1,5 +1,5 @@
 import * as Three from 'three';
-import { createMushroomRandom, normalizeMushroom } from '../model/mushroom-house';
+import { capAsymmetryRange, createMushroomRandom, normalizeMushroom } from '../model/mushroom-house';
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
 import { normalizeDecoration } from '../model/mushroom-decoration';
@@ -218,7 +218,7 @@ function buildCap(context: BuildingContext, shape: HouseShape, parameters: Mushr
   }
   buildCapNature(context,shape,parameters,normalizeDecoration(parameters.decoration),crown);
   for (const part of context.buildingGroup.children.slice(firstCapPart)) {
-    if (part instanceof Three.Mesh) deformMushroomCap(part.geometry, shape.capRadius, parameters.capAsymmetry ?? 0.32, parameters.seed * 0.01);
+    if (part instanceof Three.Mesh) deformMushroomCap(part.geometry, shape.capRadius, parameters.capAsymmetry ?? capAsymmetryRange.defaultValue, parameters.seed * 0.01);
   }
   if (parameters.chimney) {
     const position = radialPoint(-1.2, shape.capRadius*.38,0);
