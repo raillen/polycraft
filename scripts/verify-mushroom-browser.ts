@@ -101,6 +101,27 @@ try {
     const gltf=JSON.parse(glb.toString('utf8',20,20+glb.readUInt32LE(12)));
     assert.ok(gltf.meshes.length>0 && gltf.materials.length>0 && gltf.textures.length>0);
     assert.ok(gltf.materials.some((material:{normalTexture?:unknown})=>material.normalTexture));
+    // Load the actual downloaded file in a separate Three scene, not the editor's live mesh.
+    const {build}=await import('esbuild');
+    await build({entryPoints:['scripts/verify-glb-roundtrip.ts'],bundle:true,format:'esm',outfile:'dist/glb-roundtrip.js'});
+    await cp(destination+'/mushroom.glb','dist/glb-roundtrip.glb');
+    const expectedTriangles=gltf.meshes.reduce((total:number,mesh:{primitives:{indices?:number;attributes:{POSITION:number}}[]})=>total+mesh.primitives.reduce((sum,primitive)=>sum+gltf.accessors[primitive.indices??primitive.attributes.POSITION].count/3,0),0);
+    const imported=await page.evaluate(async()=>{
+      const url=location.origin+'/glb-roundtrip.js';
+      const {verifyRoundtrip}=await import(url);
+      return verifyRoundtrip(location.origin+'/glb-roundtrip.glb');
+    });
+    assert.equal(imported.triangles,expectedTriangles);
+    assert.equal(imported.invalid,0);
+    assert.ok(imported.mapped>0&&imported.normalMapped>0);
+    assert.ok(imported.dimensions.every((value:number)=>Number.isFinite(value)&&value>0));
+    assert.ok(imported.names.some((name:string)=>name.includes('SecondaryCap')));
+    assert.ok(!imported.names.some((name:string)=>name.includes('OrganicSmoke')));
+    const {writeFile}=await import('node:fs/promises');
+    await writeFile(destination+'/roundtrip-report.json',JSON.stringify(imported,null,2));
+    await page.locator('#glb-roundtrip-canvas').screenshot({path:destination+'/glb-roundtrip.png'});
+    await page.locator('#glb-roundtrip-canvas').evaluate(canvas=>canvas.remove());
+
     await page.waitForTimeout(700);
     await page.locator('#viewport-canvas').screenshot({ path: destination + '/decorated-witch.png' });
     await page.locator('#mushroom-decor-theme').selectOption('bio');

@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Teste de reimportação GLB em cena independente, com contagem de faces, mapas carregados e captura.
+
 - Casa-cogumelo v9: três níveis de detalhe manuais, compactação GLB por atributos idênticos, testes de preservação de faces e UVs.
 
 - Casa-cogumelo v8: anexo oco com fundação, piso, aberturas e dimensões próprias, passagem em ambos os volumes, ponte apoiada e divisória interna opcional.

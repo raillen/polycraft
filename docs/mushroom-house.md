@@ -59,3 +59,5 @@ A revisão dos encaixes inclui margem conservadora entre coberturas, piso do ane
 ## v9 — níveis de detalhe e exportação compacta
 
 Três resoluções selecionáveis: Compacto (32 segmentos radiais, 4 subdivisões verticais), Padrão (48/10) e Alto (72/14). As aberturas, molduras e mansardas acompanham a resolução, sem desligar componentes; a resolução das lamelas também varia. Não há troca automática por distância. O GLB é indexado por tuplas de atributos idênticas (posição, normal, UV, cor e demais atributos), preservando faces, grupos e costuras. Não é decimação nem compressão Draco. A compactação não afeta o modelo ao vivo nem OBJ.
+
+O teste de navegador também reimporta o GLB efetivamente baixado pelo GLTFLoader em uma cena independente, compara a contagem de triângulos, valida dimensões finitas e imagens de textura carregadas, verifica o anexo e ausência de fumaça e gera relatório JSON e captura. É uma validação dentro do ecossistema Three.js, não um teste em Blender ou no futuro compositor.

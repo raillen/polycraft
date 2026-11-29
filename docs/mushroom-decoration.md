@@ -79,3 +79,5 @@ Anexo oco com vãos reais, piso e cobertura próprios, dimensões configuráveis
 ## v9
 
 Níveis de detalhe selecionáveis e compactação sem perdas da geometria GLB; mantêm componentes da casa. Pendem máscaras PBR contínuas, colisões universais, validação em softwares externos e revisão artística.
+
+Verificação de round-trip GLB com GLTFLoader independente e artefatos de teste adicionada; a revisão visual e a validação em outros motores continuam pendentes.
