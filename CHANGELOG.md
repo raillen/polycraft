@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.6 — 29/11/2026
+
+- Corrigidos os postes da varanda do chalé: cada poste agora nasce na primeira superfície de apoio abaixo da laje, recebe base e, quando preciso, sapata no solo. Postes não atravessam telhados, pisos ou guarda-corpos e não ficam suspensos nas laterais.
+- Adicionada regressão que verifica apoio dos postes e ausência de interseção com coberturas.
+- Seeds 3352879382, 3591455047 e 3138915095 revisadas em WebGL após a correção.
+
 ## 0.2.0-alpha.5 — 29/11/2026
 
 - Implementado o **A02 · Chalé de montanha** como preset editável, com variantes alpina, A-frame e refúgio.

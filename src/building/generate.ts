@@ -29,6 +29,7 @@ import { buildRoof } from './roof';
 import { planExternalStair } from './stair-layout';
 import type { StairPlan } from './stair-layout';
 import { buildTerrain } from './terrain';
+import { buildChaletVerandaPosts } from './veranda-posts';
 import { buildFloorWindows } from './windows';
 import { buildMushroomHouse } from './mushroom-house';
 import { planFloorWindows } from './window-layout';
@@ -98,6 +99,7 @@ function assembleBuilding(context: BuildingContext) {
   if (parameters.hasArchitecturalDetails) buildDownspouts(context, topFloor, architecture);
   const garage = planGarageMotion(parameters, architecture, doorCenterX, stair?.plan);
   buildExteriorOptions(context, architecture, doorCenterX, stair?.plan, garage);
+  buildChaletVerandaPosts(context, floors);
   const diagnostics: BuildingDiagnostics = { floors: floorDiagnostics, stair, garage, roof: { ...roof, offsetZ: topFloor.offsetZ } };
   return { facadeAdjustments, diagnostics };
 }

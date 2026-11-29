@@ -96,6 +96,33 @@ test('a mesma seed reproduz a variação do chalé', () => {
   assert.notDeepEqual(different, first);
 });
 
+test('postes da varanda não atravessam telhados nem flutuam', () => {
+  const parameters = copyPreset('mountainChalet');
+  const { buildingGroup, smokeGroup, material } = generate(parameters);
+  try {
+    const posts: { name: string; box: Box3 }[] = [];
+    const overhead: Box3[] = [];
+    buildingGroup.traverse(object => {
+      if (object.name.startsWith('VerandaPost_') && !object.name.endsWith('_Base') && !object.name.endsWith('_Footing')) {
+        posts.push({ name: object.name, box: new Box3().setFromObject(object) });
+      }
+      if (/Roof|Porch|Awning|Canopy|Dormer/.test(object.name) && !object.name.startsWith('VerandaPost')) {
+        overhead.push(new Box3().setFromObject(object));
+      }
+    });
+    assert.ok(posts.length > 0, 'varanda com postes');
+    for (const post of posts) {
+      assert.ok(post.box.min.y >= -0.01, `${post.name} abaixo do solo`);
+      for (const box of overhead) {
+        assert.ok(!post.box.intersectsBox(box), `${post.name} atravessa cobertura`);
+      }
+    }
+  } finally {
+    disposeBuildingGeometry(buildingGroup, smokeGroup);
+    material.dispose();
+  }
+});
+
 test('as variantes A-frame e refúgio geram sem erro', () => {
   const aFrame = copyPreset('mountainChalet');
   aFrame.roofType = 'aFrame';
