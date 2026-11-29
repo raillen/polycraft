@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Atualizada revisão fixa do laboratório Casa-cogumelo para v6 (GLB, mansarda, escada interna e pátina).
+
 - Fixada revisão v5 da prévia Casa-cogumelo, focada na construção isolada, com novos materiais e componentes arquitetônicos. Gerador permanece em branch experimental.
 
 - Integrado o modo Realistic Low Poly ao desgaste da fachada, com mapas PBR dimensionados para cada parede. Corrigidos os fixtures dos testes de materiais.
