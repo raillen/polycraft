@@ -15,7 +15,13 @@
 | Fantasia | 10 | [Experimental](EXPERIMENTAL.md#fantasia) |
 | Futuristas e ficção científica | 10 | [Experimental](EXPERIMENTAL.md#futuristas-e-ficção-científica) |
 
-## Ordem recomendada (não cronograma)
+## Especificações completas
+
+Veja [59 fichas detalhadas e dois kits complementares](ESPECIFICACAO.md) e o [contrato comum de implementação](CONTRATO.md). Os resumos originais continuam como índice de arquétipos; as fichas detalhadas são a fonte de parâmetros e critérios de aceite propostos.
+
+## Ordem inicial histórica (não cronograma)
+
+A sequência atual sugerida está no [índice detalhado](ESPECIFICACAO.md#ordem-de-desenvolvimento-recomendada). A tabela abaixo registra o planejamento original.
 
 | Onda | Famílias iniciais | Resultado técnico |
 | --- | --- | --- |
