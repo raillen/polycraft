@@ -15,6 +15,16 @@ Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou
 
 `npm test` roda as regressões da geração e dos formatos de exportação. `npm run build` confere os tipos e gera o site estático em `dist/`. Use `npm run preview` para verificar esse build pelo navegador. A aplicação carrega Three.js, estilos, fontes e ícones do próprio build.
 
+## Publicação no GitHub Pages
+
+O [workflow de publicação](.github/workflows/pages.yml) executa os testes,
+compila o projeto e publica somente `dist/` a cada push na `main`. Também
+pode ser executado manualmente na aba Actions. Em Settings → Pages, a fonte
+de publicação deve ser GitHub Actions. O Vite mantém caminhos relativos,
+compatíveis com a publicação em um subdiretório.
+
+A [prévia experimental da Casa-cogumelo](https://raillen.github.io/polycraft/mushroom-house/) é publicada em um subdiretório separado, a partir de uma revisão fixa do protótipo. A revisão v4 traz materiais orgânicos, controles de bend, torção e escala, temas e decoração. O editor principal permanece compilado da main. O endereço depende da conclusão do workflow.
+
 ## Ajustar um modelo
 
 - Em **Modelos**, abra o menu **Categoria** e escolha um modelo pelas miniaturas. As categorias planejadas aparecem como indisponíveis.
@@ -36,6 +46,23 @@ Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou
 O **HTML** abre diretamente em um navegador com WebGL, inclusive sem conexão. O arquivo inclui o modelo, o enquadramento, o estilo de renderização e a iluminação do visor. As informações no topo mostram triângulos, peças e a marca PolyCraft Studio. A barra oferece órbita, deslocamento, zoom, reenquadramento e rotação automática.
 
 Em **Casas e prédios**, abra **Casa Terraço** para explorar o edifício de referência. Ele reúne balanço, vidro de canto, acesso à sacada e pergolado na cobertura. [Como os encaixes funcionam](docs/casa-terraco.md)
+
+## Shaders
+
+O menu de shaders inclui **Realistic Low Poly**, uma alternativa ao PBR Studio com
+base color, normal tangente OpenGL (+Y), ambient occlusion, roughness e metalness
+nas oito superfícies existentes. Mantém a geometria, as cores configuráveis, o
+vidro físico e a iluminação do estúdio. O PBR Studio continua como padrão.
+Os mapas procedurais são gerados na primeira seleção e reutilizados durante a sessão. O desgaste da fachada também é incorporado aos mapas PBR nesse modo.
+
+Para usar mapas de imagem, coloque os arquivos em `src/assets/realistic/<material>/`
+conforme o [contrato dos assets](src/assets/realistic/README.md). Vite incorpora
+os mapas no build e o editor troca cada conjunto completo após seu carregamento.
+Na ausência de arquivos ou em caso de erro de carga, usa o conjunto procedural.
+O height é uma referência para derivar a normal, não desloca a geometria.
+
+O OBJ continua exportando somente a geometria; a receita JSON registra o modo
+selecionado, sem incorporar mapas de textura.
 
 ## Opções de arquitetura
 
@@ -86,3 +113,9 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
 - [ROADMAP.md](ROADMAP.md) registra o que falta na pesquisa técnica e o pacote de expansão planejado para componentes, terraços e estilos de casa.
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
+- [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no roadmap; não representa categorias já disponíveis no editor.
+
+
+O [laboratório Casa-cogumelo v4](https://raillen.github.io/polycraft/mushroom-house/) inclui a primeira passagem pelas oito fases de decoração; consulte a [especificação e matriz de pendências](https://github.com/raillen/polycraft/blob/feature/mushroom-house/docs/mushroom-decoration.md). A versão estável permanece separada.
+
+A prévia v4 reduz as contorções e preserva dimensões manuais, com sorteio mais conservador e botão Zerar contorções.

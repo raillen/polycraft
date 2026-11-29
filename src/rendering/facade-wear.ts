@@ -49,7 +49,7 @@ export function bakeFacadeWear(wear: FacadeWear, tiles: FacadeTextureTiles) {
 
 function drawTile(context: CanvasRenderingContext2D, source: unknown, width: number, height: number) {
   const { width: canvasWidth, height: canvasHeight } = context.canvas;
-  if (!(source instanceof HTMLCanvasElement)) return;
+  if (!(source instanceof HTMLCanvasElement) && !(source instanceof HTMLImageElement)) return;
   const pattern = context.createPattern(source, 'repeat');
   if (!pattern) throw new Error('Não foi possível repetir a textura da fachada.');
   // The wall center and base retain the origin of the repeating UVs.

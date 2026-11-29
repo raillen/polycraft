@@ -34,6 +34,8 @@
 - Verificar o percurso de cada folha de veneziana com volumes orientados. Compartilhar as medidas e os trechos dos guarda-corpos entre a geração e o cálculo de colisão. Mostrar o giro bloqueado e o ângulo aplicado no visor.
 - Concluir os encaixes previstos para os componentes do catálogo atual. Verificar o giro de portas, portões e venezianas, cruzar reservas entre fachadas e compartilhar os volumes de escadas com os acessos, guarda-corpos e portões. Usar uma grade espacial nas fachadas com mais reservas.
 - Gerar telhados côncavos em L, T e U com rincões, perfis de porta em arco e ogiva e corrimãos com quinas chanfradas. Incluir escadas em L, U, helicoidais e com degraus em balanço.
+- Adicionar o modo Realistic Low Poly com mapas PBR procedurais, carregamento opcional de imagens e integração com o desgaste da fachada.
+- Configurar a publicação do build da main no GitHub Pages por GitHub Actions.
 
 ## O que falta na pesquisa técnica
 
@@ -64,3 +66,188 @@ As famílias do pacote entram no catálogo em ondas. Cada modelo deve reutilizar
 | Tipologias e catálogo | Lançar estilos em grupos pequenos com presets editáveis, variações com semente, miniaturas e cenas de referência. Expandir o mesmo catálogo para props avulsos, com verificação de geometria, materiais e exportação. |
 
 As mudanças entregues estão no [changelog](CHANGELOG.md). O [HTML da pesquisa](docs/polycraft_pesquisa_tecnica.html#secao-17) descreve o plano original.
+
+## Próximos pontos de manutenção
+
+- Revisar o laboratório Casa-cogumelo v4 e a matriz das oito fases antes do merge do PR #3.
+- Validar visualmente o Realistic Low Poly nos quatro presets em WebGL, incluindo repetição, força da textura, desgaste da fachada e troca entre fallback procedural e os mapas de imagem. Incorporar o pacote binário de mapas após revisão.
+- Disponibilizar Objetos de cena no catálogo quando o gerador dessa categoria estiver implementado.
+- Expandir as verificações de interação em navegadores e telas de toque.
+- Medir a frequência e o custo da reconstrução da cena durante o arraste de controles para identificar ajustes de desempenho.
+
+As mudanças entregues estão no [changelog](CHANGELOG.md).
+
+## Expansão procedural de assets e ambientes (planejada)
+
+138 famílias e composições. O [catálogo de expansão](docs/props/README.md) contém a fila de 25 prioridades, a distribuição e os guias. A [fundação técnica](docs/props/FUNDACAO_TECNICA.md) descreve contratos, seed, motores, LOD, exportação e critérios de validação; as [referências visuais](docs/props/REFERENCIAS_VISUAIS.md) orientam a qualidade artística. Todos os itens abaixo são propostas, não funcionalidades concluídas. Variantes são detalhadas nos guias.
+
+### Fundação mínima (pré-requisito)
+
+- [ ] Contrato de asset, PRNG determinístico e receitas versionadas.
+- [ ] Motores geométricos necessários à primeira família, materiais compartilhados, conectores e superfícies de suporte.
+- [ ] Baseline visual, testes de geometria, LOD, desempenho e exportação.
+
+### P0 — Essencial (18)
+
+[Instruções por gerador](docs/props/P0_ESSENCIAIS.md)
+
+- [ ] Árvores frondosas
+- [ ] Coníferas
+- [ ] Arbustos
+- [ ] Flores
+- [ ] Gramíneas
+- [ ] Pedras
+- [ ] Cercas vivas
+- [ ] Vasos e jardineiras
+- [ ] Cercas
+- [ ] Muros
+- [ ] Portões
+- [ ] Calçadas
+- [ ] Ruas
+- [ ] Escadas
+- [ ] Rampas
+- [ ] Pisos modulares
+- [ ] Plataformas
+- [ ] Postes de iluminação
+
+### P1 — Alta reutilização (34)
+
+[Instruções por gerador](docs/props/P1_ALTA.md)
+
+- [ ] Bancos
+- [ ] Lixeiras
+- [ ] Placas
+- [ ] Hidrantes
+- [ ] Caixas de correio
+- [ ] Floreiras
+- [ ] Balizadores
+- [ ] Bicicletários
+- [ ] Pontos de ônibus
+- [ ] Fontes decorativas
+- [ ] Quiosques
+- [ ] Toldos
+- [ ] Caixas
+- [ ] Barris
+- [ ] Baús
+- [ ] Sacos
+- [ ] Cestos
+- [ ] Garrafas
+- [ ] Potes e frascos
+- [ ] Paletes
+- [ ] Contêineres
+- [ ] Baldes
+- [ ] Cordas e correntes
+- [ ] Carrinhos de mão
+- [ ] Cogumelos
+- [ ] Samambaias
+- [ ] Cactos
+- [ ] Palmeiras
+- [ ] Trepadeiras
+- [ ] Troncos caídos
+- [ ] Tocos
+- [ ] Galhos
+- [ ] Folhas caídas
+- [ ] Plantas aquáticas
+
+### P2 — Temáticos (51)
+
+[Instruções por gerador](docs/props/P2_TEMATICOS.md)
+
+- [ ] Mesas
+- [ ] Cadeiras
+- [ ] Bancos e banquetas
+- [ ] Sofás
+- [ ] Camas
+- [ ] Estantes
+- [ ] Armários
+- [ ] Cômodas
+- [ ] Balcões
+- [ ] Luminárias
+- [ ] Tapetes
+- [ ] Cortinas
+- [ ] Quadros e espelhos
+- [ ] Livros
+- [ ] Almofadas
+- [ ] Eletrodomésticos
+- [ ] Plantações
+- [ ] Hortaliças
+- [ ] Frutas
+- [ ] Árvores frutíferas
+- [ ] Abóboras
+- [ ] Canteiros
+- [ ] Fardos de feno
+- [ ] Espantalhos
+- [ ] Poços
+- [ ] Bebedouros
+- [ ] Carroças
+- [ ] Moinhos
+- [ ] Tochas e lanternas
+- [ ] Barracas de mercado
+- [ ] Placas medievais
+- [ ] Pilares
+- [ ] Arcos
+- [ ] Ruínas
+- [ ] Cristais
+- [ ] Altares
+- [ ] Lápides
+- [ ] Bandeiras e estandartes
+- [ ] Fogueiras
+- [ ] Pontes rústicas
+- [ ] Tendas
+- [ ] Máquinas de venda
+- [ ] Expositores
+- [ ] Letreiros
+- [ ] Tubulações
+- [ ] Dutos de ventilação
+- [ ] Tanques
+- [ ] Transformadores
+- [ ] Equipamentos de climatização
+- [ ] Andaimes
+- [ ] Barreiras
+
+### P3 — Complexos (20)
+
+[Instruções por gerador](docs/props/P3_COMPLEXOS.md)
+
+- [ ] Terrenos
+- [ ] Montanhas
+- [ ] Penhascos
+- [ ] Cavernas
+- [ ] Ilhas
+- [ ] Rios
+- [ ] Lagos
+- [ ] Cachoeiras
+- [ ] Praias
+- [ ] Pontes
+- [ ] Trilhos
+- [ ] Túneis
+- [ ] Redes de cabos
+- [ ] Automóveis
+- [ ] Caminhões
+- [ ] Motocicletas
+- [ ] Bicicletas
+- [ ] Barcos
+- [ ] Aeronaves
+- [ ] Robôs e drones
+
+### P4 — Composição de ambientes (15)
+
+[Instruções por gerador](docs/props/P4_AMBIENTES.md)
+
+- [ ] Jardins
+- [ ] Praças
+- [ ] Florestas
+- [ ] Fazendas
+- [ ] Acampamentos
+- [ ] Mercados
+- [ ] Vilas medievais
+- [ ] Quarteirões urbanos
+- [ ] Cidades
+- [ ] Masmorras
+- [ ] Castelos
+- [ ] Portos
+- [ ] Parques
+- [ ] Interiores completos
+- [ ] Dioramas
+
+A primeira entrega proposta é a árvore frondosa. A ordem artística das primeiras 25 famílias e as ondas de entrega estão no [índice do catálogo](docs/props/README.md). Marque um item concluído somente após implementação, revisão visual, testes e validação dos formatos de exportação.

@@ -2,6 +2,7 @@
 
 ## Não publicado
 
+- Integrado o modo Realistic Low Poly ao desgaste da fachada, com mapas PBR dimensionados para cada parede. Corrigidos os fixtures dos testes de materiais.
 - Adicionados telhados em L, T e U com rincões e uma laje inferior que fecha os recessos. As águas e os apoios dos acessórios usam a mesma superfície.
 - Adicionadas portas em arco e ogiva com recortes na parede, abertura adaptativa da entrada e opção de abrir o portão basculante. **Ver encaixes** mostra os bloqueios no giro.
 - Adicionadas escadas em L, U, helicoidais e com degraus em balanço. Os novos traçados usam os mesmos patamares e acessos da escada reta.
@@ -48,7 +49,21 @@
 
 - Corrigidas a altura dos arcos largos, a interferência de janelas panorâmicas com o ripado e a largura e altura das passagens para sacadas.
 - Painéis solares, águas-furtadas e equipamentos consultam a geometria da cobertura. Jardim e chaminé passam a ocupar áreas distintas. Registradas as mudanças intencionais no OBJ e a linha de base dos quatro presets.
+- Fixada revisão v4 do laboratório experimental, com contorções suaves e restauração da simetria.
 
+- Atualizada a revisão fixa da prévia Casa-cogumelo para v3, com controles decorativos e temas; editor principal permanece estável.
+
+- Atualizada a revisão fixa do laboratório Casa-cogumelo no workflow Pages para v2; publicação isolada do editor principal.
+
+- Configurado build separado de uma revisão fixa da Casa-cogumelo em `/mushroom-house/` no GitHub Pages. O editor principal continua vindo da main; a publicação experimental não incorpora o gerador à main.
+
+- Configurado workflow de publicação no GitHub Pages, com testes e build obrigatórios antes do deploy do diretório `dist/`.
+
+- Expandido o Realistic Low Poly com normal tangente e ORM (oclusão ambiente, rugosidade e metalicidade), UV secundária quando necessária, controle de intensidade e carregamento opcional de mapas locais com fallback procedural. Height não altera a malha. Os binários e a validação em WebGL ainda estão pendentes no repositório.
+
+- Adicionado o modo **Realistic Low Poly** como alternativa PBR com microdetalhes de superfície e relevo reforçado. Preservados o modo padrão, as texturas originais e os contratos de exportação. Testes automatizados e build passaram no GitHub Actions; a validação visual permanece pendente.
+
+- Documentado o plano de expansão procedural com 138 famílias e composições P0–P4, fichas de implementação, motores compartilhados, ranking, orçamentos LOD e diagramas originais. Integrado ao README e ao roadmap; nenhum gerador novo foi implementado nesta entrega.
 - Adicionada a aba **Arquitetura** com anexo lateral em três usos, terraço, três configurações de portão, segundo andar em balanço, alpendre e escada metálica.
 - Adicionado térreo comercial com vitrines, toldo e letreiro, além de revestimentos para o térreo, os andares superiores e andares individuais.
 - Adicionadas janelas salientes e de canto, venezianas e portas de correr com vãos para as sacadas.

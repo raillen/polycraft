@@ -1,4 +1,4 @@
-export const shaderModes = ['standard', 'toon', 'comic', 'clay', 'blueprint', 'holo'] as const;
+export const shaderModes = ['standard', 'realisticLowPoly', 'toon', 'comic', 'clay', 'blueprint', 'holo'] as const;
 export type ShaderMode = (typeof shaderModes)[number];
 
 export interface ShaderSettings {
