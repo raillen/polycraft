@@ -274,3 +274,7 @@ O [catálogo arquitetônico](docs/architecture/README.md) documenta 60 arquétip
 - [ ] A5: catedral, castelo flutuante, base submarina e estação orbital; validar composição complexa.
 
 As demais famílias seguem as fichas [convencionais](docs/architecture/CONVENCIONAL.md) e [experimentais](docs/architecture/EXPERIMENTAL.md). A [fundação](docs/architecture/FUNDACAO.md) define qualidade, compatibilidade e exportação; [referências](docs/architecture/REFERENCIAS.md) orientam arte sem copiar assets. Nenhum novo gerador nesta entrega documental.
+
+## Expansão arquitetônica detalhada
+
+As [59 fichas e dois kits complementares](docs/architecture/ESPECIFICACAO.md) definem o backlog de variantes, controles, materiais, vãos, acessórios, interiores, LOD e exportação. Priorizar O06/S01/A06 para conectores modulares e seguir a sequência proposta no índice; implementar uma família por PR, sem declarar concluída por documentação. Composição de cenário permanece separada.

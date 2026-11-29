@@ -130,3 +130,7 @@ A v7 acrescenta vitrais geométricos, ferragens configuráveis e materiais PBR r
 A prévia v8 acrescenta anexo oco, passagem com ponte e divisórias internas opcionais. Consulte as limitações e critérios de revisão na documentação experimental.
 
 A prévia v9 oferece três níveis de detalhe e compactação sem perda de faces no GLB; a validação de reimportação é exercitada pelo workflow experimental.
+
+## Especificações da expansão arquitetônica
+
+- [Catálogo detalhado de imóveis planejados](docs/architecture/ESPECIFICACAO.md): 59 famílias inéditas e dois kits arquitetônicos complementares; [contrato de edição, materiais, encaixes e exportação](docs/architecture/CONTRATO.md). A Casa-cogumelo mantém a ficha experimental própria. O escopo é asset arquitetônico isolado, não composição de cenários.

@@ -8,6 +8,8 @@
 
 ### A01 · Mansão contemporânea
 
+[Especificação detalhada da família](specs/RESIDENCIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Villa térrea, terraços escalonados, pátio.
 - **Controles iniciais:** Largura 12–30 m; 1–3 pavimentos; recuos; piscina opcional (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Volumes retangulares em L/U, balanços com apoio, pátio, laje, piscina com borda.
@@ -16,6 +18,8 @@
 - **Complexidade:** média.
 
 ### A02 · Chalé de montanha
+
+[Especificação detalhada da família](specs/RESIDENCIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Alpino, A-frame, refúgio.
 - **Controles iniciais:** 6–14 m; inclinação 30–65°; beiral; varanda; base inclinada (faixas sugeridas, ajustáveis após protótipo).
@@ -26,6 +30,8 @@
 
 ### A03 · Casa japonesa
 
+[Especificação detalhada da família](specs/RESIDENCIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Machiya, rural, contemporânea.
 - **Controles iniciais:** 5–15 m; módulos de 0,9–1,8 m; beiral; engawa; pátio (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Grade modular, pilares, portas de correr, cobertura em águas com beiral curvo opcional.
@@ -34,6 +40,8 @@
 - **Complexidade:** alta.
 
 ### A04 · Casa medieval
+
+[Especificação detalhada da família](specs/RESIDENCIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Enxaimel, aldeã, urbana.
 - **Controles iniciais:** 4–12 m; 1–3 pisos; balanço; densidade de vigas (faixas sugeridas, ajustáveis após protótipo).
@@ -44,6 +52,8 @@
 
 ### A05 · Vila mediterrânea
 
+[Especificação detalhada da família](specs/RESIDENCIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Pátio, costeira, hacienda.
 - **Controles iniciais:** 8–25 m; alas; arcos; pátio; número de níveis (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Planta em U, arcadas com vãos, escadas, cobertura de terracota, pérgola.
@@ -52,6 +62,8 @@
 - **Complexidade:** média.
 
 ### A06 · Casa contêiner
+
+[Especificação detalhada da família](specs/RESIDENCIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Único, duplo, empilhado.
 - **Controles iniciais:** Módulos 6–12 m; empilhamento 1–3; aberturas; recuos (faixas sugeridas, ajustáveis após protótipo).
@@ -64,6 +76,8 @@
 
 ### A07 · Cafeteria e restaurante
 
+[Especificação detalhada da família](specs/COMERCIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Esquina, bistrô, restaurante com terraço.
 - **Controles iniciais:** 6–20 m; frente comercial; toldo; mesas; terraço (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Reusar vitrine, letreiro e porta; organizar zonas externas e acesso; interior opcional.
@@ -72,6 +86,8 @@
 - **Complexidade:** baixa.
 
 ### A08 · Posto de combustível
+
+[Especificação detalhada da família](specs/COMERCIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Compacto, rodoviário, elétrico.
 - **Controles iniciais:** Lote 15–40 m; vagas; vãos da cobertura; ilhas (faixas sugeridas, ajustáveis após protótipo).
@@ -82,6 +98,8 @@
 
 ### A09 · Arranha-céu corporativo
 
+[Especificação detalhada da família](specs/COMERCIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Prismático, escalonado, fachada curtain wall.
 - **Controles iniciais:** 8–60 pisos; seção 12–40 m; recuos; ritmo de painéis (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Núcleo, lajes repetidas, painéis de vidro, podium, coroa e instanciamento.
@@ -90,6 +108,8 @@
 - **Complexidade:** média.
 
 ### A10 · Hotel
+
+[Especificação detalhada da família](specs/COMERCIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Urbano, resort, boutique.
 - **Controles iniciais:** 3–20 pisos; quartos por ala; sacadas; entrada (faixas sugeridas, ajustáveis após protótipo).
@@ -100,6 +120,8 @@
 
 ### A11 · Shopping e supermercado
 
+[Especificação detalhada da família](specs/COMERCIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Loja grande, centro comercial, galeria.
 - **Controles iniciais:** 20–80 m; módulos de lojas; entradas; docas (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Volume amplo com fachadas modulares, claraboia, marquise, docas e estacionamento opcional.
@@ -108,6 +130,8 @@
 - **Complexidade:** média.
 
 ### A12 · Edifício garagem
+
+[Especificação detalhada da família](specs/COMERCIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Rampas, aberto, fachada ventilada.
 - **Controles iniciais:** 2–10 níveis; largura de vaga; rampas; grelha (faixas sugeridas, ajustáveis após protótipo).
@@ -120,6 +144,8 @@
 
 ### A13 · Hospital
 
+[Especificação detalhada da família](specs/INSTITUCIONAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Clínica, bloco hospitalar, campus.
 - **Controles iniciais:** 2–12 pisos; alas; entrada; acesso de serviço (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Núcleo e alas, marquise, volumes técnicos, acesso de ambulâncias visual.
@@ -128,6 +154,8 @@
 - **Complexidade:** média.
 
 ### A14 · Escola e universidade
+
+[Especificação detalhada da família](specs/INSTITUCIONAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Escola térrea, campus, bloco acadêmico.
 - **Controles iniciais:** Salas por ala; 1–5 pisos; pátio; corredores (faixas sugeridas, ajustáveis após protótipo).
@@ -138,6 +166,8 @@
 
 ### A15 · Corpo de bombeiros
 
+[Especificação detalhada da família](specs/INSTITUCIONAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Quartel pequeno, estação urbana.
 - **Controles iniciais:** 2–6 baias; altura; torre opcional; pátio (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Garagens altas com portas reais, bloco de apoio e torre de treinamento visual.
@@ -146,6 +176,8 @@
 - **Complexidade:** baixa.
 
 ### A16 · Delegacia
+
+[Especificação detalhada da família](specs/INSTITUCIONAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Posto local, unidade urbana.
 - **Controles iniciais:** 1–4 pisos; entrada; pátio; estacionamento (faixas sugeridas, ajustáveis após protótipo).
@@ -156,6 +188,8 @@
 
 ### A17 · Museu e biblioteca
 
+[Especificação detalhada da família](specs/INSTITUCIONAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Clássico, moderno, pavilhão.
 - **Controles iniciais:** Vãos 8–30 m; pé-direito; galerias; pilares (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Hall, alas, colunata ou fachada envidraçada, claraboias.
@@ -164,6 +198,8 @@
 - **Complexidade:** média.
 
 ### A18 · Prefeitura
+
+[Especificação detalhada da família](specs/INSTITUCIONAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Clássica, moderna, praça cívica.
 - **Controles iniciais:** Frente 12–40 m; eixo; escadaria; torre opcional (faixas sugeridas, ajustáveis após protótipo).
@@ -176,6 +212,8 @@
 
 ### A19 · Celeiro
 
+[Especificação detalhada da família](specs/RURAIS-INDUSTRIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Madeira, pedra, silo anexo.
 - **Controles iniciais:** 6–20 m; altura; portão; inclinação (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Volume amplo, cobertura de duas águas ou gambrel futura, portão, travessas.
@@ -184,6 +222,8 @@
 - **Complexidade:** baixa.
 
 ### A20 · Galpão logístico
+
+[Especificação detalhada da família](specs/RURAIS-INDUSTRIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Depósito, centro de distribuição.
 - **Controles iniciais:** 15–70 m; módulos de 5–12 m; docas; altura (faixas sugeridas, ajustáveis após protótipo).
@@ -194,6 +234,8 @@
 
 ### A21 · Fábrica
 
+[Especificação detalhada da família](specs/RURAIS-INDUSTRIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Tijolo histórica, moderna, modular.
 - **Controles iniciais:** Alas; chaminés; sheds; tubulações (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Naves, dutos, chaminés por Revolution/Sweep; áreas técnicas reservadas.
@@ -202,6 +244,8 @@
 - **Complexidade:** média.
 
 ### A22 · Estufa agrícola
+
+[Especificação detalhada da família](specs/RURAIS-INDUSTRIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Arqueada, duas águas, modular.
 - **Controles iniciais:** 3–20 m; vãos; curvatura; ventilação (faixas sugeridas, ajustáveis após protótipo).
@@ -212,6 +256,8 @@
 
 ### A23 · Hangar
 
+[Especificação detalhada da família](specs/RURAIS-INDUSTRIAIS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Arco, shed, grande vão.
 - **Controles iniciais:** 20–80 m; altura; raio; portão (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Loft/Sweep de cobertura, costelas, portão segmentado, área livre.
@@ -220,6 +266,8 @@
 - **Complexidade:** alta.
 
 ### A24 · Fazenda e estábulo
+
+[Especificação detalhada da família](specs/RURAIS-INDUSTRIAIS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Rancho, haras, sítio.
 - **Controles iniciais:** Lotes; baias; cercas; anexos; acesso (faixas sugeridas, ajustáveis após protótipo).
@@ -232,6 +280,8 @@
 
 ### A25 · Igreja e catedral
 
+[Especificação detalhada da família](specs/HISTORICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Capela, românica, gótica.
 - **Controles iniciais:** Naves; altura; torres; arcos; rosácea (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Nave, transepto opcional, abóbada visual, contrafortes, vãos arqueados.
@@ -240,6 +290,8 @@
 - **Complexidade:** alta.
 
 ### A26 · Templo clássico
+
+[Especificação detalhada da família](specs/HISTORICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Pórtico, períptero, ruína opcional.
 - **Controles iniciais:** Colunas; intercolúnio; altura; frontão (faixas sugeridas, ajustáveis após protótipo).
@@ -250,6 +302,8 @@
 
 ### A27 · Farol
 
+[Especificação detalhada da família](specs/HISTORICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Costeiro, pedra, moderno.
 - **Controles iniciais:** Altura 8–40 m; raio; taper; galeria (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Revolution com anéis; janelas, galeria, lanterna e emissivo.
@@ -258,6 +312,8 @@
 - **Complexidade:** média.
 
 ### A28 · Pagode oriental
+
+[Especificação detalhada da família](specs/HISTORICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** 3–7 níveis, torre de jardim.
 - **Controles iniciais:** Número de níveis; taper; beiral; curvatura (faixas sugeridas, ajustáveis após protótipo).
@@ -268,6 +324,8 @@
 
 ### A29 · Ferraria medieval
 
+[Especificação detalhada da família](specs/HISTORICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Oficina aberta, casa-oficina.
 - **Controles iniciais:** 6–15 m; forja; cobertura; chaminé (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Reusar casa e alpendre; forja, bigorna e estoque como props conectados.
@@ -276,6 +334,8 @@
 - **Complexidade:** média.
 
 ### A30 · Torre de mago
+
+[Especificação detalhada da família](specs/HISTORICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Cilíndrica, poligonal, retorcida.
 - **Controles iniciais:** Altura 8–35 m; raio; níveis; rotação; coroa (faixas sugeridas, ajustáveis após protótipo).

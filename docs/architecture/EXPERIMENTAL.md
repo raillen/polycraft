@@ -8,6 +8,8 @@
 
 ### O01 · Casa-concha espiral
 
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Náutilo, caracol, concha aberta.
 - **Controles iniciais:** Raio 3–12 m; voltas 0,5–1,5; crescimento; abertura (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Loft de seções elípticas ao longo de espiral; espessura; portal e claraboia.
@@ -16,6 +18,8 @@
 - **Complexidade:** alta. Referências de forma: R1,R2.
 
 ### O02 · Casa enterrada / eco-domo
+
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Colina, berma, Earthship.
 - **Controles iniciais:** 6–20 m; cobertura vegetal; inclinação; pátio (faixas sugeridas, ajustáveis após protótipo).
@@ -26,6 +30,8 @@
 
 ### O03 · Casa-árvore viva
 
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Tronco único, copa, ponte suspensa.
 - **Controles iniciais:** Altura 3–20 m; raio de tronco; decks; galhos (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Encaixar plataformas em sockets de árvore; Sweep de rampas e pontes; volumes ao redor do tronco.
@@ -34,6 +40,8 @@
 - **Complexidade:** alta. Referências de forma: R7.
 
 ### O04 · Casa-cogumelo
+
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Amanita, colônia, guarda-chuva.
 - **Controles iniciais:** Raio do chapéu; altura; curvatura; quantidade de lóbulos (faixas sugeridas, ajustáveis após protótipo).
@@ -44,6 +52,8 @@
 
 ### O05 · Casa-flor
 
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Botão, pétalas abertas, lótus.
 - **Controles iniciais:** 5–12 pétalas; raio; abertura; núcleo (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Superfície paramétrica de pétalas com espessura; núcleo habitável e suportes.
@@ -52,6 +62,8 @@
 - **Complexidade:** alta. Referências de forma: R2,R4.
 
 ### O06 · Casa-colmeia
+
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Hexagonal, agrupada, alveolar.
 - **Controles iniciais:** Raio 2–6 m; células 1–20; níveis (faixas sugeridas, ajustáveis após protótipo).
@@ -62,6 +74,8 @@
 
 ### O07 · Pavilhão de casca fluida
 
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Onda, folha, manto.
 - **Controles iniciais:** Vão 8–35 m; pontos de controle; espessura (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Loft de curvas e superfície paramétrica; casca espessa, cortes de fachada, nervuras.
@@ -70,6 +84,8 @@
 - **Complexidade:** alta. Referências de forma: R2.
 
 ### O08 · Torre jardim vertical
+
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Residencial, torre verde, terraços.
 - **Controles iniciais:** 5–40 pisos; recuos; jardineiras; densidade (faixas sugeridas, ajustáveis após protótipo).
@@ -80,6 +96,8 @@
 
 ### O09 · Casa-ninho / trançada
 
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Esférica, cesto, cápsula.
 - **Controles iniciais:** Diâmetro 4–12 m; densidade de trama; abertura (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Loft de casca e Sweep de fibras sobre superfície, versão simplificada em normal.
@@ -88,6 +106,8 @@
 - **Complexidade:** alta. Referências de forma: R7.
 
 ### O10 · Habitação coralina
+
+[Especificação detalhada da família](specs/ORGANICAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Recife seco, colônia anfíbia, alienígena.
 - **Controles iniciais:** Lóbulos; ramificação; poros; escala (faixas sugeridas, ajustáveis após protótipo).
@@ -100,6 +120,8 @@
 
 ### F01 · Casa de conto de fadas
 
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Torta, telhado exagerado, cozy.
 - **Controles iniciais:** Pisos 1–3; inclinação; assimetria; beiral (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Deformar perfis antes de gerar paredes; telhado curvo, portas grandes, chaminé.
@@ -108,6 +130,8 @@
 - **Complexidade:** média. Referências de forma: R7.
 
 ### F02 · Casa de colina circular
+
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Porta redonda, jardim, toca.
 - **Controles iniciais:** Raio 3–10 m; cobertura; entrada; janelas (faixas sugeridas, ajustáveis após protótipo).
@@ -118,6 +142,8 @@
 
 ### F03 · Palácio élfico
 
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Floresta, cristal, pavilhão.
 - **Controles iniciais:** Torres; arcos ogivais; passarelas; jardins (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Loft de pilares curvos, arcos, volumes elevados e conexões.
@@ -126,6 +152,8 @@
 - **Complexidade:** alta. Referências de forma: R7.
 
 ### F04 · Fortaleza anã subterrânea
+
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Montanha, mina, salão.
 - **Controles iniciais:** Salas; corredores; pilares; portão (faixas sugeridas, ajustáveis após protótipo).
@@ -136,6 +164,8 @@
 
 ### F05 · Castelo flutuante
 
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Ilha aérea, torre suspensa, cidadela.
 - **Controles iniciais:** Ilhas; massa visual; torres; pontes (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Loft de rocha invertida, plataformas e castelo P4; conectores aéreos.
@@ -144,6 +174,8 @@
 - **Complexidade:** alta. Referências de forma: R7.
 
 ### F06 · Academia arcana
+
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Campus, observatório, biblioteca.
 - **Controles iniciais:** Alas; cúpulas; torres; pátios (faixas sugeridas, ajustáveis após protótipo).
@@ -154,6 +186,8 @@
 
 ### F07 · Templo de cristal
 
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Monólitos, caverna, altar.
 - **Controles iniciais:** Cristais; ângulos; escala; núcleo (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Rock/Loft facetado, pilares, portal e altar P2; emissivo controlado.
@@ -162,6 +196,8 @@
 - **Complexidade:** média. Referências de forma: R7,R10.
 
 ### F08 · Taverna fantástica
+
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Medieval, porto, floresta.
 - **Controles iniciais:** Pisos; salão; varanda; letreiro (faixas sugeridas, ajustáveis após protótipo).
@@ -172,6 +208,8 @@
 
 ### F09 · Mercado de caravanas
 
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Oásis, feira mágica, deserto.
 - **Controles iniciais:** Bancas; coberturas; corredores; poço (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Compor barracas P2 e mercado P4; tecidos e conectores de lote.
@@ -180,6 +218,8 @@
 - **Complexidade:** média. Referências de forma: R7.
 
 ### F10 · Observatório celeste mágico
+
+[Especificação detalhada da família](specs/FANTASIA.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Torre, esfera armilar, cúpula.
 - **Controles iniciais:** Altura; raio; anéis; abertura (faixas sugeridas, ajustáveis após protótipo).
@@ -192,6 +232,8 @@
 
 ### S01 · Casa cápsula modular
 
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Individual, empilhada, colônia.
 - **Controles iniciais:** Módulo 3–10 m; sockets; níveis; recuos (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Casca arredondada, porta, janela e núcleo; instanciar cápsulas.
@@ -200,6 +242,8 @@
 - **Complexidade:** média. Referências de forma: R6.
 
 ### S02 · Casa futurista paramétrica
+
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Casca branca, pod, villa solar.
 - **Controles iniciais:** 6–25 m; curva; assimetria; beirais (faixas sugeridas, ajustáveis após protótipo).
@@ -210,6 +254,8 @@
 
 ### S03 · Habitat lunar
 
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Regolito, inflável, enterrado.
 - **Controles iniciais:** Módulos; espessura visual; airlock; conexões (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Cilindros e domos, túnel e berma; grafo de módulos e painéis solares.
@@ -218,6 +264,8 @@
 - **Complexidade:** alta. Referências de forma: R8.
 
 ### S04 · Base marciana
+
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Impressa em 3D, modular, laboratório.
 - **Controles iniciais:** Módulos 4–15 m; camadas; cultivo; airlocks (faixas sugeridas, ajustáveis após protótipo).
@@ -228,6 +276,8 @@
 
 ### S05 · Biodomo geodésico
 
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Estufa, colônia, biosfera.
 - **Controles iniciais:** Raio 5–50 m; frequência 1–5; abertura (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Subdivisão icosaédrica, recorte por plano, barras e painéis; anel de base.
@@ -236,6 +286,8 @@
 - **Complexidade:** alta. Referências de forma: R4.
 
 ### S06 · Base submarina
+
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Laboratório, habitat, posto abissal.
 - **Controles iniciais:** Módulos; diâmetro; túneis; apoios (faixas sugeridas, ajustáveis após protótipo).
@@ -246,6 +298,8 @@
 
 ### S07 · Edifício cyberpunk
 
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Torre, viela vertical, mercado noturno.
 - **Controles iniciais:** 5–40 pisos; letreiros; anexos; passarelas (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Reusar torre e comércio, reservar slots de neon, dutos e passarelas.
@@ -254,6 +308,8 @@
 - **Complexidade:** alta. Referências de forma: R10.
 
 ### S08 · Cidade sobre plataformas flutuantes
+
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Ilhas oceânicas, bairros modulares.
 - **Controles iniciais:** Plataformas 10–60 m; sockets; densidade; pontes (faixas sugeridas, ajustáveis após protótipo).
@@ -264,6 +320,8 @@
 
 ### S09 · Estação espacial orbital
 
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
+
 - **Variantes:** Anel, núcleo radial, módulos.
 - **Controles iniciais:** Raio 20–200 m; módulos; braços; painéis (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Revolution de anel, Sweep de corredores, módulos instanciados, pivôs.
@@ -272,6 +330,8 @@
 - **Complexidade:** alta. Referências de forma: R10.
 
 ### S10 · Habitação biotecnológica alienígena
+
+[Especificação detalhada da família](specs/FUTURISTAS.md) · [Contrato comum](CONTRATO.md)
 
 - **Variantes:** Ovo, organismo colonial, casca viva.
 - **Controles iniciais:** Lóbulos; pulsação visual; nervuras; portas (faixas sugeridas, ajustáveis após protótipo).

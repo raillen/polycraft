@@ -4,6 +4,8 @@
 
 ## Estado e compatibilidade
 
+**Atualização de referência:** na main `8fd8e7a`, o catálogo possui cinco presets, incluindo Casa Terraço, e GLB já existe no editor estável. O04 está em revisão experimental no PR #3. O [contrato comum](CONTRATO.md) e as [fichas completas](ESPECIFICACAO.md) complementam e atualizam o plano inicial abaixo, que descreve a situação histórica de `21ec67a`. A composição de cenários fica fora do escopo atual.
+
 A main contém quatro presets de edifícios, arquitetura opcional e Realistic Low Poly. A branch [codex/edificio-de-referencia](https://github.com/raillen/polycraft/tree/codex/edificio-de-referencia) possui Casa Terraço, reservas volumétricas, fachada com vãos, diagnóstico e GLB; [feat/p0-procedural-props](https://github.com/raillen/polycraft/tree/feat/p0-procedural-props) contém experimentos de vegetação. Esses trabalhos não estão integralmente na main na revisão de referência `21ec67a`. Reconciliar diffs e testes antes de extrair componentes. Não fazer merge cego nem substituir as melhorias de shader. GLB é uma capacidade a integrar, não garantida na main.
 
 ## Contrato e fronteiras

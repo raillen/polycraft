@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Detalhadas 59 famílias arquitetônicas ainda planejadas e dois kits complementares P4, com contrato comum de personalização, parâmetros, materiais, componentes e aceite. Apenas documentação; nenhum gerador novo disponibilizado.
+
 - Documentado catálogo complementar de expansão arquitetônica com 60 fichas (30 convencionais e 30 orgânicas, fantásticas e de ficção científica), contratos, motores, materiais, LOD, aceitação, referências externas e ondas de entrega. Nenhum novo gerador ou asset implementado.
 
 - Atualizada revisão fixa da prévia Casa-cogumelo para v9, com níveis de detalhe e compactação GLB.
