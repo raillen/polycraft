@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Pátina de cor localizada na base e borda do chapéu, via cor de vértice exportável no GLB.
+
 - Casa-cogumelo v6: exportação GLB PBR, mansarda volumétrica, laje com abertura e escada interna com guarda-corpo e patamar; reservas adicionais aproximadas no chapéu.
 
 - Adicionadas porta articulada, paredes internas simplificadas e segundo pavimento opcional com laje e janelas; sem circulação interna completa.

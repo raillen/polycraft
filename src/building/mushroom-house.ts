@@ -3,6 +3,7 @@ import { capAsymmetryRange, createMushroomRandom, normalizeMushroom } from '../m
 import type { MushroomHouseParameters } from '../model/mushroom-house';
 import { createBeveledBox } from './geometry';
 import { buildOrganicUpperFloor } from './mushroom-interior';
+import { applyMushroomPatina } from './mushroom-patina';
 import { normalizeDecoration } from '../model/mushroom-decoration';
 import type { MushroomDecoration } from '../model/mushroom-decoration';
 import { buildOpeningOrnaments, buildStyledLantern, buildStyledChimney } from './mushroom-fixtures';
@@ -326,6 +327,7 @@ export function buildMushroomHouse(context: BuildingContext, input: MushroomHous
   if (parameters.lanterns) buildLanterns(context, shape, decor, createMaterial, isNight);
   buildWallNature(context,shape,parameters,decor,openings.map(opening=>({angle:opening.angle-Math.PI,halfAngle:opening.halfAngle,bottom:opening.bottom,top:opening.shoulder+opening.rise})));
   buildOrganicExtensions(context,shape,decor,createMaterial);
+  applyMushroomPatina(context.buildingGroup,materials.stem,materials.cap,shape.capRadius,shape.stemHeight,decor);
   deformMushroomAssembly(context.buildingGroup, parameters, groundParts);
 }
 
