@@ -134,6 +134,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 
 - [Pendências ativas](docs/pendencias.md) reúne o backlog acionável, com a próxima construção, materiais, exportação, desempenho e validação.
 - [Agent control, API e MCP](docs/agent-api-mcp.md) é o plano da Prioridade 0: comandos para code agent, introspecção geométrica, API pública e MCP.
+- [Arquitetura por camadas](docs/arquitetura-camadas.md) é o plano da Prioridade 1: núcleo, componentes, famílias, sub-seeds e UI data-driven.
 - [Linha de base geométrica](docs/geometria-fase-1.md) registra as correções verificadas, as métricas de referência e a compatibilidade dos presets.
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
 - [ROADMAP.md](ROADMAP.md) organiza casas, prédios e imóveis por categoria, com checkboxes por ficha para geometria, fachada, materiais, encaixes, receita, LOD e exportação. Também cobre animação, exportação, sprites e interiores.

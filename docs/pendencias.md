@@ -9,6 +9,12 @@
 - [ ] **Registro de comandos + introspecção geométrica headless.** Toda opção/função/menu vira comando tipado; o agente vê o modelo por código (bounds, apoios, colisões), não por print. Plano em [Agent control, API e MCP](agent-api-mcp.md).
 - [ ] **Ponte local, MCP e API pública futura.** Fases P1–P3 do plano.
 
+## Próximo desenvolvimento — Prioridade 1: arquitetura por camadas
+
+- [ ] **Núcleo, componentes, famílias, sub-seeds e UI data-driven.** Refatorar antes de adicionar mais arquétipos, preservando hashes e receitas. Plano em [Arquitetura por camadas](arquitetura-camadas.md).
+- [ ] Migrar o gerador retangular para `rectangularBuilding`; mushroom e chalet para famílias próprias.
+- [ ] Alinhar o registro de comandos da Prioridade 0 aos schemas de família.
+
 ## Próxima implementação
 
 - [ ] **A07 · Cafeteria e restaurante.** Próxima tipologia após o chalé. Reutiliza vitrine, letreiro, porta, toldo e terraço; valida a fachada comercial e a placa personalizada. Complexidade baixa. Ficha e critérios em [Arquitetura convencional](architecture/CONVENCIONAL.md#a07--cafeteria-e-restaurante).

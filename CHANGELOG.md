@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.8 — 29/11/2026
+
+- Adicionada ao roadmap a **Prioridade 1 — Arquitetura por camadas** como próximo tópico de desenvolvimento: núcleo compartilhado, biblioteca de componentes, famílias de arquétipo isoladas, aleatoriedade por sub-seeds e UI data-driven.
+- A refatoração deve acontecer antes de adicionar mais arquétipos, por migração incremental que preserva hashes e receitas.
+- Novo documento [Arquitetura por camadas](docs/arquitetura-camadas.md) com contratos, passos de migração, aceite e riscos.
+- Roadmap, pendências e README apontam para a Prioridade 1.
+
 ## 0.2.0-alpha.7 — 29/11/2026
 
 - Adicionada ao roadmap a **Prioridade 0**: controle do estúdio por code agent, com toda opção/função/menu como comando tipado e introspecção geométrica por código (bounds, apoios, colisões), sem depender de print.

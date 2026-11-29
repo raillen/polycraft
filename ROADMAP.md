@@ -40,6 +40,33 @@ Objetivo: o code agent deve conseguir **controlar todas as opções e ferramenta
 
 **Aceite inicial:** um agente carrega um preset, altera todas as opções via comandos, consulta bounds e apoios de uma peça, detecta geometricamente um bug de suporte e exporta — sem nenhum print.
 
+## Prioridade 1 — Arquitetura por camadas: núcleo, componentes e famílias
+
+**Estado:** planejado · **Próximo tópico de desenvolvimento** · **Plano detalhado:** [Arquitetura por camadas](docs/arquitetura-camadas.md)
+
+Refatorar para **geradores por família com núcleo e componentes compartilhados — antes de adicionar mais arquétipos**. Não é uma reescrita; é uma extração de interfaces. A migração é incremental (strangler fig), preservando os hashes e receitas dos presets atuais.
+
+### Camadas
+
+1. **Núcleo compartilhado (estável):** unidades, pivô, seed, schema de receita/projeto, slots de material, export GLB/OBJ/HTML, validação geométrica e diagnósticos. Não muda por família.
+2. **Biblioteca de componentes (reutilizável):** janelas, portas, guarda-corpos, escadas, telhados primitivos, postes, terreno e chaminé. Cada componente recebe parâmetros explícitos e devolve geometria + metadados de encaixe.
+3. **Famílias de arquétipo (isoladas):** cada uma com schema tipado próprio (parâmetros, ranges, defaults, randomizador, UI schema) e um `generate(params, context)` que compõe componentes. O gerador retangular atual vira a família `rectangularBuilding`; mushroom e chalet viram famílias próprias. Presets passam a ser instâncias de schemas de família.
+4. **Aleatoriedade por família com sub-seeds:** a seed global deriva streams por subsistema (estrutura, fachada, cobertura, props). Reproduzir e ajustar um subsistema sem re-sortear o resto.
+5. **UI data-driven:** controles renderizados a partir do schema da família, não de markup fixo. Sliders “universais” (largura/profundidade/pisos) só existem onde a semântica é idêntica; o resto é controle da família.
+
+### Checklist de execução
+
+- [ ] Extrair interfaces do núcleo (`AssetRecipe`, contexto de geração, slots de material, export, validação, diagnósticos).
+- [ ] Extrair biblioteca de componentes com contratos de entrada/saída e metadados de encaixe.
+- [ ] Criar o registro de famílias e o contrato `generate(params, context)`.
+- [ ] Migrar o gerador retangular para a família `rectangularBuilding` sem alterar hashes.
+- [ ] Migrar mushroom e chalet para famílias próprias.
+- [ ] Sub-seeds por subsistema dentro de cada família.
+- [ ] UI data-driven a partir dos schemas de família.
+- [ ] Alinhar o registro de comandos da Prioridade 0 aos schemas de família.
+
+**Aceite inicial:** os 6 modelos atuais geram geometria idêntica (hashes preservados) através de famílias; uma família nova pode ser adicionada sem tocar no núcleo nem nas outras famílias; a UI de uma família é renderizada a partir do schema.
+
 ## Base implementada
 
 ### Infraestrutura comum
@@ -994,6 +1021,7 @@ Estes estilos aparecem no pacote de expansão, mas ainda não têm ficha complet
 ## Ordem recomendada
 
 - [ ] **P0:** controle por code agent, introspecção geométrica, API pública e MCP. Ver [Prioridade 0](#prioridade-0--controle-por-code-agent-api-pública-e-mcp).
+- [ ] **P1:** arquitetura por camadas — núcleo, componentes, famílias, sub-seeds e UI data-driven. **Próximo desenvolvimento.** Ver [Prioridade 1](#prioridade-1--arquitetura-por-camadas-núcleo-componentes-e-famílias).
 - [x] **A0:** reconciliar Casa Terraço, encaixes, GLB e Realistic Low Poly na main.
 - [ ] **A1:** A07 cafeteria, A19 celeiro e F08 taverna (A02 chalé concluído).
 - [ ] **A2:** A01 mansão, A04 medieval, A20 galpão e A09 torre.
@@ -1008,6 +1036,7 @@ A ordem é uma hipótese de planejamento, não um cronograma. As fichas podem mu
 
 - [Pendências ativas](docs/pendencias.md) — backlog acionável.
 - [Agent control, API e MCP](docs/agent-api-mcp.md) — plano da Prioridade 0.
+- [Arquitetura por camadas](docs/arquitetura-camadas.md) — plano da Prioridade 1.
 - [Props, vegetação, ambientes e afins](docs/roadmap-props-ambientes.md) — o que não é imóvel.
 - [Catálogo convencional](docs/architecture/CONVENCIONAL.md) e [experimental](docs/architecture/EXPERIMENTAL.md) — fichas completas.
 - [Fundação arquitetônica](docs/architecture/FUNDACAO.md) — contratos, qualidade e exportação.
