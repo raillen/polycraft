@@ -26,6 +26,7 @@ import { createInitialState } from './model/studio';
 import type { StudioState } from './model/studio';
 import { areRealisticAssetsReady, preloadRealisticAssets } from './rendering/realistic-assets';
 import { createViewport } from './rendering/viewport';
+import { bindAboutDialog } from './ui/about-dialog';
 import { elementById, requireElement } from './ui/elements';
 import { createToast, showBuildingStatistics, showFacadeAdjustments } from './ui/feedback';
 import type { ShowToast } from './ui/feedback';
@@ -44,6 +45,7 @@ async function startStudio(showToast: ShowToast) {
   const versionBadge = elementById('app-version');
   versionBadge.textContent = appVersionLabel;
   versionBadge.title = `Versão ${appVersion}`;
+  bindAboutDialog();
   const isMushroomPreview = /\/mushroom-house(?:\/index\.html|\/)?$/.test(window.location.pathname);
   let state = createInitialState(isMushroomPreview ? 'mushroomHouse' : 'modernHouse');
   if (isMushroomPreview) {

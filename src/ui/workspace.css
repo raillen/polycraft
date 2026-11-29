@@ -88,6 +88,26 @@
   text-transform: uppercase;
 }
 
+.about-trigger {
+  display: grid;
+  flex: none;
+  place-items: center;
+  pointer-events: auto;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  margin-inline-start: 0.25rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 999px;
+  background: var(--studio-surface);
+  color: var(--studio-muted);
+  font-size: 0.8rem;
+}
+.about-trigger:hover {
+  border-color: var(--studio-accent);
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent);
+}
+
 .studio-brand-mark {
   display: grid;
   place-items: center;
@@ -288,6 +308,163 @@
   .shader-popover { inset-inline-end: -3.125rem; }
   .view-style-button { font-size: 0.75rem; padding-inline: 0.5rem; }
   .view-style-button > i:first-child, .export-caret { display: none; }
+}
+
+.about-dialog {
+  margin: auto;
+  max-inline-size: none;
+  max-block-size: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--studio-ink);
+}
+.about-dialog::backdrop {
+  background: rgb(12 29 26 / 55%);
+}
+.about-panel {
+  display: flex;
+  inline-size: min(56rem, calc(100vw - 2rem));
+  block-size: min(46rem, calc(100dvh - 2rem));
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--studio-line);
+  border-radius: 1rem;
+  background: var(--studio-sheet);
+  box-shadow: 0 2rem 5rem rgb(12 29 26 / 30%);
+}
+.about-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1rem;
+  border-block-end: 1px solid var(--studio-line);
+}
+.about-eyebrow {
+  color: var(--studio-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.about-header h2 { margin-block-start: 0.15rem; font-size: 1.15rem; font-weight: 750; letter-spacing: -0.02em; }
+.about-version { margin-block-start: 0.2rem; color: var(--studio-muted); font-size: 0.75rem; }
+.about-version strong { color: var(--studio-accent); }
+.about-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  border-radius: 999px;
+  background: var(--studio-surface);
+  color: var(--studio-muted);
+}
+.about-close:hover { background: var(--studio-accent-soft); color: var(--studio-accent); }
+.about-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.5rem 1.5rem 0;
+  border-block-end: 1px solid var(--studio-line);
+}
+.about-tabs button {
+  padding: 0.6rem 0.9rem;
+  border-block-end: 2px solid transparent;
+  border-radius: 0.5rem 0.5rem 0 0;
+  color: var(--studio-muted);
+  font-size: 0.8125rem;
+  font-weight: 650;
+}
+.about-tabs button[aria-selected="true"] {
+  border-block-end-color: var(--studio-accent);
+  background: var(--studio-accent-soft);
+  color: var(--studio-accent);
+}
+.about-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 1.5rem 1.5rem;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #a8afc4 transparent;
+}
+.about-document { max-inline-size: 46rem; margin-inline: auto; line-height: 1.55; }
+.about-document h1 { margin-block: 0 0.75rem; font-size: 1.35rem; font-weight: 750; letter-spacing: -0.025em; }
+.about-document h2 {
+  margin-block: 1.5rem 0.5rem;
+  padding-block-end: 0.35rem;
+  border-block-end: 1px solid var(--studio-line);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+.about-document h3 { margin-block: 1.1rem 0.4rem; font-size: 0.9rem; font-weight: 700; }
+.about-document h4 { margin-block: 0.9rem 0.35rem; font-size: 0.84rem; font-weight: 700; }
+.about-document p { margin-block: 0.5rem; }
+.about-document ul,
+.about-document ol { margin-block: 0.5rem; padding-inline-start: 1.25rem; }
+.about-document ul { list-style: disc; }
+.about-document ol { list-style: decimal; }
+.about-document li { margin-block: 0.3rem; padding-inline-start: 0.1rem; }
+.about-document li.task { display: flex; gap: 0.5rem; list-style: none; }
+.about-document li.task::before { content: '☐'; flex: none; color: var(--studio-muted); }
+.about-document li.task.done::before { content: '☑'; color: var(--studio-accent); }
+.about-document strong { font-weight: 700; }
+.about-document code {
+  padding: 0.05rem 0.25rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 0.25rem;
+  background: var(--studio-surface);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+}
+.about-document pre {
+  overflow: auto;
+  margin-block: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--studio-line);
+  border-radius: 0.5rem;
+  background: var(--studio-surface);
+}
+.about-document pre code { padding: 0; border: 0; background: transparent; }
+.about-document a { color: var(--studio-accent); text-decoration: underline; text-underline-offset: 2px; }
+.about-document blockquote {
+  margin-block: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 3px solid var(--studio-accent);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: var(--studio-accent-soft);
+  color: var(--studio-muted);
+}
+.about-document hr { margin-block: 1rem; border: 0; border-block-start: 1px solid var(--studio-line); }
+.about-document .table-scroll { overflow-x: auto; margin-block: 0.75rem; }
+.about-document table { inline-size: 100%; border-collapse: collapse; font-size: 0.75rem; }
+.about-document th,
+.about-document td { padding: 0.45rem 0.55rem; border: 1px solid var(--studio-line); text-align: start; vertical-align: top; }
+.about-document th { background: var(--studio-surface); font-weight: 700; }
+.about-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.5rem;
+  border-block-start: 1px solid var(--studio-line);
+  color: var(--studio-muted);
+  font-size: 0.6875rem;
+}
+.about-footer a { color: var(--studio-accent); font-weight: 650; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .about-panel {
+    inline-size: calc(100vw - 1rem);
+    block-size: calc(100dvh - 1rem);
+  }
+  .about-header { padding: 1rem; }
+  .about-tabs { padding-inline: 1rem; }
+  .about-body { padding: 1rem; }
+  .about-footer { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 0.75rem 1rem; }
 }
 
 @media (max-width: 360px) {

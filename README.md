@@ -1,6 +1,6 @@
 # PolyCraft Studio
 
-Editor no navegador para gerar casas e edifícios modulares em 3D. Personalize o modelo e exporte em **GLB**, **OBJ**, **JSON** ou **HTML**. O projeto está em **alpha**; a versão atual aparece no cabeçalho.
+Editor no navegador para gerar casas e edifícios modulares em 3D. Personalize o modelo e exporte em **GLB**, **OBJ**, **JSON** ou **HTML**. O projeto está em **alpha**; a versão atual aparece no cabeçalho. O botão **?** abre o roadmap e o changelog completos.
 
 ## Rodar localmente
 

@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Fundação arquitetônica](FUNDACAO.md) · [Referências](REFERENCIAS.md)
 
-**Estado: planejado.** Fichas para modelos 3D procedurais, não projetos de engenharia ou construção real. Todos os parâmetros são sugestões de partida; cada família deve ter uma receita determinística, protótipo visual, LOD, testes e exportação antes de entrar no catálogo disponível. Os modelos compostos reutilizam os geradores de props e ambientes existentes no plano P0–P4.
+**Estado: planejado.** Fichas para modelos 3D procedurais, não projetos de engenharia ou construção real. Todos os parâmetros são sugestões de partida; cada família deve ter uma receita determinística, protótipo visual, LOD, testes e exportação antes de entrar no catálogo disponível. Os modelos compostos reutilizam os geradores de props e ambientes existentes no plano P0–P4. A exceção é **O04 · Casa-cogumelo**, já integrada ao editor.
 
 ## Orgânicas e biomiméticas
 
@@ -35,6 +35,7 @@
 
 ### O04 · Casa-cogumelo
 
+- **Estado:** implementada no editor como **Casa-cogumelo**, com receita, materiais PBR, níveis de detalhe e GLB próprios.
 - **Variantes:** Amanita, colônia, guarda-chuva.
 - **Controles iniciais:** Raio do chapéu; altura; curvatura; quantidade de lóbulos (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Revolution do caule e chapéu, Loft assimétrico, janelas e portal.

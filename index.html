@@ -24,6 +24,9 @@
             <h1>PolyCraft <span>Studio</span></h1>
             <p id="app-version" class="studio-version">Alpha</p>
           </div>
+          <button id="btn-about" type="button" class="about-trigger" aria-label="Sobre o projeto: roadmap e changelog" title="Sobre o projeto" aria-haspopup="dialog">
+            <i class="ph-bold ph-question" aria-hidden="true"></i>
+          </button>
         </div>
 
         <!-- Mesh Stats Pill -->
@@ -931,6 +934,33 @@
       <p id="project-feedback-summary" class="mt-1 text-sm text-slate-600"></p>
       <ul id="project-feedback-list" class="mt-4 max-h-72 space-y-2 overflow-auto text-sm text-slate-700"></ul>
       <button id="btn-project-feedback-close" type="button" class="mt-5 min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">Fechar</button>
+    </div>
+  </dialog>
+
+  <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-title">
+    <div class="about-panel">
+      <header class="about-header">
+        <div>
+          <p class="about-eyebrow">Sobre o projeto</p>
+          <h2 id="about-title">PolyCraft Studio</h2>
+          <p class="about-version"><strong id="about-version-label">Alpha</strong> · <span id="about-version-full"></span></p>
+        </div>
+        <button id="btn-about-close" type="button" class="about-close" aria-label="Fechar roadmap e changelog">
+          <i class="ph-bold ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="about-tabs" role="tablist" aria-label="Documentos do projeto">
+        <button id="about-tab-roadmap" type="button" role="tab" aria-selected="true" aria-controls="about-roadmap">Roadmap</button>
+        <button id="about-tab-changelog" type="button" role="tab" aria-selected="false" aria-controls="about-changelog" tabindex="-1">Changelog</button>
+      </div>
+      <div id="about-body" class="about-body">
+        <article id="about-roadmap" class="about-document" role="tabpanel" aria-labelledby="about-tab-roadmap" tabindex="0"></article>
+        <article id="about-changelog" class="about-document" role="tabpanel" aria-labelledby="about-tab-changelog" tabindex="0" hidden></article>
+      </div>
+      <footer class="about-footer">
+        <span>Roadmap e changelog gerados a partir dos documentos do projeto.</span>
+        <a href="https://github.com/raillen/polycraft" target="_blank" rel="noreferrer">Abrir repositório</a>
+      </footer>
     </div>
   </dialog>
 

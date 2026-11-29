@@ -4,8 +4,9 @@
 
 ## Entregue
 
+- Adicionar o botão **?** no cabeçalho para consultar o roadmap e o changelog completos dentro do editor, com abas e navegação por teclado.
 - Adicionar semente copiável e aplicável em **Modelos → Semente da geração**, com histórico das últimas seis seeds no navegador e reconstrução determinística da variação.
-- Exibir a versão alpha no cabeçalho. A versão atual é `0.2.0-alpha.1`.
+- Exibir a versão alpha no cabeçalho. A versão atual é `0.2.0-alpha.2`.
 - Centralizar o backlog acionável em [Pendências ativas](docs/pendencias.md), apontado pelo README e por este roadmap.
 - Separar o protótipo HTML em módulos TypeScript para estado, geração, renderização, controles e exportação.
 - Empacotar bibliotecas, fontes, estilos e ícones localmente com Vite.

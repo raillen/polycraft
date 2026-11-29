@@ -1,9 +1,14 @@
 # Changelog
 
-## Não publicado
+## 0.2.0-alpha.2 — 29/11/2026
+
+- Adicionado um botão **?** no cabeçalho que abre o roadmap ativo e o changelog completo do projeto em abas, com a versão atual. O roadmap dentro do app omite a seção **Entregue**, já coberta pelo changelog.
+- O changelog passou a ser organizado por versão, começando em `0.2.0-alpha.1`.
+
+## 0.2.0-alpha.1 — 29/11/2026
 
 - Adicionada a **Semente da geração** em Modelos: copiar, aplicar e um histórico das últimas seis seeds no navegador. A mesma seed reconstrói a variação de forma determinística, inclusive na Casa-cogumelo.
-- O cabeçalho passou a exibir a versão alpha do projeto. A versão atual é `0.2.0-alpha.1`.
+- O cabeçalho passou a exibir a versão alpha do projeto. A versão passou a ser `0.2.0-alpha.1`.
 - Criado o backlog [Pendências ativas](docs/pendencias.md), com a próxima construção, materiais, exportação, desempenho e validação. O roadmap e o README apontam para ele.
 - Incorporados 63 mapas PBR binários em 512 × 512 para as 21 superfícies convencionais e orgânicas. O carregamento usa o pacote completo e mantém o fallback procedural em caso de arquivo ausente ou inválido.
 - O HUD do visor passou a mostrar o tamanho aproximado da malha em MB, ao lado de triângulos e peças. A medida soma os buffers de geometria exportados, sem texturas. No mobile, os avisos temporários passaram a aparecer abaixo das estatísticas para não cobrir o novo valor.
