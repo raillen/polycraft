@@ -2,6 +2,8 @@
 
 ## Não publicado
 
+- Atualizada revisão fixa da prévia Casa-cogumelo para v7, com vitrais, ferragens e materiais regionais.
+
 - Atualizada revisão fixa do laboratório Casa-cogumelo para v6 (GLB, mansarda, escada interna e pátina).
 
 - Fixada revisão v5 da prévia Casa-cogumelo, focada na construção isolada, com novos materiais e componentes arquitetônicos. Gerador permanece em branch experimental.

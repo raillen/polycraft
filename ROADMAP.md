@@ -255,3 +255,5 @@ A primeira entrega proposta é a árvore frondosa. A ordem artística das primei
 - Revisar a prévia v5 da Casa-cogumelo isolada, priorizando qualidade, encaixes e exportação com materiais; composição de cenário fica fora do escopo deste gerador.
 
 - Revisar a v6 da Casa-cogumelo, incluindo GLB em ferramentas externas, encaixes, pátina e circulação.
+
+- Revisar a v7 da Casa-cogumelo: vitrais, ferragens e acabamento regional. Manter anexo habitável e encaixes universais como pendências.
