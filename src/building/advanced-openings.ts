@@ -2,6 +2,7 @@ import * as Three from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
 import { buildLetterSign, createPlacedGroup, placeBox } from './architectural-parts';
 import { createFacadeWall } from './facade-wall';
+import { getEntranceProfile, hasCurvedEntrance } from './entrance-layout';
 import { planFacadeWear } from './facade-wear';
 import { buildInteriorSurfaces } from './floor-surfaces';
 import { createBeveledBox } from './geometry';
@@ -11,6 +12,7 @@ import { bayWindowProjection, getFloorWalls } from './wall-layout';
 import type { WallCutout, WallOpening, WallOpenings, WallSide } from './wall-layout';
 import type { FloorWindowPlan } from './window-layout';
 import { getWindowCutout } from './window-profiles';
+import type { StairDoorPose } from './stair-door';
 
 const wallThickness = 0.18;
 const wallSides = ['front', 'back', 'right', 'left'] as const;
@@ -38,10 +40,18 @@ export function buildFloorEnvelope(
   for (const side of wallSides) {
     const wall = walls[side];
     const face = createPlacedGroup(context, [wall.centerX, baseY, wall.centerZ], wall.rotationY);
-    if (architecture.hasDetailedFacade) {
-      const contours = windows[side].map(window => getWindowCutout(context.parameters, window));
-      const wear = planFacadeWear(wall.length, floorHeight, index === 0, architecture.facadeWear, openings[side], contours);
-      const geometry = createFacadeWall(wall.length, floorHeight, wallThickness, openings[side], contours, Boolean(wear));
+    const arch = hasCurvedEntrance(context.parameters.doorType) ? openings[side].find(opening => opening.kind === 'entrance') : undefined;
+    if (architecture.hasDetailedFacade || arch) {
+      const contours = architecture.hasDetailedFacade ? windows[side].map(window => getWindowCutout(context.parameters, window)) : [];
+      const rectangularOpenings = arch ? openings[side].filter(opening => opening !== arch) : openings[side];
+      if (arch) {
+        const centerX = (arch.left + arch.right) / 2;
+        const centerY = (arch.bottom + arch.top) / 2;
+        contours.push(getEntranceProfile(arch.right - arch.left, arch.top - arch.bottom, 0, context.parameters.doorType)
+          .map(point => [point.x + centerX, point.y + centerY]));
+      }
+      const wear = planFacadeWear(wall.length, floorHeight, index === 0, architecture.facadeWear, rectangularOpenings, contours);
+      const geometry = createFacadeWall(wall.length, floorHeight, wallThickness, rectangularOpenings, contours, Boolean(wear));
       if (geometry) {
         const wallMaterial = wear ? [material, context.materials.createWeatheredWall(index, wear)] : material;
         face.addPart(face.buildingGroup, geometry, wallMaterial, undefined, undefined, 'WallPanel', false, null);
@@ -92,12 +102,12 @@ function decorateOpening(context: BuildingContext, opening: WallOpening, side: W
       buildSlidingAccess(jamb, width, height, architecture.balconyDoors === 'open', 'Balcony');
       break;
     }
-    case 'stairs': buildClearAccess(feature, width, height, 'Stair'); break;
+    case 'stairs': buildClearAccess(feature, width, height, 'Stair', opening.stairDoor); break;
     case 'annex-terrace': buildSlidingAccess(feature, width, height, true, 'AnnexTerrace'); break;
   }
 }
 
-function buildClearAccess(context: BuildingContext, width: number, height: number, name: string) {
+function buildClearAccess(context: BuildingContext, width: number, height: number, name: string, pose: StairDoorPose | undefined) {
   const { frame, glass, metal } = context.materials;
   for (const side of [-1, 1]) {
     placeBox(context, `${name}DoorJamb`, frame, [0.045, height, 0.16], [side * (width / 2 - 0.0225), height / 2, -0.025]);
@@ -105,7 +115,9 @@ function buildClearAccess(context: BuildingContext, width: number, height: numbe
   placeBox(context, `${name}DoorHead`, frame, [width, 0.045, 0.16], [0, height - 0.0225, -0.025]);
   placeBox(context, `${name}DoorThreshold`, metal, [width - 0.09, 0.018, 0.2], [0, 0.009, -0.04]);
 
-  const leaf = createPlacedGroup(context, [-width / 2 + 0.055, 0.02, -0.05], Math.PI / 2);
+  if (!pose) return;
+  const leaf = createPlacedGroup(context, [pose.hingeX, 0.02, -0.05], pose.angle);
+  if (pose.side === 1) leaf.buildingGroup.scale.x = -1;
   const leafWidth = width - 0.115;
   const leafHeight = height - 0.08;
   for (const center of [0.035, leafWidth - 0.035]) {
@@ -133,8 +145,9 @@ function buildSlidingAccess(context: BuildingContext, width: number, height: num
     for (const edge of [-1, 1]) {
       placeBox(context, `${name}SlidingStile`, frame, [0.032, panelHeight, 0.046], [center + edge * panelWidth / 2, height / 2, track]);
     }
+    const handleOffset = isOpen && side < 0 ? -0.04 : 0.03;
     placeBox(context, `${name}DoorHandle`, metal, [0.032, 0.19, 0.05],
-      [center + panelWidth * 0.37, height * 0.52, track + 0.03]);
+      [center + panelWidth * 0.37, height * 0.52, track + handleOffset]);
   }
 }
 

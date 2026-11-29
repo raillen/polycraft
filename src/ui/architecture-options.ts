@@ -1,5 +1,6 @@
 import { getArchitectureOptions, setArchitectureOption } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
+import { hasBalconySelection } from '../model/balcony-sides';
 import type { BuildingParameters } from '../model/parameters';
 import { elementById } from './elements';
 import { bindFloorTextures } from './floor-textures';
@@ -42,9 +43,9 @@ const hasAnnex: AvailableWhen = (_parameters, options) => options.annexSide !== 
 const hasGarage: AvailableWhen = (parameters, options) => hasAnnex(parameters, options) && options.annexUse === 'garage';
 const hasSecondFloor: AvailableWhen = parameters => parameters.floors >= 2;
 const hasBalcony: AvailableWhen = (parameters, options) => hasSecondFloor(parameters, options)
-  && (parameters.balconyType !== 'none' || parameters.topSetback);
+  && (hasBalconySelection(parameters) || parameters.topSetback);
 const hasPitchedRoof: AvailableWhen = parameters =>
-  parameters.roofType === 'gable' || parameters.roofType === 'hip' || parameters.roofType === 'chamferedHip';
+  parameters.roofType !== 'flat' && parameters.roofType !== 'shed';
 
 const architectureSections = {
   'appearance-wear': [
@@ -68,6 +69,7 @@ const architectureSections = {
     choice('garageDoor', 'Portão da garagem', [
       { value: 'slatted', label: 'Ripado', icon: 'barcode' },
       { value: 'tilt', label: 'Basculante', icon: 'arrow-line-up' },
+      { value: 'raised', label: 'Basculante aberta', icon: 'door-open' },
       { value: 'open', label: 'Vão aberto', icon: 'door-open' },
     ], { availableWhen: hasGarage, hideWhenUnavailable: true }),
   ],
@@ -80,6 +82,13 @@ const architectureSections = {
       { value: 'short', label: '0,8 m', icon: 'arrow-right' },
       { value: 'deep', label: '1,6 m', icon: 'arrows-out-line-horizontal' },
     ], { availableWhen: hasSecondFloor, descriptionId: 'architecture-floor-rule' }),
+    choice('stairLayout', 'Traçado da escada externa', [
+      { value: 'straight', label: 'Reta', icon: 'stairs' },
+      { value: 'corner', label: 'Em L', icon: 'corners-out' },
+      { value: 'switchback', label: 'Em U', icon: 'arrow-u-up-left' },
+      { value: 'spiral', label: 'Helicoidal', icon: 'spiral' },
+      { value: 'cantilever', label: 'Em balanço', icon: 'stairs' },
+    ], { availableWhen: (parameters, options) => hasSecondFloor(parameters, options) && options.hasExternalStair, hideWhenUnavailable: true }),
   ],
   'architecture-access-features': [
     toggle('hasPorch', 'Alpendre frontal', 'columns'),
@@ -105,11 +114,22 @@ const architectureSections = {
     ]),
   ],
   'geometry-balcony-access': [
+    choice('railingJoin', 'União do corrimão', [
+      { value: 'standard', label: 'Por trechos', icon: 'line-segment' },
+      { value: 'mitered', label: 'Chanfrada', icon: 'corners-out' },
+    ]),
     choice('balconyDoors', 'Portas de correr para as sacadas', [
       { value: 'none', label: 'Sem porta', icon: 'prohibit' },
       { value: 'closed', label: 'Fechada', icon: 'door' },
       { value: 'open', label: 'Aberta', icon: 'door-open' },
     ], { availableWhen: hasBalcony, hideWhenUnavailable: true }),
+  ],
+  'geometry-entrance-access': [
+    choice('entranceSwing', 'Abertura da porta', [
+      { value: 'closed', label: 'Fechada', icon: 'door' },
+      { value: 'inward', label: 'Para dentro', icon: 'arrow-line-down' },
+      { value: 'outward', label: 'Para fora', icon: 'door-open' },
+    ]),
   ],
   'architecture-roof': [
     choice('pergola', 'Pergolado de madeira', [

@@ -11,8 +11,13 @@ import type { StairPlan } from './stair-layout';
 export function buildTerrain(context: BuildingContext, architecture: ArchitectureOptions, stair?: StairPlan) {
   const { parameters: { width, depth, basePadding, hasArchitecturalDetails, showFoliage, foundationHeight } } = context;
   const annex = architecture.annexSide !== 'none' ? getAnnexDimensions(context.parameters, architecture) : null;
-  const stairEdge = stair ? Math.abs(stair.centerX) + stairWidth / 2 + 0.4 : 0;
-  const bottomLanding = stair ? Math.abs(stair.lowerZ + stair.direction * 0.92) + 0.7 : 0;
+  const routePoints = stair?.route ? [
+    ...stair.route.platforms.map(({ center }) => center),
+    ...stair.route.treads.map(({ center }) => center),
+  ] : [];
+  const stairEdge = stair ? Math.max(Math.abs(stair.centerX), ...routePoints.map(([x]) => Math.abs(x))) + stairWidth / 2 + 0.4 : 0;
+  const bottomLanding = stair?.route ? Math.max(...routePoints.map(([, z]) => Math.abs(z))) + stairWidth / 2 + 0.7
+    : stair ? Math.abs(stair.lowerZ + stair.direction * 0.92) + 0.7 : 0;
   const lateralPadding = Math.max(basePadding, annex ? annex.width + 0.65 : 0, stairEdge - width / 2);
   const porchRun = architecture.hasPorch ? porchDepth + getPorchStepCount(foundationHeight) * porchStepDepth : 0;
   const longitudinalPadding = Math.max(basePadding, porchRun ? porchRun + 1.38 : 0, architecture.pergola === 'yard' ? 3.05 : 0,

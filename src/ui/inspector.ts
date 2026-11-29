@@ -6,6 +6,7 @@ import type { PresetName } from '../model/presets';
 import type { StudioState } from '../model/studio';
 import { bindCatalog } from './catalog';
 import { bindArchitectureOptions } from './architecture-options';
+import { bindBalconySides } from './balcony-sides';
 import { elementById } from './elements';
 import { bindFacadeWindowOptions } from './facade-window-options';
 import { bindInspectorTabs } from './inspector-tabs';
@@ -55,12 +56,18 @@ export function bindInspector(actions: InspectorActions) {
       return changed;
     },
   });
+  const refreshBalconies = bindBalconySides(() => actions.getState().parameters, parameters => {
+    const changed = actions.setParameters(parameters);
+    refreshArchitecture();
+    return changed;
+  });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
       const changed = actions.setParameters(parameters);
       refreshArchitecture();
       refreshFacadeAccessories();
+      refreshBalconies();
       refreshAvailability(actions.getState().parameters);
       return changed;
     },
@@ -78,6 +85,7 @@ export function bindInspector(actions: InspectorActions) {
     refreshAvailability(state.parameters);
     refreshWindows();
     refreshFacadeAccessories();
+    refreshBalconies();
     for (const refreshControl of controls) refreshControl?.();
     syncOptions(options, state.parameters);
     syncColors(colors, state.parameters.colors);

@@ -1,16 +1,20 @@
 import * as Three from 'three';
 import { cantileverDepths, getArchitectureOptions } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
+import { hasGroundBalcony } from '../model/balcony-sides';
 import { buildFloorEnvelope } from './advanced-openings';
 import { createPlacedGroup, placeBox } from './architectural-parts';
 import { buildAnnex } from './annex';
 import type { BuildingDiagnostics, FloorDiagnostics } from './diagnostics';
 import { buildExternalStair, buildPergola, buildPorch } from './exterior-structures';
 import { getBalconyWallReservations, getFloorOpenings } from './wall-layout';
-import type { BayWindowAdjustment } from './wall-layout';
+import type { BayWindowAdjustment, FacadeAdjustment } from './wall-layout';
 import type { BuildingParameters } from '../model/parameters';
 import { buildBalcony, buildGroundDeck, buildPenthouseRailing } from './balconies';
 import { buildDoor } from './doors';
+import { needsClearEntrance, planEntranceMotion } from './entrance-layout';
+import { planGarageMotion } from './garage-motion';
+import type { GarageMotion } from './garage-motion';
 import { buildDownspouts, buildFacadeLouvers, getLouverAdjustment, getLouverSpan, resolveFacadeLouvers } from './facade';
 import { reserveAnnexFacade } from './facade-clearances';
 import { createPerimeterSlab, getRoomFootprint } from './floor-surfaces';
@@ -19,7 +23,7 @@ import { createBuildingMaterials } from './materials';
 import type { CreateMaterial } from './materials';
 import { createPartWriter, isAssetMesh } from './parts';
 import type { BuildingContext, FloorPlacement, SmokePuff } from './parts';
-import { balconyRailingInset, getAnnexDimensions, getBalconyWings, getDoorCenterX, getDownspoutAnchor, getEntranceReservation,
+import { balconyRailingInset, balconyWalkingHeight, getAnnexDimensions, getBalconyPlan, getBalconyWings, getDoorCenterX, getDownspoutAnchor, getEntranceReservation,
   getGroundDeckWidth, penthouseDeckThickness } from './placement';
 import { buildRoof } from './roof';
 import { planExternalStair } from './stair-layout';
@@ -74,8 +78,9 @@ function assembleBuilding(context: BuildingContext) {
   const roofContext = placeRoofContext({ ...context, materials: { ...context.materials, wall: roofWall } }, topFloor.offsetZ);
   const roof = buildRoof(roofContext, topFloor.width, topFloor.depth, topY, architecture);
   if (parameters.hasArchitecturalDetails) buildDownspouts(context, topFloor, architecture);
-  buildExteriorOptions(context, architecture, doorCenterX, stair?.plan);
-  const diagnostics: BuildingDiagnostics = { floors: floorDiagnostics, stair, roof: { ...roof, offsetZ: topFloor.offsetZ } };
+  const garage = planGarageMotion(parameters, architecture, doorCenterX, stair?.plan);
+  buildExteriorOptions(context, architecture, doorCenterX, stair?.plan, garage);
+  const diagnostics: BuildingDiagnostics = { floors: floorDiagnostics, stair, garage, roof: { ...roof, offsetZ: topFloor.offsetZ } };
   return { facadeAdjustments, diagnostics };
 }
 
@@ -103,10 +108,10 @@ function placeRoofContext(context: BuildingContext, offsetZ: number) {
   return { ...roof, smokeGroup };
 }
 
-function buildExteriorOptions(context: BuildingContext, architecture: ArchitectureOptions, doorCenterX: number, stair?: StairPlan) {
+function buildExteriorOptions(context: BuildingContext, architecture: ArchitectureOptions, doorCenterX: number, stair?: StairPlan, garage?: GarageMotion) {
   const { parameters } = context;
   if (architecture.annexSide !== 'none') {
-    buildAnnex(context, architecture);
+    buildAnnex(context, architecture, garage?.angle);
     if (architecture.pergola === 'terrace' && architecture.hasAnnexTerrace) {
       const annex = getAnnexDimensions(parameters, architecture);
       const terrace = createPlacedGroup(context, [annex.centerX, annex.height + 0.04, annex.frontZ - annex.depth / 2]);
@@ -125,7 +130,7 @@ function buildFoundation(context: BuildingContext, architecture: ArchitectureOpt
   const { addPart, buildingGroup, materials, parameters: { width, depth, foundationHeight } } = context;
   const foundation = createBeveledBox(width + 0.28, foundationHeight, depth + 0.28, 0.03);
   addPart(buildingGroup, foundation, materials.foundation, [0, foundationHeight / 2, 0], [0, 0, 0], 'Foundation', true, 0.65);
-  const hasInterior = architecture.hasDetailedFacade || architecture.hasCommercialGroundFloor
+  const hasInterior = architecture.hasDetailedFacade || architecture.hasCommercialGroundFloor || needsClearEntrance(context.parameters, architecture)
     || architecture.hasBayWindows || architecture.hasCornerWindows;
   const ledge = { width: width + 0.34, depth: depth + 0.34 };
   const geometry = hasInterior ? createPerimeterSlab(ledge, getRoomFootprint({ width, depth }), 0.07, 0.02)
@@ -141,17 +146,18 @@ function buildFloor(
   const { index, depth, baseY, isSetback, offsetZ } = floor;
   const context = offsetZ ? createPlacedGroup(root, [0, 0, offsetZ]) : root;
   const wallMaterial = context.materials.getFloorWall(index);
-  const reservations = getBalconyWallReservations(parameters, floor);
+  const { wings: balconyWings, adjustments: balconyAdjustments } = getBalconyPlan(floor, parameters);
+  const reservations = getBalconyWallReservations(balconyWings, parameters.balconyDepth);
   reserveAnnexFacade(reservations, parameters, floor, architecture);
   const hasEntrance = index === 0 && !architecture.hasCommercialGroundFloor;
   if (hasEntrance) reservations.front.push({ ...getEntranceReservation(parameters, doorCenterX), source: 'entry-clearance',
     vertical: { minimum: 0, maximum: Math.min(floorHeightForEntry(parameters), parameters.floorHeight) },
-    depth: { minimum: -0.18, maximum: 1 } });
+    depth: { minimum: -0.18, maximum: architecture.entranceSwing === 'outward' ? parameters.doorWidth + 0.18 : 1 } });
   if (parameters.hasArchitecturalDetails) {
     const pipe = getDownspoutAnchor(parameters, floor, architecture);
     reservations[pipe.side].push({ left: pipe.wallCenter - 0.12, right: pipe.wallCenter + 0.12, source: 'downspout' });
   }
-  const hasGroundDeck = parameters.floors === 1 && index === 0 && parameters.balconyType !== 'none'
+  const hasGroundDeck = parameters.floors === 1 && index === 0 && hasGroundBalcony(parameters)
     && !architecture.hasPorch && !architecture.hasCommercialGroundFloor;
   if (hasGroundDeck) {
     const returnCenter = getGroundDeckWidth(parameters, doorCenterX) / 2 - balconyRailingInset;
@@ -161,7 +167,7 @@ function buildFloor(
     }
   }
   const { openings, bayCirculation, rejectedBayWindow, cornerAdjustments } =
-    getFloorOpenings(parameters, floor, architecture, doorCenterX, reservations, stair);
+    getFloorOpenings(parameters, floor, architecture, doorCenterX, reservations, balconyWings, stair);
   const isCommercial = openings.front.some(opening => opening.kind === 'shop');
   const hasCornerGlazing = openings.front.some(opening => opening.kind === 'corner');
 
@@ -170,7 +176,8 @@ function buildFloor(
   const louver = hasLouver ? resolveFacadeLouvers(floor, doorCenterX, louverObstacles) : undefined;
   const louverAdjustments = hasLouver ? getLouverAdjustment(floor, parameters.floorHeight, doorCenterX, louverObstacles, louver) : [];
   if (louver) reservations.front.push({ ...getLouverSpan(louver), source: 'louvers' });
-  const { plan: windows, adjustments: windowAdjustments } = planFloorWindows(parameters, floor, openings, reservations, architecture);
+  const { plan: windows, adjustments: windowAdjustments, shutterAdjustments } = planFloorWindows(
+    parameters, floor, openings, reservations, architecture, balconyWings, stair);
 
   const hasInterior = buildFloorEnvelope(context, floor, wallMaterial, openings, architecture, windows);
   if (offsetZ) buildCantileverSoffit(context, floor, cantileverDepths[architecture.cantilever]);
@@ -178,19 +185,23 @@ function buildFloor(
   if (parameters.hasCornerPillars) buildCornerPillars(context, floor, isCommercial, hasCornerGlazing);
   if (louver) buildFacadeLouvers(context, floor, louver);
   if (isSetback) buildPenthouseDeck(root, floor, hasInterior, stair);
+  const entrance = hasEntrance ? planEntranceMotion(parameters, architecture, doorCenterX, openings, reservations) : undefined;
   if (hasEntrance) {
     const awningCeiling = getEntranceAwningCeiling(parameters, floorAbove, doorCenterX);
-    buildDoor(context, doorCenterX, baseY, depth / 2, { awningCeiling, hasPorch: architecture.hasPorch, hasGroundDeck });
+    buildDoor(context, doorCenterX, baseY, depth / 2, { awningCeiling, hasPorch: architecture.hasPorch, hasGroundDeck, angles: entrance?.angles });
   }
-  if (parameters.balconyType !== 'none') {
-    if (index >= 1 && (!isSetback || offsetZ > 0)) {
-      buildBalcony(context, floor, stair);
-    }
-    else if (hasGroundDeck) buildGroundDeck(context, getGroundDeckWidth(parameters, doorCenterX));
-  }
+  if (balconyWings.length) buildBalcony(context, floor, balconyWings, openings, stair);
+  else if (hasGroundDeck) buildGroundDeck(context, getGroundDeckWidth(parameters, doorCenterX));
   buildFloorWindows(context, floor, windows, architecture);
-  const facadePlacementAdjustments = [...(cornerAdjustments ?? []), ...louverAdjustments, ...windowAdjustments];
-  const diagnostics: FloorDiagnostics = { floor, openings, reservations, windows, facadePlacementAdjustments, bayCirculation, rejectedBayWindow };
+  const deckAdjustments = balconyAdjustments.map(({ side, width, change }): FacadeAdjustment => ({
+    source: 'balcony-platform', side, change, blockers: ['annex'],
+    preferred: { left: -width / 2, right: width / 2, bottom: 0, top: balconyWalkingHeight },
+  }));
+  const facadePlacementAdjustments = [...deckAdjustments, ...(cornerAdjustments ?? []), ...louverAdjustments, ...windowAdjustments];
+  const diagnostics: FloorDiagnostics = {
+    floor, openings, reservations, windows, facadePlacementAdjustments, shutterAdjustments, bayCirculation, rejectedBayWindow,
+    entranceAdjustments: entrance?.adjustments ?? [],
+  };
   return { bayWindowAdjustment: rejectedBayWindow?.adjustment, diagnostics };
 }
 

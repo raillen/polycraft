@@ -240,7 +240,7 @@ export function isPresetName(value: string | undefined): value is PresetName {
 
 export function copyPreset(presetName: PresetName): BuildingParameters {
   const preset: BuildingParameters = presets[presetName];
-  const { architecture, windowLayout, facadeWindowOptions } = preset;
+  const { architecture, windowLayout, facadeWindowOptions, balconySides } = preset;
   const parameters = { ...preset, colors: { ...preset.colors } };
   if (architecture) {
     parameters.architecture = { ...architecture };
@@ -248,5 +248,6 @@ export function copyPreset(presetName: PresetName): BuildingParameters {
   }
   if (windowLayout) parameters.windowLayout = { ...windowLayout, counts: { ...windowLayout.counts } };
   if (facadeWindowOptions) parameters.facadeWindowOptions = structuredClone(facadeWindowOptions);
+  if (balconySides) parameters.balconySides = [...balconySides];
   return parameters;
 }

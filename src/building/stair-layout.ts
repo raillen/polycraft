@@ -5,6 +5,8 @@ import type { FloorPlacement } from './parts';
 import { getAnnexDimensions, getBalconyWings, getStairLanding, getUpperAccessDoorTop, stairLandingDepth } from './placement';
 import { volumesOverlap } from './spatial-reservations';
 import type { Volume } from './spatial-reservations';
+import { createStairRoute, getRouteTreadFootprint } from './stair-route';
+import type { StairLayout, StairRoute } from './stair-route';
 
 export type StairSide = 'left' | 'right';
 export const stairWidth = 0.92;
@@ -14,6 +16,8 @@ type StairObstacle = 'alpendre' | 'anexo' | 'sacada superior' | 'altura insufici
 const minimumStairDoorHeight = 1.5;
 
 export interface StairPlan {
+  layout: StairLayout;
+  route?: StairRoute;
   side: StairSide;
   landing: ReturnType<typeof getStairLanding>;
   centerX: number;
@@ -40,14 +44,14 @@ export function planExternalStair(
   if (!architecture.hasExternalStair || !destination) return undefined;
   const firstSide = architecture.annexSide === 'right' ? 'left' : 'right';
   const alternateSide = firstSide === 'right' ? 'left' : 'right';
-  const preferred = createStairPlan(parameters, destination, firstSide, 1);
+  const preferred = createStairPlan(parameters, destination, firstSide, 1, architecture.stairLayout);
   const obstacles = getStairObstacles(parameters, floors, architecture, doorCenterX);
   const blockers = getStairBlockers(preferred, obstacles, parameters.floorHeight);
   if (!blockers.length) return { plan: preferred, preferred, blockers };
 
   const allBlockers = new Set(blockers);
   for (const [side, direction] of [[firstSide, -1], [alternateSide, 1], [alternateSide, -1]] as const) {
-    const candidate = createStairPlan(parameters, destination, side, direction);
+    const candidate = createStairPlan(parameters, destination, side, direction, architecture.stairLayout);
     const candidateBlockers = getStairBlockers(candidate, obstacles, parameters.floorHeight);
     if (!candidateBlockers.length) return { plan: candidate, preferred, blockers };
     for (const source of candidateBlockers) allBlockers.add(source);
@@ -55,7 +59,7 @@ export function planExternalStair(
   return { preferred, blockers: [...allBlockers] };
 }
 
-function createStairPlan(parameters: BuildingParameters, floor: FloorPlacement, side: StairSide, direction: 1 | -1): StairPlan {
+function createStairPlan(parameters: BuildingParameters, floor: FloorPlacement, side: StairSide, direction: 1 | -1, layout: StairLayout): StairPlan {
   const sign = side === 'right' ? 1 : -1;
   const landing = getStairLanding(floor, parameters, side);
   const bridgeEdge = landing.usesPenthouse ? parameters.width / 2 - 0.05
@@ -68,7 +72,8 @@ function createStairPlan(parameters: BuildingParameters, floor: FloorPlacement, 
   const landingZ = landing.centerZ + floor.offsetZ;
   const upperZ = landingZ + direction * stairLandingDepth / 2;
   const lowerZ = upperZ + direction * treadDepth * (riserCount - 1);
-  return { side, landing, centerX, bridgeAnchor: sign * bridgeEdge, landingZ, rise, riserCount, treadDepth, direction, upperZ, lowerZ };
+  const plan = { layout, side, landing, centerX, bridgeAnchor: sign * bridgeEdge, landingZ, rise, riserCount, treadDepth, direction, upperZ, lowerZ };
+  return { ...plan, route: createStairRoute(plan, stairWidth) };
 }
 
 function getStairObstacles(
@@ -92,10 +97,15 @@ function getStairObstacles(
   }
   for (const floor of floors.slice(2)) {
     for (const wing of getBalconyWings(floor, parameters)) {
-      if (wing.side !== 'right') continue;
       const centerZ = floor.offsetZ + wing.centerZ;
-      obstacles.push({ source: 'sacada superior', volume: box(wing.centerX, wing.centerX + parameters.balconyDepth,
-        floor.baseY, floor.baseY + 1.15, centerZ - wing.width / 2, centerZ + wing.width / 2) });
+      const isLateral = wing.side === 'left' || wing.side === 'right';
+      const halfSpanX = isLateral ? 0 : wing.width / 2;
+      const halfSpanZ = isLateral ? wing.width / 2 : 0;
+      const left = wing.centerX - halfSpanX - (wing.side === 'left' ? parameters.balconyDepth : 0);
+      const right = wing.centerX + halfSpanX + (wing.side === 'right' ? parameters.balconyDepth : 0);
+      const back = centerZ - halfSpanZ - (wing.side === 'back' ? parameters.balconyDepth : 0);
+      const front = centerZ + halfSpanZ + (wing.side === 'front' ? parameters.balconyDepth : 0);
+      obstacles.push({ source: 'sacada superior', volume: box(left, right, floor.baseY, floor.baseY + 1.15, back, front) });
     }
   }
   return obstacles;
@@ -105,21 +115,40 @@ function getStairBlockers(
   plan: StairPlan, obstacles: readonly { source: StairObstacle; volume: Volume }[], floorHeight: number,
 ) {
   if (getUpperAccessDoorTop(floorHeight) - plan.landing.deckHeight < minimumStairDoorHeight) return ['altura insuficiente no vão'] as const;
+  const volumes = getStairClearanceVolumes(plan);
+  return [...new Set(obstacles.filter(({ volume }) => volumes.some(candidate => volumesOverlap(candidate, volume, 0.025)))
+    .map(({ source }) => source))];
+}
+
+export function getStairClearanceVolumes(plan: StairPlan): Volume[] {
   const { centerX, bridgeAnchor, rise, riserCount, treadDepth, direction, upperZ, lowerZ, landingZ, side } = plan;
   const minimumX = centerX - stairWidth / 2;
   const maximumX = centerX + stairWidth / 2;
   const volumes = [
     box(side === 'right' ? bridgeAnchor : minimumX, side === 'right' ? maximumX : bridgeAnchor,
       rise - 0.1, rise + 2, landingZ - stairLandingDepth / 2, landingZ + stairLandingDepth / 2),
-    box(minimumX, maximumX, 0, 2, lowerZ, lowerZ + direction * 0.92),
   ];
-  for (let index = 0; index < riserCount - 1; index++) {
-    const start = upperZ + direction * index * treadDepth;
-    const height = rise * (1 - (index + 1) / riserCount);
-    volumes.push(box(minimumX, maximumX, height - 0.1, height + 2, start, start + direction * treadDepth));
+  if (plan.route) {
+    for (const tread of plan.route.treads) {
+      const { left, right, back, front } = getRouteTreadFootprint(tread, stairWidth, treadDepth);
+      volumes.push(box(left, right, tread.elevation - 0.09, tread.elevation + 2, back, front));
+    }
+    for (const { center: [x, z], elevation, width, depth } of plan.route.platforms) {
+      volumes.push(box(x - width / 2, x + width / 2, elevation - 0.1, elevation + 2, z - depth / 2, z + depth / 2));
+    }
+    if (plan.route.support) {
+      const [x, z] = plan.route.support;
+      volumes.push(box(x - 0.215, x + 0.215, 0, rise, z - 0.215, z + 0.215));
+    }
+  } else {
+    volumes.push(box(minimumX, maximumX, 0, 2, lowerZ, lowerZ + direction * 0.92));
+    for (let index = 0; index < riserCount - 1; index++) {
+      const start = upperZ + direction * index * treadDepth;
+      const height = rise * (1 - (index + 1) / riserCount);
+      volumes.push(box(minimumX, maximumX, height - 0.1, height + 2, start, start + direction * treadDepth));
+    }
   }
-  return [...new Set(obstacles.filter(({ volume }) => volumes.some(candidate => volumesOverlap(candidate, volume, 0.025)))
-    .map(({ source }) => source))];
+  return volumes;
 }
 
 function box(left: number, right: number, bottom: number, top: number, firstDepth: number, lastDepth: number): Volume {

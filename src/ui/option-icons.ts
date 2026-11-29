@@ -1,12 +1,13 @@
 import type { optionValues } from '../model/parameters';
 
 export const optionIcons = {
-  roofType: { flat: 'minus-square', gable: 'caret-up', hip: 'triangle', shed: 'line-segment', chamferedHip: 'polygon' },
+  roofType: { flat: 'minus-square', gable: 'caret-up', hip: 'triangle', shed: 'line-segment', chamferedHip: 'polygon',
+    hipL: 'corners-out', hipT: 'intersect', hipU: 'frame-corners' },
   windowType: { modern: 'square', panoramic: 'rectangle', grid: 'grid-four', arch: 'door', round: 'circle' },
   balconyType: { none: 'prohibit', front: 'align-bottom', side: 'align-right', wrap: 'corners-out' },
   railingType: { glass: 'frame-corners', solid: 'square-half-bottom', bars: 'columns' },
   wallTexture: { stucco: 'wave-sine', brick: 'wall', concrete: 'squares-four', wood: 'barcode' },
-  doorType: { modern: 'door', double: 'columns', cartoon: 'door', commercial: 'storefront' },
+  doorType: { modern: 'door', double: 'columns', cartoon: 'door', commercial: 'storefront', arch: 'door', pointed: 'caret-up' },
   doorPosition: { left: 'align-left', center: 'align-center-horizontal', right: 'align-right' },
 } as const satisfies { [Group in keyof typeof optionValues]: Record<(typeof optionValues)[Group][number], string> };
 

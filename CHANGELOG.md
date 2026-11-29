@@ -2,6 +2,15 @@
 
 ## Não publicado
 
+- Adicionados telhados em L, T e U com rincões e uma laje inferior que fecha os recessos. As águas e os apoios dos acessórios usam a mesma superfície.
+- Adicionadas portas em arco e ogiva com recortes na parede, abertura adaptativa da entrada e opção de abrir o portão basculante. **Ver encaixes** mostra os bloqueios no giro.
+- Adicionadas escadas em L, U, helicoidais e com degraus em balanço. Os novos traçados usam os mesmos patamares e acessos da escada reta.
+- Adicionadas quinas chanfradas aos corrimãos de sacadas e terraços. A busca de obstáculos das venezianas cruza fachadas vizinhas e usa uma grade espacial para reduzir o número de volumes consultados.
+
+- As venezianas verificam o percurso de cada folha junto a guarda-corpos, vãos e elementos da mesma fachada. Em caso de bloqueio, o gerador limita a abertura ou omite uma folha que colidiria mesmo fechada. **Ver encaixes** indica o obstáculo e o ângulo aplicado.
+
+- **Sacadas** ganhou seleção por fachada. Portas, guarda-corpos e escadas acompanham a posição do piso. O gerador busca uma faixa livre quando há um anexo e explica o ajuste em **Ver encaixes**. A seleção também entra no sorteio e na receita.
+
 - Reformulada a janela em arco com vidro recuado, moldura chanfrada, travessas radiais e peitoril escalonado. As folhas e ripas das venezianas seguem o perfil da janela, inclusive no arco e no círculo.
 - Adicionados controles de venezianas, floreiras e luz interna por fachada em **Geometria → Janelas**. As escolhas entram no sorteio e são salvas na receita.
 - Corrigida a sobreposição de superfícies dentro de ambientes visíveis pelas portas da sacada. Frisos, estrado do terraço e borda da fundação contornam o interior. O piso de acabamento cobre a junção das lajes.

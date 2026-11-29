@@ -8,6 +8,8 @@ import { buildSolarPanels } from './solar-panels';
 import { createBeveledBox, createHipRoofGeometry } from './geometry';
 import type { BuildingContext } from './parts';
 import { createConvexHipRoof, getChamferedRoofOutline } from './polygon-roof';
+import { createConcaveHipRoof } from './concave-roof';
+import type { ConcaveRoofType } from './concave-roof';
 
 export function buildRoof(context: BuildingContext, width: number, depth: number, roofBaseY: number, architecture: ArchitectureOptions) {
   const { parameters } = context;
@@ -36,7 +38,29 @@ const roofBuilders = {
   hip: buildHipRoof,
   shed: buildShedRoof,
   chamferedHip: buildChamferedRoof,
+  hipL: (context: BuildingContext, roof: RoofDimensions) => buildConcaveRoof(context, roof, 'hipL'),
+  hipT: (context: BuildingContext, roof: RoofDimensions) => buildConcaveRoof(context, roof, 'hipT'),
+  hipU: (context: BuildingContext, roof: RoofDimensions) => buildConcaveRoof(context, roof, 'hipU'),
 };
+
+function buildConcaveRoof(
+  context: BuildingContext, { width, depth, overhang, height, roofBaseY }: RoofDimensions, type: ConcaveRoofType,
+) {
+  const { addPart, buildingGroup, materials } = context;
+  const { geometry, sample } = createConcaveHipRoof(type, width, depth, height, overhang);
+  const deckHeight = 0.14;
+  // The generator has a rectangular envelope; the uncovered recess is a lower deck.
+  addPart(buildingGroup, createBeveledBox(width, deckHeight, depth, 0.018), materials.dark,
+    [0, roofBaseY + deckHeight / 2, 0], undefined, 'RecessedRoofDeck');
+  const accessoryBaseY = roofBaseY + deckHeight + 0.1;
+  addPart(buildingGroup, geometry, materials.roof, [0, accessoryBaseY, 0], undefined, 'ConcaveHipRoof', true, 0.72);
+  const sampleRoof: SampleRoofSurface = (x, z) => {
+    const contact = sample(x, z);
+    return contact && { ...contact, height: contact.height + accessoryBaseY };
+  };
+  sampleRoof.coversFootprint = sample.coversFootprint;
+  return { accessoryBaseY, sample: sampleRoof };
+}
 
 function buildChamferedRoof(context: BuildingContext, { width, depth, overhang, height, roofBaseY }: RoofDimensions) {
   const footprint = getChamferedRoofOutline(width, depth, overhang);

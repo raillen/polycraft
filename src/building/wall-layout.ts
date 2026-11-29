@@ -1,13 +1,17 @@
 import type { ArchitectureOptions } from '../model/architecture';
 import type { BuildingParameters } from '../model/parameters';
+import type { FacadeSide } from '../model/window-layout';
 import type { FloorPlacement } from './parts';
-import { balconyWalkingHeight, getAnnexDimensions, getBalconyRailReturnCenters, getBalconyWallCenter, getBalconyWings,
+import { balconyWalkingHeight, getAnnexDimensions, getBalconyRailReturnCenters,
   getStorefrontOpeningWidth, getUpperAccessDoorTop, penthouseDeckThickness } from './placement';
+import type { BalconyWing } from './placement';
 import type { StairPlan } from './stair-layout';
 import { intervalsOverlap } from './spatial-reservations';
 import type { Interval } from './spatial-reservations';
+import { getStairDoorPose } from './stair-door';
+import type { StairDoorPose } from './stair-door';
 
-export type WallSide = 'front' | 'back' | 'right' | 'left';
+export type WallSide = FacadeSide;
 export type OpeningKind = 'entrance' | 'shop' | 'bay' | 'corner' | 'balcony' | 'stairs' | 'annex-terrace';
 
 export interface WallSpan {
@@ -22,6 +26,7 @@ export interface WallCutout extends WallSpan {
 
 export interface WallOpening extends WallCutout {
   kind: OpeningKind;
+  stairDoor?: StairDoorPose;
 }
 
 export type WallOpenings = Record<WallSide, WallOpening[]>;
@@ -35,7 +40,7 @@ export type WallReservations = Record<WallSide, WallReservation[]>;
 export type WallObstacle = WallOpening | WallReservation;
 
 export interface FacadeAdjustment {
-  source: 'ordinary-window' | 'corner' | 'louvers';
+  source: 'ordinary-window' | 'corner' | 'louvers' | 'balcony-platform';
   side: WallSide;
   preferred: WallCutout;
   change: 'relocated' | 'narrowed' | 'omitted';
@@ -117,13 +122,13 @@ export function getFloorWalls(floor: FloorPlacement) {
   } satisfies Record<WallSide, { length: number; centerX: number; centerZ: number; rotationY: number }>;
 }
 
-export function getBalconyWallReservations(parameters: BuildingParameters, floor: FloorPlacement): WallReservations {
+export function getBalconyWallReservations(wings: readonly BalconyWing[], depth: number): WallReservations {
   const reservations: WallReservations = { front: [], back: [], right: [], left: [] };
-  for (const wing of getBalconyWings(floor, parameters)) {
+  for (const wing of wings) {
     for (const returnCenter of getBalconyRailReturnCenters(wing)) {
-      const center = getBalconyWallCenter(wing) + returnCenter;
+      const center = wing.wallCenter + returnCenter;
       reservations[wing.side].push({ left: center - 0.11, right: center + 0.11, source: 'balcony-railing',
-        vertical: { minimum: 0.2, maximum: 1.143 }, depth: { minimum: 0, maximum: parameters.balconyDepth } });
+        vertical: { minimum: 0.2, maximum: 1.143 }, depth: { minimum: 0, maximum: depth } });
     }
   }
   return reservations;
@@ -135,6 +140,7 @@ export function getFloorOpenings(
   architecture: ArchitectureOptions,
   doorCenterX: number,
   balconyReservations: WallReservations,
+  balconyWings: readonly BalconyWing[],
   stair?: StairPlan,
 ): FloorOpeningLayout {
   const openings: WallOpenings = { front: [], back: [], right: [], left: [] };
@@ -144,8 +150,10 @@ export function getFloorOpenings(
   const isUpperFloor = index > 0;
   const hasTerrace = floor.isSetback && floor.offsetZ === 0;
   const canAddBalconyDoor = isUpperFloor && architecture.balconyDoors !== 'none'
-    && (parameters.balconyType !== 'none' || hasTerrace);
-  const needsOpenings = (index === 0 && architecture.hasDetailedFacade) || isCommercial || architecture.hasBayWindows || architecture.hasCornerWindows
+    && (balconyWings.length > 0 || hasTerrace);
+  const needsOpenings = (index === 0 && (architecture.hasDetailedFacade || parameters.doorType === 'arch'
+    || parameters.doorType === 'pointed' || architecture.entranceSwing !== 'closed'))
+    || isCommercial || architecture.hasBayWindows || architecture.hasCornerWindows
     || canAddBalconyDoor || (index === 1 && (stair || hasAnnexAccess(architecture, floor)));
   if (!needsOpenings) return { openings };
 
@@ -158,7 +166,7 @@ export function getFloorOpenings(
   const doorTop = getUpperAccessDoorTop(floorHeight);
   if (index === 1) addSideAccessOpenings(openings, architecture, parameters, floor, doorTop, stair);
   const corners = getCornerOpenings(openings, balconyReservations, architecture, floor, floorHeight, isCommercial);
-  if (canAddBalconyDoor) addBalconyOpenings(openings, balconyReservations, corners, parameters, floor, doorTop);
+  if (canAddBalconyDoor) addBalconyOpenings(openings, balconyReservations, corners, balconyWings, floor, doorTop);
   if (corners && canPlaceCorner(openings, balconyReservations, floor, corners, architecture.hasDetailedFacade)) {
     openings.front.push(corners.front);
     openings.right.push(corners.right);
@@ -167,7 +175,7 @@ export function getFloorOpenings(
     ? getCornerAdjustments(openings, balconyReservations, floor, floorHeight) : undefined;
   if (isCommercial || !architecture.hasBayWindows) return { openings, cornerAdjustments };
 
-  const circulation = getBayCirculationReservations(parameters, floor);
+  const circulation = getBayCirculationReservations(parameters, floor, balconyWings);
   const preferredCenter = width * 0.25 * (index === 0 && doorCenterX < 0 ? 1 : -1);
   const preferredWidth = Math.min(2.2, width * 0.35);
   const preferred = centerOpening('bay', preferredCenter, preferredWidth, floorHeight * 0.34, floorHeight * 0.83);
@@ -203,7 +211,7 @@ function hasAnnexAccess(architecture: ArchitectureOptions, floor: FloorPlacement
 
 function addBalconyOpenings(
   openings: WallOpenings, balconyReservations: WallReservations, corners: CornerOpenings | undefined,
-  parameters: BuildingParameters, floor: FloorPlacement, doorTop: number,
+  wings: readonly BalconyWing[], floor: FloorPlacement, doorTop: number,
 ) {
   if (floor.isSetback && floor.offsetZ === 0) {
     const width = Math.min(2.25, floor.width * 0.48);
@@ -215,15 +223,16 @@ function addBalconyOpenings(
   }
 
   const walls = getFloorWalls(floor);
-  for (const wing of getBalconyWings(floor, parameters)) {
+  for (const wing of wings) {
     if (openings[wing.side].some(opening => opening.kind === 'stairs')) continue;
     const wallLength = walls[wing.side].length;
-    const deckCenter = getBalconyWallCenter(wing);
+    const deckCenter = wing.wallCenter;
     const sharedLeft = Math.max(-wallLength / 2 + 0.15, deckCenter - wing.width / 2 + 0.08);
     const sharedRight = Math.min(wallLength / 2 - 0.15, deckCenter + wing.width / 2 - 0.08);
     const preferredWidth = wing.side === 'front' ? Math.min(2.25, wallLength * 0.48) : Math.min(2.1, wallLength * 0.45);
     const reserved = [...openings[wing.side], ...balconyReservations[wing.side]];
-    const placement = fitBalconyDoor({ left: sharedLeft, right: sharedRight }, reserved, preferredWidth, deckCenter, corners?.[wing.side]);
+    const corner = wing.side === 'front' || wing.side === 'right' ? corners?.[wing.side] : undefined;
+    const placement = fitBalconyDoor({ left: sharedLeft, right: sharedRight }, reserved, preferredWidth, deckCenter, corner);
     if (placement) openings[wing.side].push(centerOpening('balcony', placement.centerX, placement.width, balconyWalkingHeight, doorTop));
   }
 }
@@ -248,6 +257,12 @@ function addSideAccessOpenings(
   doorTop: number,
   stair: StairPlan | undefined,
 ) {
+  if (stair) {
+    const { side, landing } = stair;
+    const opening = centerOpening('stairs', landing.wallCenter, 1.02, landing.deckHeight, doorTop);
+    opening.stairDoor = getStairDoorPose(opening, floor.depth, floor.width);
+    tryAddOpening(openings[side], opening, floor.depth);
+  }
   const annexSide = architecture.annexSide;
   if (annexSide !== 'none' && hasAnnexAccess(architecture, floor)) {
     const annex = getAnnexDimensions(parameters, architecture);
@@ -259,14 +274,18 @@ function addSideAccessOpenings(
       const preferred = parameters.depth * 0.22 - floor.offsetZ;
       const center = Math.max(wallLeft + inset, Math.min(preferred, wallRight - inset));
       const wallCenter = annexSide === 'right' ? -center : center;
-      tryAddOpening(openings[annexSide], centerOpening('annex-terrace', wallCenter, doorWidth,
-        annex.height + 0.04 - floor.baseY, doorTop), floor.depth);
+      const threshold = annex.height + 0.04 - floor.baseY;
+      const sideOpenings = openings[annexSide];
+      const initial = centerOpening('annex-terrace', wallCenter, doorWidth, threshold, doorTop);
+      if (!tryAddOpening(sideOpenings, initial, floor.depth)) {
+        const bounds = annexSide === 'right' ? { left: -wallRight + 0.15, right: -wallLeft - 0.15 }
+          : { left: wallLeft + 0.15, right: wallRight - 0.15 };
+        const available = fitWidestWallSpan(bounds, sideOpenings, 0.14, doorWidth, wallCenter);
+        if (available.width >= 0.9) {
+          tryAddOpening(sideOpenings, centerOpening('annex-terrace', available.centerX, available.width, threshold, doorTop), floor.depth);
+        }
+      }
     }
-  }
-  if (stair) {
-    const { side, landing } = stair;
-    tryAddOpening(openings[side], centerOpening('stairs', landing.wallCenter, 1.02,
-      landing.deckHeight, doorTop), floor.depth);
   }
 }
 
@@ -337,10 +356,10 @@ function canPlaceCorner(
     && canPlaceOpening(getCornerObstacles(openings.right, reserved.right, corners.right, detailed), corners.right, floor.depth, 0);
 }
 
-function getBayCirculationReservations(parameters: BuildingParameters, floor: FloorPlacement): WallSpan[] {
-  const frontWing = getBalconyWings(floor, parameters).find(wing => wing.side === 'front');
+function getBayCirculationReservations(parameters: BuildingParameters, floor: FloorPlacement, wings: readonly BalconyWing[]): WallSpan[] {
+  const frontWing = wings.find(wing => wing.side === 'front');
   if (frontWing && parameters.balconyDepth < 1.18) {
-    return [{ left: frontWing.centerX - frontWing.width / 2, right: frontWing.centerX + frontWing.width / 2 }];
+    return [{ left: frontWing.wallCenter - frontWing.width / 2, right: frontWing.wallCenter + frontWing.width / 2 }];
   }
   if (floor.isSetback && floor.offsetZ === 0 && (parameters.depth - floor.depth) / 2 < 1.18) {
     return [{ left: -floor.width / 2, right: floor.width / 2 }];

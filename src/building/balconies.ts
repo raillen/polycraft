@@ -1,16 +1,16 @@
 import * as Three from 'three';
 import { createBeveledBox } from './geometry';
+import { buildMiteredRailingCap } from './mitered-railing';
 import type { BuildingContext } from './parts';
 import type { BuildingParameters } from '../model/parameters';
 import type { Coordinates } from './geometry';
 import type { FloorPlacement } from './parts';
 import { balconyDeckCenter, balconyDeckThickness, balconyRailingInset, balconySlabHeight,
-  getBalconyRailReturnCenters, getBalconyWallCenter, getBalconyWings, stairLandingDepth } from './placement';
+  getBalconyRailReturnCenters, stairLandingDepth } from './placement';
 import type { BalconyWing } from './placement';
-import { stairLandingClearance } from './stair-layout';
+import { balconyRailingHeight, getBalconyLandingCenter, railingCaps, splitRailingAtLanding } from './railing-layout';
 import type { StairPlan } from './stair-layout';
-import { getFreeWallSpans } from './wall-layout';
-import type { WallSpan } from './wall-layout';
+import type { WallOpenings } from './wall-layout';
 
 export function buildRailingSegment(
   context: BuildingContext,
@@ -19,7 +19,7 @@ export function buildRailingSegment(
   height: number,
   railingType: BuildingParameters['railingType'],
   position: Coordinates,
-  rotationY: number,
+  rotationY: number, withCap = true,
 ) {
   if (length <= 0.08 || height <= 0.12) return;
   const { addPart, materials } = context;
@@ -28,14 +28,15 @@ export function buildRailingSegment(
   railingGroup.rotation.y = rotationY;
   parent.add(railingGroup);
 
+  const cap = railingCaps[railingType];
   if (railingType === 'solid') {
     addPart(railingGroup, createBeveledBox(length, height, 0.14, 0.018), materials.wall, [0, height / 2, 0], [0, 0, 0], 'RailingWall', true, 0.5);
-    addPart(railingGroup, createBeveledBox(length + 0.05, 0.075, 0.19, 0.015), materials.accent, [0, height + 0.025, 0], [0, 0, 0], 'RailingCap', false);
+    if (withCap) addPart(railingGroup, createBeveledBox(length + cap.extension, cap.height, cap.depth, 0.015), materials.accent, [0, height + cap.elevation, 0], [0, 0, 0], 'RailingCap', false);
   } else if (railingType === 'glass') {
 
     addPart(railingGroup, new Three.BoxGeometry(length - 0.08, height - 0.12, 0.032), materials.balconyGlass, [0, height / 2, 0], [0, 0, 0], 'RailingGlass', false);
 
-    addPart(railingGroup, createBeveledBox(length + 0.04, 0.055, 0.075, 0.012), materials.frame, [0, height, 0], [0, 0, 0], 'Handrail', false);
+    if (withCap) addPart(railingGroup, createBeveledBox(length + cap.extension, cap.height, cap.depth, 0.012), materials.frame, [0, height + cap.elevation, 0], [0, 0, 0], 'Handrail', false);
 
     const postCount = Math.max(2, Math.ceil(length / 1.8) + 1);
     for (let railIndex = 0; railIndex < postCount; railIndex++) {
@@ -47,7 +48,7 @@ export function buildRailingSegment(
     }
   } else {
 
-    addPart(railingGroup, createBeveledBox(length + 0.04, 0.055, 0.07, 0.012), materials.frame, [0, height, 0], [0, 0, 0], 'Handrail', false);
+    if (withCap) addPart(railingGroup, createBeveledBox(length + cap.extension, cap.height, cap.depth, 0.012), materials.frame, [0, height + cap.elevation, 0], [0, 0, 0], 'Handrail', false);
     addPart(railingGroup, new Three.BoxGeometry(length, 0.045, 0.045), materials.frame, [0, 0.1, 0], [0, 0, 0], 'BotRail', false);
     const count = Math.max(3, Math.floor(length / 0.24));
     for (let railIndex = 0; railIndex <= count; railIndex++) {
@@ -56,18 +57,18 @@ export function buildRailingSegment(
     }
   }
 }
-
-export function buildBalcony(context: BuildingContext, floor: FloorPlacement, stair?: StairPlan) {
+export function buildBalcony(
+  context: BuildingContext, floor: FloorPlacement, wings: readonly BalconyWing[], openings: WallOpenings, stair?: StairPlan,
+) {
   const { parameters, materials, addPart, buildingGroup } = context;
   const { index: floorIndex, baseY } = floor;
   const balconyDepth = parameters.balconyDepth;
   const slabHeight = balconySlabHeight;
-  const railingHeight = 0.88;
+  const railingHeight = balconyRailingHeight;
 
   const makeBalconyWing = (wing: BalconyWing) => {
-    const { width: wingWidth, centerX, centerZ } = wing;
+    const { width: wingWidth, centerX, centerZ, rotationY, wallCenter } = wing;
     const wingDepth = balconyDepth;
-    const rotationY = wing.side === 'right' ? Math.PI / 2 : 0;
     const wingGroup = new Three.Group();
     wingGroup.position.set(centerX, baseY, centerZ);
     wingGroup.rotation.y = rotationY;
@@ -76,20 +77,37 @@ export function buildBalcony(context: BuildingContext, floor: FloorPlacement, st
     addPart(wingGroup, createBeveledBox(wingWidth, slabHeight, wingDepth, 0.02), materials.accent, [0, slabHeight / 2, wingDepth / 2], [0, 0, 0], `BalconySlab_${floorIndex}`);
     addPart(wingGroup, new Three.BoxGeometry(wingWidth - 0.14, balconyDeckThickness, wingDepth - 0.14), materials.woodAccent, [0, balconyDeckCenter, wingDepth / 2], [0, 0, 0], `BalconyDeck_${floorIndex}`, false, 1.1);
 
-    const landingCenter = stair?.landing.usesBalcony && wing.side === stair.side
-      ? stair.landing.wallCenter - getBalconyWallCenter(wing) : undefined;
+    const landingCenter = getBalconyLandingCenter(wing, stair);
+    const useMiteredCap = parameters.architecture?.railingJoin === 'mitered';
+    const outerDepth = wingDepth - balconyRailingInset;
+    const returnCenters = getBalconyRailReturnCenters(wing);
     for (const { center, length } of splitRailingAtLanding(wingWidth, landingCenter)) {
       buildRailingSegment(context, wingGroup, length, railingHeight, parameters.railingType,
-        [center, slabHeight, wingDepth - balconyRailingInset], 0);
+        [center, slabHeight, outerDepth], 0, !useMiteredCap);
+      if (useMiteredCap && length > 0.08) {
+        const left = center - length / 2;
+        const right = center + length / 2;
+        const leftReturn = returnCenters.find(position => Math.abs(position - left) <= balconyRailingInset + 0.000001);
+        const rightReturn = returnCenters.find(position => Math.abs(position - right) <= balconyRailingInset + 0.000001);
+        const path = [
+          ...(leftReturn === undefined ? [] : [[leftReturn, 0] as const]),
+          [leftReturn ?? left, outerDepth] as const, [rightReturn ?? right, outerDepth] as const,
+          ...(rightReturn === undefined ? [] : [[rightReturn, 0] as const]),
+        ];
+        buildMiteredRailingCap(context, wingGroup, path, slabHeight + railingHeight);
+      }
     }
-    for (const returnCenter of getBalconyRailReturnCenters(wing)) {
+    for (const returnCenter of returnCenters) {
       buildRailingSegment(context, wingGroup, wingDepth, railingHeight, parameters.railingType,
-        [returnCenter, slabHeight, wingDepth / 2], Math.PI / 2);
+        [returnCenter, slabHeight, wingDepth / 2], Math.PI / 2, !useMiteredCap);
     }
 
     const plantCenter = -wingWidth / 2 + 0.32;
     const plantBlocksLanding = landingCenter !== undefined && Math.abs(plantCenter - landingCenter) < stairLandingDepth / 2 + 0.23;
-    if (wingWidth > 1.8 && wingDepth >= 0.85 && !plantBlocksLanding) {
+    const plantPosition = wallCenter + plantCenter;
+    const blocksDoor = parameters.balconySides && openings[wing.side].some(opening => opening.kind === 'balcony'
+      && plantPosition + 0.26 > opening.left && plantPosition - 0.26 < opening.right);
+    if (wingWidth > 1.8 && wingDepth >= 0.85 && !plantBlocksLanding && !blocksDoor) {
       const partX = plantCenter;
       const partZ = wingDepth - 0.32;
       addPart(wingGroup, new Three.CylinderGeometry(0.14, 0.1, 0.24, 8), materials.soil, [partX, slabHeight + 0.14, partZ], [0, 0, 0], 'BalconyPot', false);
@@ -97,7 +115,7 @@ export function buildBalcony(context: BuildingContext, floor: FloorPlacement, st
     }
   };
 
-  for (const wing of getBalconyWings(floor, parameters)) makeBalconyWing(wing);
+  for (const wing of wings) makeBalconyWing(wing);
 }
 
 export function buildGroundDeck(context: BuildingContext, deckWidth: number) {
@@ -114,21 +132,31 @@ export function buildGroundDeck(context: BuildingContext, deckWidth: number) {
 export function buildPenthouseRailing(context: BuildingContext, baseY: number, stair?: StairPlan) {
   const { buildingGroup, parameters: { width, depth, railingType } } = context;
   const railingHeight = 0.78;
-  buildRailingSegment(context, buildingGroup, width - 0.16, railingHeight, railingType, [0, baseY, depth / 2 - 0.08], 0);
-  buildRailingSegment(context, buildingGroup, width - 0.16, railingHeight, railingType, [0, baseY, -depth / 2 + 0.08], 0);
+  const useMiteredCap = context.parameters.architecture?.railingJoin === 'mitered';
+  const halfWidth = width / 2 - 0.08;
+  const halfDepth = depth / 2 - 0.08;
+  buildRailingSegment(context, buildingGroup, width - 0.16, railingHeight, railingType, [0, baseY, halfDepth], 0, !useMiteredCap);
+  buildRailingSegment(context, buildingGroup, width - 0.16, railingHeight, railingType, [0, baseY, -halfDepth], 0, !useMiteredCap);
   for (const side of ['right', 'left'] as const) {
     const positionX = (width / 2 - 0.08) * (side === 'right' ? 1 : -1);
     const landing = stair?.landing.usesPenthouse && stair.side === side ? -stair.landingZ : undefined;
     for (const { center, length } of splitRailingAtLanding(depth - 0.16, landing)) {
-      buildRailingSegment(context, buildingGroup, length, railingHeight, railingType, [positionX, baseY, -center], Math.PI / 2);
+      buildRailingSegment(context, buildingGroup, length, railingHeight, railingType, [positionX, baseY, -center], Math.PI / 2, !useMiteredCap);
     }
   }
-}
-
-function splitRailingAtLanding(length: number, center: number | undefined) {
-  if (center === undefined) return [{ center: 0, length }];
-  const extent = length / 2;
-  const gap: WallSpan = { left: center - stairLandingDepth / 2, right: center + stairLandingDepth / 2 };
-  return getFreeWallSpans({ left: -extent, right: extent }, [gap], stairLandingClearance)
-    .map(({ left, right }) => ({ center: (left + right) / 2, length: right - left }));
+  if (useMiteredCap) {
+    const top = baseY + railingHeight;
+    if (!stair?.landing.usesPenthouse) {
+      buildMiteredRailingCap(context, buildingGroup, [[-halfWidth, -halfDepth], [halfWidth, -halfDepth],
+        [halfWidth, halfDepth], [-halfWidth, halfDepth]], top, true);
+    } else {
+      const side = stair.side === 'right' ? 1 : -1;
+      const span = splitRailingAtLanding(halfDepth * 2, stair.landingZ);
+      const minimum = span[0] ? span[0].center + span[0].length / 2 : -halfDepth;
+      const maximum = span[1] ? span[1].center - span[1].length / 2 : halfDepth;
+      buildMiteredRailingCap(context, buildingGroup, [[side * halfWidth, minimum], [side * halfWidth, -halfDepth],
+        [-side * halfWidth, -halfDepth], [-side * halfWidth, halfDepth], [side * halfWidth, halfDepth],
+        [side * halfWidth, maximum]], top);
+    }
+  }
 }

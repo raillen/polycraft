@@ -30,15 +30,16 @@
 - Configurar venezianas, floreiras e luz interna das janelas comuns por fachada, com opção de herdar os controles gerais e participação no sorteio.
 - Refinar a janela em arco com vidro recuado e travessas radiais. Gerar venezianas a partir do perfil de cada janela e reservar espaço para as folhas abertas.
 - Recortar frisos, estrados de terraço e a borda da fundação em torno dos interiores expostos. Separar o piso de acabamento das superfícies estruturais na mesma altura.
+- Selecionar as fachadas que recebem sacadas, incluindo a lateral esquerda e os fundos. Usar o mesmo piso para planejar portas, retornos do guarda-corpo e conexão com a escada. Explicar em **Ver encaixes** os ajustes causados por anexos.
+- Verificar o percurso de cada folha de veneziana com volumes orientados. Compartilhar as medidas e os trechos dos guarda-corpos entre a geração e o cálculo de colisão. Mostrar o giro bloqueado e o ângulo aplicado no visor.
+- Concluir os encaixes previstos para os componentes do catálogo atual. Verificar o giro de portas, portões e venezianas, cruzar reservas entre fachadas e compartilhar os volumes de escadas com os acessos, guarda-corpos e portões. Usar uma grade espacial nas fachadas com mais reservas.
+- Gerar telhados côncavos em L, T e U com rincões, perfis de porta em arco e ogiva e corrimãos com quinas chanfradas. Incluir escadas em L, U, helicoidais e com degraus em balanço.
 
 ## O que falta na pesquisa técnica
 
 | Frente | Pendente |
 | --- | --- |
 | Fundação e validação | Medir a fluidez durante o arraste e ampliar a linha de base para outros modelos, navegadores e telas de toque. Planejar a atualização do Three.js e versionar contratos e sementes. |
-| Encaixes | Estender as reservas volumétricas a elementos girados e móveis, compartilhar conectores com mais famílias e explicar ajustes dos componentes que ainda usam regras locais. Avaliar um índice espacial para cenas maiores. |
-| Geometria | Gerar coberturas côncavas em L, T e U com rincões, generalizar uniões chanfradas de guarda-corpos e perfis de portas e evoluir as famílias de escada conforme o pacote de expansão. |
-| Personalização por fachada | Planejar sacadas por lado junto aos acessos e às reservas de circulação. |
 | Materiais | Expandir os mapas PBR e a escala de textura para outras superfícies, estender o desgaste contextual a coberturas e componentes e combinar formas, paletas e acabamento em perfis artísticos. |
 | Renderização e exportação | Adicionar HDRI, oclusão ambiente, sombras de contato, perfis de qualidade, captura PNG e conversão de shaders personalizados em texturas exportáveis. |
 | Desempenho e catálogo | Implementar invalidação incremental, uso de workers quando medido, instâncias, níveis de detalhe, objetos de cena e um modo experimental de renderização com path tracing. |
@@ -51,7 +52,7 @@ As famílias do pacote entram no catálogo em ondas. Cada modelo deve reutilizar
 | --- | --- |
 | Energia solar | Campo para informar a quantidade de placas e modo aleatório. A quantidade pedida serve de alvo. O gerador ajusta a quantidade instalada à área disponível, à inclinação e às colisões com outros objetos. Mostrar os totais pedido e instalado. |
 | Piscinas de terraço | Modelos retangulares, redondos, ovais e compactos, incluindo piscinas elevadas e embutidas. Prever bordas, entrada, faixa de circulação e espaço livre junto a parapeitos, acessos e outros equipamentos. |
-| Escadas, persianas e venezianas | Escadas retas, em L, em U, helicoidais e com degraus em balanço. Persianas de rolo, horizontais e verticais. Venezianas de abrir, de correr, dobráveis e ripadas. Reutilizar perfis de esquadria e testar estados de abertura e seus volumes de movimento. |
+| Persianas e venezianas do pacote | Persianas de rolo, horizontais e verticais. Venezianas de correr e dobráveis. Reutilizar perfis de esquadria e testar os volumes de movimento das novas famílias. |
 | Reservatórios | Caixas d’água cilíndricas com tampa baixa ou cônica, poligonais, horizontais, retangulares e elevadas sobre cavalete. Variar capacidade visual, materiais e formas de apoio. |
 | Acessórios e sacadas | Chaminés de tijolo, metálicas, duplas ou com chapéus intercambiáveis, vasos e jardineiras de sacada, pérgolas, toldos, luminárias, bancos, espreguiçadeiras, painéis de privacidade, grades, floreiras suspensas, varais, antenas, letreiros e coletores de chuva. Sacadas retas, de canto, em balanço, semicirculares e varandas corridas com guarda-corpos modulares. |
 | Estilos de casa | Vitoriana, barracão improvisado, casa de praia, casa ribeirinha suspensa sobre a água, castelo e casa futurista. Explorar também chalé alpino, sobrado colonial, casa mediterrânea, casa com pátio, galpão industrial adaptado e casa brutalista. Definir regras de volumes, telhados, vãos e materiais para cada estilo. |

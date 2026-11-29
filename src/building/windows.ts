@@ -17,13 +17,13 @@ export function buildFloorWindows(
   const walls = getFloorWalls(floor);
   for (const side of facadeSides) {
     if (plan[side].length === 0) continue;
-    const { shutters, windowGlow } = getFacadeWindowOptions(context.parameters, side, architecture.shutters);
+    const { windowGlow } = getFacadeWindowOptions(context.parameters, side, architecture.shutters);
     const { materials } = context;
     const windowContext = windowGlow === undefined ? context
       : { ...context, materials: { ...materials, ...materials.getWindowInterior(windowGlow) } };
     for (const window of plan[side]) {
       const wallGroup = createWallGroup(context.buildingGroup, walls[side], floor.baseY + window.centerY);
-      buildSingleWindow(windowContext, wallGroup, window, shutters, architecture.hasDetailedFacade);
+      buildSingleWindow(windowContext, wallGroup, window, architecture.hasDetailedFacade);
     }
   }
 }
@@ -38,7 +38,7 @@ function createWallGroup(buildingGroup: Three.Group, wall: ReturnType<typeof get
 
 function buildSingleWindow(
   context: BuildingContext, parent: Three.Group, window: WindowPlacement,
-  shutters: ArchitectureOptions['shutters'], hasDetailedFacade: boolean,
+  hasDetailedFacade: boolean,
 ) {
   const windowGroup = new Three.Group();
   windowGroup.position.set(window.centerX, 0, 0);
@@ -47,7 +47,7 @@ function buildSingleWindow(
   const { parameters } = context;
   const { width, height, allowFlowerBox } = window;
   const { windowFrame: frameThickness, windowType } = parameters;
-  buildShutters({ ...context, buildingGroup: windowGroup }, windowType, width, height, shutters);
+  if (window.shutterAngles) buildShutters({ ...context, buildingGroup: windowGroup }, width, height, window.shutterAngles);
   const frameGroup = hasDetailedFacade ? createRecessedFrameGroup(windowGroup) : windowGroup;
 
   if (windowType === 'round') {

@@ -5,6 +5,7 @@ import type { BuildingContext } from './parts';
 import { stairLandingDepth } from './placement';
 import { stairWidth } from './stair-layout';
 import type { StairPlan } from './stair-layout';
+import { buildRoutedStair } from './routed-stair';
 
 export function buildPorch(context: BuildingContext, commercial: boolean, doorCenterX: number) {
   const { depth, foundationHeight, floorHeight } = context.parameters;
@@ -50,9 +51,12 @@ export function buildExternalStair(context: BuildingContext, plan: StairPlan) {
   for (const levelZ of [rearZ + direction * 0.08, upperZ - direction * 0.08]) {
     placeBox(context, 'ExternalStairPost', materials.frame, [0.11, rise, 0.11], [outerX - sign * 0.07, rise / 2, levelZ]);
   }
-  placeBox(context, 'ExternalStairGroundLanding', materials.pavement, [stairWidth, 0.08, 0.92],
-    [centerX, -0.04, lowerZ + direction * 0.46]);
-  buildStairFlight(context, plan);
+  if (plan.route) buildRoutedStair(context, plan, plan.route);
+  else {
+    placeBox(context, 'ExternalStairGroundLanding', materials.pavement, [stairWidth, 0.08, 0.92],
+      [centerX, -0.04, lowerZ + direction * 0.46]);
+    buildStairFlight(context, plan);
+  }
   const railY = rise + 0.88;
   placeBeam(context, 'ExternalLandingRail', materials.darkMetal, [outerX, railY, rearZ], [outerX, railY, upperZ], 0.052);
   placeBeam(context, 'ExternalLandingRail', materials.darkMetal, [outerX, railY, rearZ], [bridgeAnchor, railY, rearZ], 0.052);
@@ -73,9 +77,13 @@ function buildStairFlight(context: BuildingContext, stair: StairPlan) {
     placeBox(context, 'ExternalStairTread', metal, [stairWidth, 0.065, treadDepth + 0.022],
       [centerX, rise - step * riser - 0.0325, upperZ + direction * (step - 0.5) * treadDepth]);
   }
+  if (stair.layout === 'cantilever') {
+    placeBeam(context, 'ExternalStairCenterSpine', darkMetal, [centerX, rise - 0.14, upperZ], [centerX, 0.05, lowerZ], 0.17);
+  }
   for (const side of [-1, 1]) {
     const edgeX = centerX + side * stairWidth / 2;
-    placeBeam(context, 'ExternalStairStringer', darkMetal, [edgeX, rise - 0.1, upperZ], [edgeX, 0.05, lowerZ], 0.1);
+    if (stair.layout !== 'cantilever') placeBeam(context, 'ExternalStairStringer', darkMetal,
+      [edgeX, rise - 0.1, upperZ], [edgeX, 0.05, lowerZ], 0.1);
     placeBeam(context, 'ExternalStairHandrail', darkMetal, [edgeX, rise + 0.88, upperZ], [edgeX, 0.88, lowerZ], 0.055);
     for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
       const level = rise * (1 - fraction);

@@ -21,7 +21,12 @@ Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou
 - Em **Geometria**, ajuste dimensões, telhado, janelas, porta de entrada e sacadas. Use **Arquitetura** para volumes anexos, acessos, fachada e equipamentos da cobertura. Em **Aparência**, escolha revestimentos, paleta, vidro e terreno.
 - Em **Geometria → Janelas → Distribuição das janelas**, escolha **Por fachada** para definir de zero a seis janelas comuns por pavimento na frente, nos fundos e nas laterais. **Vincular laterais** usa a quantidade da esquerda nos dois lados e sincroniza as próximas alterações. Portas e encaixes podem reduzir o total que cabe em cada face.
 - Em **Geometria → Janelas → Acessórios por fachada**, escolha um lado e ajuste venezianas, floreiras e luz interna das janelas comuns. **Usar padrão** segue os controles gerais. O controle geral de floreiras vale para a frente. No modo noturno, as janelas com luz no padrão acendem. Uma luz definida como **Desligada** fica apagada também à noite. Floreiras dependem de um peitoril e de espaço livre abaixo da janela.
+- Em **Geometria → Sacadas → Por fachada**, marque os lados que recebem sacadas. Quando ativas, as portas acompanham o piso de cada lado. Em casas térreas, a frente pode receber um deck. O terraço recuado segue a configuração do recuo.
+- Em **Geometria → Telhado**, escolha **Em L**, **Em T** ou **Em U** para gerar águas inclinadas com rincões. A laje inferior cobre o volume retangular na parte recuada.
+- Em **Geometria → Porta de entrada**, escolha **Arqueada** ou **Arco ogival** e indique se a porta gira para dentro ou para fora. A parede usa o mesmo perfil que a moldura e a folha.
+- Em **Arquitetura → Acessos e balanço**, ative a **Escada externa** e escolha o traçado. Em **Geometria → Sacadas**, escolha **Chanfrada** para unir os corrimãos nas quinas.
 - A janela **Em arco** tem moldura chanfrada, vidro recuado e travessas radiais. As venezianas acompanham o formato e giram pelas dobradiças ao abrir.
+- Ao escolher venezianas **Abertas**, cada folha gira até onde houver espaço. Em uma sacada rasa, por exemplo, o guarda-corpo pode limitar a abertura. **Ver encaixes** mostra qual folha foi afetada e o que bloqueou o giro.
 - Em telas estreitas, use **Personalizar** para abrir a gaveta sobre o visor. Ao abrir uma seção, o foco passa para o primeiro controle disponível.
 - Use **Ver encaixes** na barra do visor. Clique ou toque em um contorno, ou use a lista **Inspecionar encaixe**, para ver as reservas e entender ajustes de janelas, da escada externa e dos acessórios da cobertura.
 - Arraste o controle deslizante ou digite um valor no campo ao lado. Pressione **Enter** para aplicar ou **Esc** para voltar ao último valor aplicado.
@@ -53,7 +58,11 @@ Ao adicionar um anexo, as janelas respeitam o volume lateral. As colunas do alpe
 
 A escada externa tenta mudar o sentido do lance ou o lado da casa quando há interferência. Os patamares, a porta e a abertura do guarda-corpo usam o mesmo encaixe. Em **Geometria → Telhado**, escolha **Com chanfros** para gerar um telhado inclinado com cantos cortados. O ajuste de **Beiral** controla o espaço disponível para os chanfros. [Regras e casos de verificação](docs/geometria-fase-1.md#encaixes-em-três-dimensões)
 
-A receita JSON registra as opções de arquitetura, os revestimentos por andar e a distribuição personalizada das janelas. **Aleatório** também pode sortear a distribuição por fachada. A opção **Automática** calcula as colunas a partir da referência e das dimensões do edifício.
+Quando um anexo ocupa parte da fachada, a sacada busca espaço livre no mesmo lado. **Ver encaixes** explica quando foi preciso mover, estreitar ou omitir o piso.
+
+O giro da porta de entrada, do portão basculante e das venezianas consulta os obstáculos no percurso. A escada usa o patamar para alinhar a soleira e a passagem no guarda-corpo. As folhas das venezianas consultam também as reservas das fachadas vizinhas.
+
+A receita JSON registra as opções de arquitetura, os revestimentos por andar e a distribuição das janelas e sacadas por fachada. **Aleatório** também pode sortear essas distribuições. A opção **Automática** das janelas calcula as colunas a partir da referência e das dimensões do edifício.
 
 ## Onde alterar
 

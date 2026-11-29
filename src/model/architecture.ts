@@ -5,7 +5,7 @@ export type AnnexSide = 'none' | 'left' | 'right';
 export interface ArchitectureOptions {
   annexSide: AnnexSide;
   annexUse: 'garage' | 'outbuilding' | 'secondary';
-  garageDoor: 'slatted' | 'tilt' | 'open';
+  garageDoor: 'slatted' | 'tilt' | 'raised' | 'open';
   hasAnnexTerrace: boolean;
   cantilever: 'none' | 'short' | 'deep';
   hasCommercialGroundFloor: boolean;
@@ -26,6 +26,9 @@ export interface ArchitectureOptions {
   hasNeonSign: boolean;
   hasPorch: boolean;
   hasExternalStair: boolean;
+  stairLayout: 'straight' | 'corner' | 'switchback' | 'spiral' | 'cantilever';
+  entranceSwing: 'closed' | 'inward' | 'outward';
+  railingJoin: 'standard' | 'mitered';
 }
 
 const architectureDefaults: Readonly<ArchitectureOptions> = {
@@ -52,6 +55,9 @@ const architectureDefaults: Readonly<ArchitectureOptions> = {
   hasNeonSign: false,
   hasPorch: false,
   hasExternalStair: false,
+  stairLayout: 'straight',
+  entranceSwing: 'closed',
+  railingJoin: 'standard',
 };
 
 export const cantileverDepths = { none: 0, short: 0.8, deep: 1.6 } as const;

@@ -11,7 +11,7 @@ export function buildRoofDetails(
   reserved: RoofReservation[], adjustments: RoofAdjustment[],
 ) {
   const type = context.parameters.roofType;
-  if (architecture.hasDormers && (type === 'gable' || type === 'hip' || type === 'chamferedHip')) {
+  if (architecture.hasDormers && type !== 'flat' && type !== 'shed') {
     buildDormer(context, roof, type === 'gable' ? 'gable' : 'hip', sampleRoof, reserved, adjustments);
   }
 

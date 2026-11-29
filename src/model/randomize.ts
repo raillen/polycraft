@@ -40,6 +40,8 @@ function createBuildingVariation(sampler: Sampler): BuildingParameters {
   const showBase = chance(0.82);
   const isFlat = roofType === 'flat';
   const architecture = sampleArchitecture(sampler, { floors, roofType, balconyType, topSetback, showBase });
+  if (architecture.hasCommercialGroundFloor) architecture.entranceSwing = 'closed';
+  if (!architecture.hasExternalStair) architecture.stairLayout = 'straight';
 
   const parameters: BuildingParameters = {
     floors,
@@ -88,6 +90,11 @@ function createBuildingVariation(sampler: Sampler): BuildingParameters {
   if (chance(0.5)) parameters.windowLayout = sampleWindowLayout(sampler);
   const facadeOptions = sampleFacadeWindowOptions(sampler, parameters);
   if (Object.keys(facadeOptions).length) parameters.facadeWindowOptions = facadeOptions;
+  if (chance(0.36)) {
+    parameters.balconySides = facadeSides.filter(side => (floors > 1 || side === 'front') && chance(0.45));
+    architecture.balconyDoors = floors > 1 && (parameters.balconySides.length > 0 || topSetback)
+      ? choose(['none', 'closed', 'open']) : 'none';
+  }
   return parameters;
 }
 
@@ -134,7 +141,7 @@ function sampleArchitecture(
   return {
     annexSide,
     annexUse: choose(['garage', 'outbuilding', 'secondary']),
-    garageDoor: choose(['slatted', 'tilt', 'open']),
+    garageDoor: choose(['slatted', 'tilt', 'raised', 'open']),
     hasAnnexTerrace,
     cantilever: floors > 1 ? choose(['none', 'none', 'short', 'deep']) : 'none',
     hasCommercialGroundFloor: chance(floors >= 3 ? 0.36 : 0.16),
@@ -155,6 +162,9 @@ function sampleArchitecture(
     hasNeonSign: chance(0.19),
     hasPorch: chance(0.34),
     hasExternalStair: floors > 1 && chance(0.29),
+    stairLayout: floors > 1 ? choose(['straight', 'corner', 'switchback', 'spiral', 'cantilever']) : 'straight',
+    entranceSwing: choose(['closed', 'inward', 'outward']),
+    railingJoin: choose(['standard', 'mitered']),
   };
 }
 

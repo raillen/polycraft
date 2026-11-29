@@ -16,7 +16,9 @@ const sourceLabels: Record<DiagnosticSource, string> = {
   stairs: 'Acesso da escada',
   'annex-terrace': 'Porta do terraço do anexo',
   'ordinary-window': 'Janela',
+  shutter: 'Folha da veneziana',
   'balcony-railing': 'Guarda-corpo da sacada',
+  'balcony-platform': 'Piso da sacada',
   annex: 'Volume do anexo',
   'annex-railing': 'Guarda-corpo do terraço do anexo',
   'entry-clearance': 'Faixa livre da entrada',
@@ -35,6 +37,9 @@ const sourceLabels: Record<DiagnosticSource, string> = {
   antenna: 'Antena independente',
   'solar-panel': 'Painel solar',
   'external-stair': 'Escada externa',
+  'porch-column': 'Coluna do alpendre',
+  'interior-wall': 'Parede interna',
+  'garage-door': 'Portão basculante',
 };
 
 const wallLabels = { front: 'frente', back: 'fundos', left: 'lado esquerdo', right: 'lado direito' };
@@ -64,7 +69,8 @@ export function bindDiagnosticInspector(canvas: HTMLCanvasElement, selection: Di
   return function refresh(nextEntries: readonly DiagnosticEntry[]) {
     entries = nextEntries;
     const labels = entries.map(entry => {
-      const suffix = entry.kind === 'rejected' ? ' · posição inicial' : '';
+      const suffix = entry.shutterAdjustment || entry.entranceAdjustment || entry.garageAdjustment || entry.stairDoorAdjustment
+        ? ' · giro bloqueado' : entry.kind === 'rejected' ? ' · posição inicial' : '';
       return `${sourceLabels[entry.source]} · ${describeLocation(entry)}${suffix}`;
     });
     const counts = new Map<string, number>();
@@ -96,6 +102,26 @@ function describeLocation({ wall, stair }: DiagnosticEntry) {
 }
 
 function describeEntry(entry: DiagnosticEntry) {
+  if (entry.stairDoorAdjustment) {
+    return entry.stairDoorAdjustment === 'reversed'
+      ? 'A parede interna bloqueou o giro. O gerador trocou o lado da dobradiça para liberar a passagem da escada.'
+      : 'A parede interna bloqueou o giro dos dois lados. O gerador manteve a passagem da escada livre.';
+  }
+  if (entry.garageAdjustment) {
+    const { angle, blockers } = entry.garageAdjustment;
+    return `Portão basculante. O giro encontrou ${describeBlockers(blockers)}. Abertura aplicada de ${Math.round(Math.abs(angle) * 180 / Math.PI)}°.`;
+  }
+  if (entry.entranceAdjustment) {
+    const { angle, blockers } = entry.entranceAdjustment;
+    return `Porta de entrada. O giro encontrou ${describeBlockers(blockers)}. Abertura aplicada de ${Math.round(Math.abs(angle) * 180 / Math.PI)}°.`;
+  }
+  if (entry.shutterAdjustment) {
+    const { leaf, angle, blockers } = entry.shutterAdjustment;
+    const side = leaf === 'left' ? 'esquerda' : 'direita';
+    const opening = angle === null ? 'O gerador omitiu a folha.' : angle === 0 ? 'O gerador manteve a folha fechada.'
+      : `O gerador limitou a abertura a ${Math.round(Math.abs(angle) * 180 / Math.PI)}°.`;
+    return `Folha ${side} no ${describeLocation(entry)}. O giro encontrou ${describeBlockers(blockers)}. ${opening}`;
+  }
   if (entry.stair) {
     const location = describeLocation(entry);
     if (entry.stair.installed) {

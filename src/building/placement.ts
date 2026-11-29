@@ -1,5 +1,7 @@
 import type { ArchitectureOptions } from '../model/architecture';
 import type { BuildingParameters } from '../model/parameters';
+import { facadeSides } from '../model/window-layout';
+import type { FacadeSide } from '../model/window-layout';
 import type { FloorPlacement } from './parts';
 
 export function getDoorCenterX(width: number, doorWidth: number, doorPosition: BuildingParameters['doorPosition']) {
@@ -30,7 +32,7 @@ export function getGroundDeckWidth(parameters: BuildingParameters, doorCenterX: 
   return Math.min(parameters.width - 0.05, Math.max(parameters.width * 0.85, requiredWidth));
 }
 
-export function getAnnexDimensions(parameters: BuildingParameters, architecture: ArchitectureOptions) {
+export function getAnnexDimensions(parameters: BuildingParameters, architecture: Pick<ArchitectureOptions, 'annexSide'>) {
   const side = architecture.annexSide === 'left' ? -1 : 1;
   const width = Math.min(4.9, Math.max(2.7, parameters.width * 0.48));
   const depth = Math.min(5.8, parameters.depth * 0.93);
@@ -77,15 +79,35 @@ export function getUpperAccessDoorTop(floorHeight: number) {
 }
 
 export interface BalconyWing {
-  side: 'front' | 'right';
+  side: FacadeSide;
   width: number;
   centerX: number;
   centerZ: number;
+  wallCenter: number;
+  rotationY: number;
   hasLeftRailing: boolean;
 }
 
+export interface BalconyAdjustment {
+  side: FacadeSide;
+  width: number;
+  change: 'omitted' | 'narrowed' | 'relocated';
+}
+
 export function getBalconyWings(floor: FloorPlacement, parameters: BuildingParameters): BalconyWing[] {
-  if (floor.index === 0 || (floor.isSetback && floor.offsetZ === 0)) return [];
+  return getBalconyPlan(floor, parameters).wings;
+}
+
+export function getBalconyPlan(floor: FloorPlacement, parameters: BuildingParameters): {
+  wings: BalconyWing[];
+  adjustments: BalconyAdjustment[];
+} {
+  if (floor.index === 0 || (floor.isSetback && floor.offsetZ === 0)) return { wings: [], adjustments: [] };
+  if (parameters.balconySides) return planIndependentBalconies(floor, parameters, parameters.balconySides);
+  return { wings: getLegacyBalconyWings(floor, parameters), adjustments: [] };
+}
+
+function getLegacyBalconyWings(floor: FloorPlacement, parameters: BuildingParameters): BalconyWing[] {
   const { width, depth } = floor;
   const { balconyType, balconyDepth } = parameters;
   // O anexo ocupa o mesmo espaço da ala lateral no primeiro pavimento superior.
@@ -94,27 +116,64 @@ export function getBalconyWings(floor: FloorPlacement, parameters: BuildingParam
   const hasSideWing = (balconyType === 'side' || balconyType === 'wrap') && !hasRightAnnex;
   const wings: BalconyWing[] = [];
   if (balconyType === 'front' || balconyType === 'wrap' || (balconyType === 'side' && hasRightAnnex)) {
-    wings.push({
-      side: 'front',
-      width: wrapsCorner ? width * 0.75 + balconyDepth : Math.min(width * 0.72, width - 0.6),
-      centerX: wrapsCorner ? (width - width * 0.75) / 2 + balconyDepth / 2 : 0,
-      centerZ: depth / 2,
-      hasLeftRailing: true,
-    });
+    const wingWidth = wrapsCorner ? width * 0.75 + balconyDepth : Math.min(width * 0.72, width - 0.6);
+    const wallCenter = wrapsCorner ? (width - width * 0.75) / 2 + balconyDepth / 2 : 0;
+    wings.push(placeBalconyWing(floor, 'front', wingWidth, wallCenter));
   }
   if (hasSideWing) {
     const wingWidth = wrapsCorner ? depth * 0.7 : Math.min(depth * 0.68, depth - 0.6);
-    wings.push({
-      side: 'right', width: wingWidth, centerX: width / 2,
-      centerZ: wrapsCorner ? (depth - wingWidth) / 2 : 0,
-      hasLeftRailing: !wrapsCorner,
-    });
+    wings.push(placeBalconyWing(floor, 'right', wingWidth, wrapsCorner ? -(depth - wingWidth) / 2 : 0, !wrapsCorner));
   }
   return wings;
 }
 
-export function getBalconyWallCenter(wing: BalconyWing) {
-  return wing.side === 'right' ? -wing.centerZ : wing.centerX;
+function placeBalconyWing(floor: FloorPlacement, side: FacadeSide, width: number, wallCenter: number, hasLeftRailing = true): BalconyWing {
+  const facadePlacement = {
+    front: { centerX: wallCenter, centerZ: floor.depth / 2, rotationY: 0 },
+    back: { centerX: -wallCenter, centerZ: -floor.depth / 2, rotationY: Math.PI },
+    right: { centerX: floor.width / 2, centerZ: -wallCenter, rotationY: Math.PI / 2 },
+    left: { centerX: -floor.width / 2, centerZ: wallCenter, rotationY: -Math.PI / 2 },
+  };
+  return { side, width, wallCenter, hasLeftRailing, ...facadePlacement[side] };
+}
+
+function planIndependentBalconies(floor: FloorPlacement, parameters: BuildingParameters, sides: readonly FacadeSide[]) {
+  const wings: BalconyWing[] = [];
+  const adjustments: BalconyAdjustment[] = [];
+  for (const side of facadeSides) {
+    if (!sides.includes(side)) continue;
+    const isLateral = side === 'left' || side === 'right';
+    const wallLength = isLateral ? floor.depth : floor.width;
+    const width = Math.min(wallLength * (isLateral ? 0.68 : 0.72), wallLength - 0.6);
+    if (floor.index !== 1 || parameters.architecture?.annexSide !== side || !isLateral) {
+      wings.push(placeBalconyWing(floor, side, width, 0));
+      continue;
+    }
+    const annex = getAnnexDimensions(parameters, { annexSide: side });
+    const direction = side === 'left' ? 1 : -1;
+    const front = direction * (annex.frontZ - floor.offsetZ);
+    const back = front - direction * annex.depth;
+    const extent = wallLength / 2 - 0.3;
+    const annexLeft = Math.min(front, back) - 0.12;
+    const annexRight = Math.max(front, back) + 0.12;
+    const freeSpans = [
+      { left: -extent, right: Math.min(extent, annexLeft) },
+      { left: Math.max(-extent, annexRight), right: extent },
+    ];
+    const free = freeSpans.find(span => span.left <= -width / 2 && span.right >= width / 2)
+      ?? freeSpans.sort((first, second) => (second.right - second.left) - (first.right - first.left))[0];
+    if (!free || free.right - free.left < 1.55) {
+      adjustments.push({ side, width, change: 'omitted' });
+      continue;
+    }
+    const fittedWidth = Math.min(width, free.right - free.left);
+    const center = Math.max(free.left + fittedWidth / 2, Math.min(0, free.right - fittedWidth / 2));
+    wings.push(placeBalconyWing(floor, side, fittedWidth, center));
+    if (fittedWidth < width || center !== 0) {
+      adjustments.push({ side, width, change: fittedWidth < width ? 'narrowed' : 'relocated' });
+    }
+  }
+  return { wings, adjustments };
 }
 
 export function getBalconyRailReturnCenters(wing: BalconyWing) {
@@ -123,7 +182,7 @@ export function getBalconyRailReturnCenters(wing: BalconyWing) {
 }
 
 export function getStairLanding(floor: FloorPlacement, parameters: BuildingParameters, side: 'left' | 'right') {
-  const sideWing = side === 'right' ? getBalconyWings(floor, parameters).find(wing => wing.side === 'right') : undefined;
+  const sideWing = getBalconyWings(floor, parameters).find(wing => wing.side === side);
   const preferredCenterZ = -Math.min(floor.depth * 0.31, parameters.floorHeight * 0.62);
   const margin = stairLandingDepth / 2 + 0.18;
   const halfRange = Math.max(0, (sideWing?.width ?? floor.depth) / 2 - margin);

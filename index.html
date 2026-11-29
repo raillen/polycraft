@@ -319,6 +319,9 @@
                 <button data-value="hip" class="inspector-option" type="button" aria-pressed="false">Quatro águas</button>
                 <button data-value="chamferedHip" class="inspector-option" type="button" aria-pressed="false">Com chanfros</button>
                 <button data-value="shed" class="inspector-option" type="button" aria-pressed="false">Uma água</button>
+                <button data-value="hipL" class="inspector-option" type="button" aria-pressed="false">Em L</button>
+                <button data-value="hipT" class="inspector-option" type="button" aria-pressed="false">Em T</button>
+                <button data-value="hipU" class="inspector-option" type="button" aria-pressed="false">Em U</button>
               </div>
             </div>
 
@@ -448,7 +451,7 @@
             <fieldset class="architecture-choice option-subgroup facade-accessories" aria-describedby="facade-accessory-note">
               <legend>Acessórios por fachada</legend>
               <p class="architecture-note" id="facade-accessory-note">Escolha a fachada das janelas comuns. Use o padrão ou defina uma opção só para esse lado.</p>
-              <div class="architecture-choice-grid facade-accessory-sides" id="facade-accessory-sides" role="radiogroup" aria-label="Fachada"></div>
+              <div class="architecture-choice-grid facade-option-grid" id="facade-accessory-sides" role="radiogroup" aria-label="Fachada"></div>
               <div class="facade-accessory-fields">
                 <label for="facade-accessory-shutters">Venezianas</label>
                 <select class="architecture-select" id="facade-accessory-shutters"></select>
@@ -478,8 +481,11 @@
                   <button data-value="double" class="inspector-option" type="button" aria-pressed="false">Dupla</button>
                   <button data-value="cartoon" class="inspector-option" type="button" aria-pressed="false">Cartoon</button>
                   <button data-value="commercial" class="inspector-option" type="button" aria-pressed="false">Comercial</button>
+                <button data-value="arch" class="inspector-option" type="button" aria-pressed="false">Arqueada</button>
+                <button data-value="pointed" class="inspector-option" type="button" aria-pressed="false">Arco ogival</button>
                 </div>
               </div>
+              <div class="architecture-inputs" id="geometry-entrance-access"></div>
               <div>
                 <p id="label-doorPosition" class="parameter-label">Posição</p>
                 <div class="option-grid" data-pill-group="doorPosition" role="group" aria-labelledby="label-doorPosition">
@@ -524,8 +530,21 @@
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
           </summary>
           <div class="section-fields">
-            <div>
-              <p id="label-balconyType" class="parameter-label">Disposição da sacada</p>
+            <fieldset class="architecture-choice">
+              <legend>Disposição da sacada</legend>
+              <div class="architecture-choice-grid">
+                <label class="choice-tile">
+                  <input id="balcony-mode-preset" class="sr-only" type="radio" name="balcony-mode" checked />
+                  <i class="ph-bold ph-corners-out option-icon" aria-hidden="true"></i><span>Pré-definida</span>
+                </label>
+                <label class="choice-tile">
+                  <input id="balcony-mode-by-side" class="sr-only" type="radio" name="balcony-mode" />
+                  <i class="ph-bold ph-squares-four option-icon" aria-hidden="true"></i><span>Por fachada</span>
+                </label>
+              </div>
+            </fieldset>
+            <div id="balcony-preset-controls">
+              <p id="label-balconyType" class="parameter-label">Modelo de sacada</p>
               <div class="option-grid" data-pill-group="balconyType" role="group" aria-labelledby="label-balconyType">
                 <button data-value="none" class="inspector-option" type="button" aria-pressed="false">Nenhuma</button>
                 <button data-value="front" class="inspector-option" type="button" aria-pressed="false">Frontal</button>
@@ -533,6 +552,11 @@
                 <button data-value="wrap" class="inspector-option" type="button" aria-pressed="false">Em L</button>
               </div>
             </div>
+            <fieldset id="balcony-side-controls" class="architecture-choice option-subgroup" hidden>
+              <legend>Fachadas com sacada</legend>
+              <div id="balcony-facade-fields" class="feature-grid facade-option-grid"></div>
+              <p id="balcony-ground-note" class="architecture-note" hidden>Em casas térreas, a frente recebe um deck junto à entrada.</p>
+            </fieldset>
 
             <div>
               <p id="label-railingType" class="parameter-label">Guarda-corpo</p>
@@ -655,7 +679,7 @@
                 <span>Jardim na laje</span>
               </label>
             </div>
-            <p class="architecture-note" id="architecture-roof-rule">Climatização e jardim usam laje plana. Águas-furtadas pedem telhado de duas águas, quatro águas ou com chanfros.</p>
+            <p class="architecture-note" id="architecture-roof-rule">Climatização e jardim usam laje plana. Águas-furtadas usam coberturas inclinadas com mais de uma água.</p>
             <div class="architecture-inputs option-subgroup" id="architecture-roof"></div>
             <p class="architecture-note" id="architecture-pergola-rule">O pergolado no terraço pede uma laje plana ou um anexo com terraço.</p>
           </div>

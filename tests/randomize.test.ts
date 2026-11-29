@@ -44,12 +44,16 @@ test('o sorteio cobre todos os controles do modelo, das fachadas e do estilo de 
     }
   }
   for (const side of facadeSides) assert.ok(distinct(layouts.map(layout => layout.counts[side])).size > 1);
+  const modelsWithCustomBalconies = model.filter(parameters => parameters.floors > 1 && parameters.balconySides !== undefined);
   for (const side of facadeSides) {
+    assert.deepEqual(new Set(modelsWithCustomBalconies.map(parameters => parameters.balconySides?.includes(side))), new Set([true, false]));
     const options = model.map(parameters => parameters.facadeWindowOptions?.[side]);
     assert.deepEqual(new Set(options.map(values => values?.shutters)), new Set([undefined, 'none', 'open', 'closed']));
     assert.deepEqual(new Set(options.map(values => values?.windowGlow)), new Set([undefined, true, false]));
     assert.deepEqual(new Set(options.map(values => values?.hasFlowerBoxes)), new Set([undefined, true, false]));
   }
+  assert.ok(model.some(parameters => parameters.balconySides === undefined));
+  assert.ok(model.every(parameters => parameters.floors > 1 || parameters.balconySides?.every(side => side === 'front') !== false));
 });
 
 test('o sorteio usa combinações aplicáveis e preserva controles de câmera e inspeção', () => {

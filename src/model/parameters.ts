@@ -1,14 +1,14 @@
 import type { ArchitectureOptions } from './architecture';
 import type { FacadeWindowOverrides } from './facade-window-options';
-import type { WindowLayout } from './window-layout';
+import type { FacadeSide, WindowLayout } from './window-layout';
 
 export const optionValues = {
-  roofType: ['flat', 'gable', 'hip', 'shed', 'chamferedHip'],
+  roofType: ['flat', 'gable', 'hip', 'shed', 'chamferedHip', 'hipL', 'hipT', 'hipU'],
   windowType: ['modern', 'panoramic', 'grid', 'arch', 'round'],
   balconyType: ['none', 'front', 'side', 'wrap'],
   railingType: ['glass', 'solid', 'bars'],
   wallTexture: ['stucco', 'brick', 'concrete', 'wood'],
-  doorType: ['modern', 'double', 'cartoon', 'commercial'],
+  doorType: ['modern', 'double', 'cartoon', 'commercial', 'arch', 'pointed'],
   doorPosition: ['left', 'center', 'right'],
 } as const;
 
@@ -49,6 +49,7 @@ export interface BuildingParameters {
   hasAwning: boolean;
   hasSteps: boolean;
   balconyType: (typeof optionValues.balconyType)[number];
+  balconySides?: readonly FacadeSide[];
   railingType: (typeof optionValues.railingType)[number];
   balconyDepth: number;
   showBase: boolean;

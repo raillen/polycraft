@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { Box3, Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import { disposeBuildingGeometry, generateBuilding } from '../src/building/generate';
 import { createWindowProfile, extrudeWindowProfile } from '../src/building/window-profiles';
+import { getAnnexDimensions, getBalconyPlan, stairLandingDepth } from '../src/building/placement';
 import type { BuildingParameters } from '../src/model/parameters';
 import { copyPreset } from '../src/model/presets';
 
@@ -365,4 +366,85 @@ test('o terraço do anexo substitui a ala lateral conflitante e recebe o acesso'
   const threshold = boundsOf(access);
   assert.ok(Math.abs(landing.max.y - threshold.min.y) < 0.01);
   assert.ok(threshold.min.z > landing.min.z && threshold.max.z < landing.max.z);
+});
+
+test('as quatro fachadas podem receber sacadas independentes com portas e retornos no piso correto', () => {
+  const parameters = {
+    ...copyPreset('modernHouse'), width: 8, depth: 7, floors: 2, topSetback: false, showBase: false,
+    balconyType: 'none' as const, balconySides: ['front', 'back', 'left', 'right'] as const,
+    architecture: { hasDetailedFacade: true, balconyDoors: 'open' as const },
+  };
+  using model = prepareModel(parameters);
+  const upper = model.diagnostics.floors[1];
+  assert.ok(upper);
+  const { wings } = getBalconyPlan(upper.floor, parameters);
+  const slabs = model.parts.filter(part => part.name === 'BalconySlab_1');
+  assert.equal(slabs.length, 4);
+  for (const wing of wings) {
+    const slab = slabs.find(part => part.parent?.rotation.y === wing.rotationY);
+    const door = upper.openings[wing.side].find(opening => opening.kind === 'balcony');
+    assert.ok(door && slab, wing.side);
+    assert.ok(door.left > wing.wallCenter - wing.width / 2 && door.right < wing.wallCenter + wing.width / 2);
+    assert.equal(upper.reservations[wing.side].filter(reservation => reservation.source === 'balcony-railing').length, 2);
+    for (const window of upper.windows[wing.side]) {
+      assert.ok(window.centerX + window.width / 2 <= door.left || window.centerX - window.width / 2 >= door.right);
+    }
+  }
+  for (const [index, slab] of slabs.entries()) {
+    assert.ok(slabs.slice(index + 1).every(other => !boundsOf(slab).intersectsBox(boundsOf(other))));
+  }
+  using omitted = prepareModel({ ...parameters, balconyType: 'wrap', balconySides: [] });
+  assert.equal(omitted.parts.filter(part => part.name.startsWith('BalconySlab_')).length, 0);
+  assert.ok(omitted.diagnostics.floors[1]?.openings.back.every(opening => opening.kind !== 'balcony'));
+});
+
+test('a sacada encontra espaço fora do anexo e explica quando precisa ser omitida', () => {
+  const architecture = { annexSide: 'right' as const, hasAnnexTerrace: true, hasDetailedFacade: true };
+  const parameters = {
+    ...copyPreset('modernHouse'), floors: 3, topSetback: false, depth: 11, balconySides: ['right'] as const, architecture,
+  };
+  using long = prepareModel(parameters);
+  const upper = long.diagnostics.floors[1];
+  assert.ok(upper);
+  assert.ok(upper.openings.right.some(opening => opening.kind === 'balcony'));
+  assert.ok(upper.openings.right.some(opening => opening.kind === 'annex-terrace'));
+  const platform = long.parts.find(part => part.name === 'BalconySlab_1');
+  assert.ok(platform);
+  const annex = getAnnexDimensions(parameters, architecture);
+  assert.ok(boundsOf(platform).max.z < annex.frontZ - annex.depth);
+  assert.ok(upper.facadePlacementAdjustments.some(adjustment => adjustment.source === 'balcony-platform'
+    && adjustment.side === 'right' && adjustment.change === 'narrowed'));
+
+  using short = prepareModel({ ...parameters, depth: 4.8 });
+  assert.equal(short.parts.find(part => part.name === 'BalconySlab_1'), undefined);
+  assert.ok(short.parts.some(part => part.name === 'BalconySlab_2'));
+  assert.ok(short.diagnostics.floors[1]?.facadePlacementAdjustments.some(adjustment => adjustment.source === 'balcony-platform'
+    && adjustment.change === 'omitted' && adjustment.blockers.includes('annex')));
+});
+
+test('a escada à esquerda encontra a sacada personalizada e abre passagem no guarda-corpo', () => {
+  const parameters = {
+    ...copyPreset('modernHouse'), width: 8, depth: 7, topSetback: false, balconySides: ['left'] as const,
+    railingType: 'glass' as const, architecture: { annexSide: 'right' as const, hasExternalStair: true, hasDetailedFacade: true },
+  };
+  using model = prepareModel(parameters);
+  const stair = model.diagnostics.stair?.plan;
+  const door = model.diagnostics.floors[1]?.openings.left.find(opening => opening.kind === 'stairs');
+  const deck = model.parts.find(part => part.name === 'BalconyDeck_1');
+  const landing = model.parts.find(part => part.name === 'ExternalStairTopLanding');
+  assert.ok(stair && door && deck && landing);
+  assert.equal(stair.side, 'left');
+  assert.equal(stair.landing.usesBalcony, true);
+  assert.ok(Math.abs(door.bottom - stair.landing.deckHeight) < 0.001);
+  assert.ok(Math.abs(boundsOf(landing).max.y - boundsOf(deck).max.y) < 0.005);
+
+  const outerEdge = -parameters.width / 2 - parameters.balconyDepth;
+  const crossing = model.parts.filter(part => part.name === 'RailingGlass'
+    && Math.abs(part.getWorldPosition(new Vector3()).x - outerEdge) < 0.1);
+  assert.ok(crossing.length > 0);
+  for (const glass of crossing) {
+    const bounds = boundsOf(glass);
+    assert.ok(bounds.max.z <= stair.landingZ - stairLandingDepth / 2
+      || bounds.min.z >= stair.landingZ + stairLandingDepth / 2);
+  }
 });

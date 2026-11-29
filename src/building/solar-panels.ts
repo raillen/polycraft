@@ -57,6 +57,10 @@ function getCandidatePoints(roof: RoofDimensions, roofType: BuildingContext['par
       ({ positionX: side * roof.width * 0.24, positionZ: offset + roof.depth * row })));
   }
 
+  if (roofType === 'hipL' || roofType === 'hipT' || roofType === 'hipU') {
+    return [-0.26, -0.15, 0.27].flatMap(row => [offset, roof.width * 0.25 + offset / 2, -roof.width * 0.25 + offset / 2]
+      .map(positionX => ({ positionX, positionZ: roof.depth * row })));
+  }
   const preferredRow = roofType === 'hip' || roofType === 'chamferedHip' ? 0.26 : roofType === 'shed' ? 0.14 : 0.2;
   return [preferredRow, 0.31, -0.27].map(row => ({ positionX: offset, positionZ: roof.depth * row }));
 }
@@ -91,6 +95,7 @@ function getPanelPlacement(point: RoofPoint, sample: SampleRoofSurface, isFlat: 
     back: Math.min(...corners.map(corner => corner.z)),
     front: Math.max(...corners.map(corner => corner.z)),
   };
+  if (sample.coversFootprint && !sample.coversFootprint(footprint)) return undefined;
   return { point, panelHeight, rotation, supports, footprint };
 }
 

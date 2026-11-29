@@ -14,7 +14,10 @@ export interface RoofSurfaceSample {
   normal: Three.Vector3;
 }
 
-export type SampleRoofSurface = (positionX: number, positionZ: number) => RoofSurfaceSample | undefined;
+export interface SampleRoofSurface {
+  (positionX: number, positionZ: number): RoofSurfaceSample | undefined;
+  coversFootprint?: (footprint: RoofFootprint) => boolean;
+}
 
 export function createRoofSurface(roofGroup: Three.Group, faces: Three.Mesh[], rayStartHeight: number): SampleRoofSurface {
   roofGroup.updateWorldMatrix(true, false);
@@ -103,8 +106,8 @@ export function findPitchedRoofPlacement(
   sample: SampleRoofSurface,
 ) {
   return findRoofPlacement(roof, preferred, width, depth, reserved, 0.06, (point, footprint) =>
-    Boolean(sample(point.positionX, point.positionZ))
-    && [footprint.left, footprint.right].every(x => [footprint.back, footprint.front].every(z => Boolean(sample(x, z)))));
+    sample.coversFootprint?.(footprint) ?? (Boolean(sample(point.positionX, point.positionZ))
+    && [footprint.left, footprint.right].every(x => [footprint.back, footprint.front].every(z => Boolean(sample(x, z))))));
 }
 
 function findRoofPlacement(
