@@ -99,7 +99,8 @@ test('casa-colmeia: base plana apoiada no solo e fundação', () => {
     const foundation = group.getObjectByName('HiveFoundation');
     assert.ok(foundation instanceof Three.Mesh);
     const foundationTop = new Three.Box3().setFromObject(foundation).max.y;
-    assert.ok(Math.abs(foundationTop) < 0.01, `topo da fundação: ${foundationTop}`);
+    // Topo em +0.02 m embute a base da célula (sem face coplanar y=0 => sem flicker).
+    assert.ok(Math.abs(foundationTop - 0.02) < 0.01, `topo da fundação: ${foundationTop}`);
     const cells = planHiveCells(hiveDefaults.variant, hiveDefaults.cellCount, hiveDefaults.seed);
     const world = axialToWorld(cells[0]!, hiveDefaults.cellRadius);
     const raycaster = new Three.Raycaster(new Three.Vector3(world.x, 3, hiveDefaults.cellDepth / 2), new Three.Vector3(0, -1, 0));
@@ -159,6 +160,46 @@ test('casa-colmeia: normalizeHive limita valores fora dos ranges', () => {
   assert.equal(normalized.seed, 0);
   assert.equal(normalized.variant, 'clustered');
   assert.equal(normalized.detail, 'standard');
+});
+
+test('casa-colmeia: porta de correr, varanda, recuo, escada e ligações respondem aos controles', () => {
+  const names = (overrides: Partial<HiveParameters>) => {
+    let result: string[] = [];
+    withHive(hiveParameters(overrides), group => { result = assetNames(group); });
+    return result;
+  };
+  const base = names({});
+  assert.ok(base.includes('HiveDoorTrack'), 'trilho da porta de correr');
+  assert.ok(base.some(name => name.startsWith('HiveStair_')), 'escada interna padrão');
+  assert.ok(base.some(name => name.startsWith('HiveMezanino')), 'mezanino');
+  assert.ok(base.some(name => name.startsWith('HiveJoint_')), 'placas de junção entre células');
+  assert.ok(base.some(name => name.startsWith('HivePorch_')), 'varanda frontal pelo recuo do vidro');
+
+  const noStair = names({ stairType: 'none', hasConnectors: false, glassRecess: 0, varandaDepth: 0 });
+  assert.ok(!noStair.some(name => name.startsWith('HiveStair_')), 'stairType=none remove escada');
+  assert.ok(!noStair.some(name => name.startsWith('HiveJoint_')), 'hasConnectors=false remove junções');
+  assert.ok(!noStair.some(name => name.startsWith('HivePorch_')), 'glassRecess=0 remove varanda frontal');
+
+  const varanda = names({ varandaDepth: 1.5 });
+  assert.ok(varanda.some(name => name.startsWith('HiveVaranda_')), 'extensão de varanda');
+  assert.ok(varanda.some(name => name.startsWith('HiveVarandaRail')), 'guarda-corpo da varanda');
+
+  const spiral = names({ stairType: 'spiral' });
+  assert.ok(spiral.some(name => name.startsWith('HiveStairPole_')), 'pólo da escada espiral');
+});
+
+test('casa-colmeia: faces coplanares deslocadas (anti-flicker)', () => {
+  withHive(hiveParameters(), group => {
+    group.updateMatrixWorld(true);
+    const back = group.getObjectByName('HiveBack_q0_r0');
+    assert.ok(back instanceof Three.Mesh);
+    const backBox = new Three.Box3().setFromObject(back);
+    assert.ok(backBox.min.z > 0.005, `fundo coplanar com casca: ${backBox.min.z}`);
+    const rim = group.getObjectByName('HiveRim_q0_r0_F0');
+    assert.ok(rim instanceof Three.Mesh);
+    const rimBox = new Three.Box3().setFromObject(rim);
+    assert.ok(rimBox.max.z > hiveDefaults.cellDepth + 0.005, `aro não saliente: ${rimBox.max.z}`);
+  });
 });
 
 test('casa-colmeia: exporta GLB binário com malhas, nomes e triângulos (headless)', async () => {
