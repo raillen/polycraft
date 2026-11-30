@@ -288,7 +288,24 @@ async function startStudio(showToast: ShowToast) {
 
 const showToast = createToast();
 bindProjectFeedbackClose();
-void startStudio(showToast).catch(error => {
+
+const loadingOverlay = document.getElementById('loading-overlay');
+const loadingOverlayLabel = document.getElementById('loading-overlay-label');
+function hideLoadingOverlay() {
+  if (!loadingOverlay) return;
+  loadingOverlay.classList.add('is-hidden');
+  window.setTimeout(() => loadingOverlay.remove(), 320);
+}
+function setLoadingMessage(message: string) {
+  if (loadingOverlayLabel) loadingOverlayLabel.textContent = message;
+}
+
+void startStudio(showToast).then(() => {
+  hideLoadingOverlay();
+}).catch(error => {
   console.error('Erro na inicialização:', error);
+  if (loadingOverlayLabel) loadingOverlayLabel.textContent = 'Falha ao inicializar o estúdio.';
   showToast('Erro ao inicializar o motor 3D', true);
 });
+
+setLoadingMessage('Carregando geometria e controles…');

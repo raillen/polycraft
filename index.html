@@ -9,6 +9,13 @@
 <body>
 
   <div class="studio-workspace">
+    <div id="loading-overlay" class="loading-overlay" role="status" aria-live="polite" aria-label="Carregando o estúdio">
+      <div class="loading-overlay-card">
+        <div class="loading-spinner" aria-hidden="true"></div>
+        <p id="loading-overlay-label" class="loading-overlay-label">Carregando PolyCraft Studio…</p>
+        <p class="loading-overlay-hint">Preparando geometria, materiais e controles.</p>
+      </div>
+    </div>
 
     <main id="viewport-wrapper" class="studio-viewport">
       <canvas id="viewport-canvas" tabindex="0" aria-label="Visualização 3D do edifício" aria-describedby="viewport-controls-help"></canvas>
