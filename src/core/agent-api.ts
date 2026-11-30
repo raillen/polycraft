@@ -68,7 +68,12 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
   let building = generate(state.parameters);
 
   function generate(parameters: BuildingParameters) {
-    return generateBuilding(parameters, false, () => new Three.MeshBasicMaterial());
+    const generated = generateBuilding(parameters, false, () => new Three.MeshBasicMaterial());
+    // Sem render loop, as matrizes world dos grupos posicionados ficam stale;
+    // a introspecção geométrica depende delas.
+    generated.buildingGroup.updateMatrixWorld(true);
+    generated.smokeGroup.updateMatrixWorld(true);
+    return generated;
   }
 
   function commit(nextState: StudioState) {

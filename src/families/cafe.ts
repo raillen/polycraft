@@ -1,5 +1,5 @@
+import * as Three from 'three';
 import { createPlacedGroup } from '../building/architectural-parts';
-import { createBeveledBox } from '../building/geometry';
 import { buildLetterSign } from '../building/sign-font';
 import { getArchitectureOptions } from '../model/architecture';
 import { buildOutdoorSeating } from '../components/outdoor-seating';
@@ -14,17 +14,35 @@ export function assembleCafe(context: FamilyContext): AssemblyResult {
   return result;
 }
 
-// A vitrine comercial ocupa a fachada inteira; o letreiro ganha uma faixa
-// própria acima dela, garantindo leitura da rua sem bloquear o acesso.
+// O letreiro vive na faixa comercial (ShopFascia), a única banda livre da
+// fachada entre a vitrine e a cornija. As letras ficam à frente dela, sem
+// atravessar toldo, trim ou parapeito.
 function buildCafeFacadeSign(context: FamilyContext) {
   const architecture = getArchitectureOptions(context.parameters.architecture);
   if (!architecture.hasNeonSign) return;
-  if (context.buildingGroup.getObjectByName('SignPanel')) return;
-  const { parameters, materials, addPart, buildingGroup } = context;
-  const bandY = parameters.foundationHeight + parameters.floorHeight - 0.34;
-  const panelWidth = Math.min(parameters.width * 0.6, 4.2);
-  addPart(buildingGroup, createBeveledBox(panelWidth, 0.56, 0.1, 0.02), materials.frame,
-    [0, bandY, parameters.depth / 2 + 0.06], [0, 0, 0], 'SignPanel', false);
-  const letters = createPlacedGroup(context, [0, bandY, parameters.depth / 2 + 0.13]);
-  buildLetterSign(letters, 'SignLetter', architecture.signText, materials.signLetter ?? materials.white, 0.09);
+  const { parameters, materials, buildingGroup } = context;
+  buildingGroup.updateMatrixWorld(true);
+  const fascia = buildingGroup.getObjectByName('ShopFascia');
+  let bandY = parameters.foundationHeight + parameters.floorHeight - 0.535;
+  let bandHeight = 0.32;
+  let frontZ = parameters.depth / 2 + 0.14;
+  if (fascia) {
+    const box = new Three.Box3().setFromObject(fascia);
+    bandHeight = box.max.y - box.min.y;
+    frontZ = box.max.z + 0.03;
+    // A faixa útil é o que sobra entre o toldo (à frente) e a cornija/parapeito
+    // (acima). As letras são dimensionadas para caber nela sem atravessar nada.
+    let safeTop = box.max.y;
+    let safeBottom = box.min.y;
+    const trim = buildingGroup.getObjectByName('Floor_1_Trim');
+    const awning = buildingGroup.getObjectByName('ShopAwningStripe');
+    if (trim) safeTop = Math.min(safeTop, new Three.Box3().setFromObject(trim).min.y - 0.03);
+    if (awning) safeBottom = Math.max(safeBottom, new Three.Box3().setFromObject(awning).max.y + 0.03);
+    const safeHeight = Math.max(0.12, safeTop - safeBottom);
+    bandY = (safeTop + safeBottom) / 2;
+    bandHeight = safeHeight;
+  }
+  const letters = createPlacedGroup(context, [0, bandY, frontZ]);
+  buildLetterSign(letters, 'SignLetter', architecture.signText, materials.signLetter ?? materials.white,
+    Math.min(0.09, bandHeight / 5.2));
 }

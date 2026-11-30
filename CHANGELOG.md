@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.14 — 30/11/2026
+
+- Corrigido o letreiro da cafeteria: as letras agora vivem na faixa comercial livre entre toldo e cornija, dimensionadas para não atravessar toldo, trim ou parapeito em nenhuma variação.
+- Corrigidas as cadeiras externas: encostos voltados para fora, assentos afastados do tampo e pernas próprias; o pé do guarda-sol é partido no tampo para não atravessar a mesa.
+- Introspecção headless atualiza matrizes world antes de medir bounds/apoios/interseções (sem render loop).
+- Nova varredura exaustiva: 24 seeds da cafeteria validam geometria, letreiro, cadeiras, mesas e corredor de acesso (`tests/cafe-random.test.ts`).
+
 ## 0.2.0-alpha.13 — 30/11/2026
 
 - Implementado o **A07 · Cafeteria e Restaurante** como família própria (`cafe`), com frente comercial, vitrine, toldo, letreiro na fachada, mesas externas, guarda-sóis e receita validada.

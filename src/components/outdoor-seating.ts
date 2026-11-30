@@ -35,15 +35,25 @@ export function buildOutdoorSeating(context: BuildingContext) {
           [centerX, 0.74, rowZ], [0, 0, 0], `OutdoorTable_${suffix}`, false);
         addPart(buildingGroup, new Three.CylinderGeometry(0.05, 0.07, 0.72, 8), materials.frame,
           [centerX, 0.36, rowZ], [0, 0, 0], `OutdoorTableLeg_${suffix}`, false);
+        // Cadeiras de frente para a mesa: o encosto fica no lado externo,
+        // nunca cruzando o tampo ou o pé do guarda-sol.
         for (const chairSide of [-1, 1] as const) {
+          const chairX = centerX + chairSide * 0.78;
           addPart(buildingGroup, createBeveledBox(0.4, 0.05, 0.4, 0.015), materials.woodAccent,
-            [centerX + chairSide * 0.62, 0.45, rowZ], [0, 0, 0], `OutdoorChair_${suffix}_${chairSide < 0 ? 'A' : 'B'}`, false);
-          addPart(buildingGroup, createBeveledBox(0.4, 0.5, 0.05, 0.015), materials.woodAccent,
-            [centerX + chairSide * 0.62, 0.7, rowZ + 0.18], [0, 0, 0], `OutdoorChairBack_${suffix}_${chairSide < 0 ? 'A' : 'B'}`, false);
+            [chairX, 0.45, rowZ], [0, 0, 0], `OutdoorChair_${suffix}_${chairSide < 0 ? 'A' : 'B'}`, false);
+          addPart(buildingGroup, createBeveledBox(0.05, 0.5, 0.4, 0.015), materials.woodAccent,
+            [chairX + chairSide * 0.24, 0.7, rowZ], [0, 0, 0], `OutdoorChairBack_${suffix}_${chairSide < 0 ? 'A' : 'B'}`, false);
+          for (const legZ of [-0.16, 0.16] as const) {
+            addPart(buildingGroup, createBeveledBox(0.05, 0.45, 0.05, 0.01), materials.frame,
+              [chairX + chairSide * 0.15, 0.225, rowZ + legZ], [0, 0, 0], `OutdoorChairLeg_${suffix}_${chairSide < 0 ? 'A' : 'B'}_${legZ < 0 ? 'A' : 'B'}`, false);
+          }
         }
         if (cafe.umbrellas) {
-          addPart(buildingGroup, new Three.CylinderGeometry(0.035, 0.035, 2.2, 8), materials.frame,
-            [centerX, 1.1, rowZ], [0, 0, 0], `OutdoorUmbrellaPole_${suffix}`, false);
+          // O pé do guarda-sol é partido no tampo: não atravessa a mesa.
+          addPart(buildingGroup, new Three.CylinderGeometry(0.035, 0.045, 0.68, 8), materials.frame,
+            [centerX, 0.34, rowZ], [0, 0, 0], `OutdoorUmbrellaPoleLower_${suffix}`, false);
+          addPart(buildingGroup, new Three.CylinderGeometry(0.035, 0.035, 1.4, 8), materials.frame,
+            [centerX, 1.5, rowZ], [0, 0, 0], `OutdoorUmbrellaPoleUpper_${suffix}`, false);
           addPart(buildingGroup, new Three.ConeGeometry(1.05, 0.42, 8), materials.awningStripe ?? materials.white,
             [centerX, 2.3, rowZ], [0, 0, 0], `OutdoorUmbrella_${suffix}`, false);
         }
