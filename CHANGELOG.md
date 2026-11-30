@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.17 — 30/11/2026
+
+- Removido o letreiro procedural hardcoded **“LOJA”** que a vitrine comercial criava em `ShopLetter`. Era essa a segunda placa que se sobrepunha ao texto personalizado.
+- A vitrine mantém apenas a fascia (`ShopFascia`); qualquer letreiro agora vem exclusivamente do campo personalizado.
+- Regressões atualizadas: vitrine e alpendre não criam `ShopLetter`; placa sem texto não gera letreiro.
+
 ## 0.2.0-alpha.16 — 30/11/2026
 
 - **Texto de placa virou campo exclusivamente personalizado.** A geração procedural não sorteia mais palavras (`NEON`, `LOJA`, `CAFE`…); o padrão é vazio = sem letreiro.

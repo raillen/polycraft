@@ -120,7 +120,8 @@ test('vitrines e portas abertas ocupam vãos na parede e são exportadas no OBJ'
   assert.equal(balcony.intersectObjects(model.parts('WallPanel')).length, 0);
   assert.equal(balcony.intersectObjects(model.parts('BalconySlidingGlass')).length, 0);
   assert.ok(model.parts('ShopAwningStripe').length > 1);
-  assert.ok(model.parts('ShopLetter').length > 1);
+  assert.ok(model.parts('ShopFascia').length > 0);
+  assert.equal(model.parts('ShopLetter').length, 0);
   assert.ok(model.parts('ExternalStairTread').length > 1);
   const object = serializeWavefrontObject(model.group, 'cartoonTownhouse', new Date('2026-01-01T00:00:00Z'));
   assert.match(object, /\no ShopDisplayGlass\n/);

@@ -36,7 +36,7 @@ test('placa sem texto não gera letreiro', () => {
   try {
     let letters = 0;
     buildingGroup.traverse(object => {
-      if (object.name.startsWith('SignLetter')) letters++;
+      if (object.name.startsWith('SignLetter') || object.name === 'ShopLetter') letters++;
     });
     assert.equal(letters, 0);
   } finally {

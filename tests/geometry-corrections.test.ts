@@ -178,7 +178,8 @@ test('o alpendre substitui o toldo da vitrine e preserva o acesso comercial', ()
   });
   assert.ok(model.parts.some(part => part.name === 'PorchRoof'));
   assert.ok(model.parts.some(part => part.name === 'ShopSlidingGlass'));
-  assert.ok(model.parts.some(part => part.name === 'ShopLetter'));
+  assert.ok(model.parts.some(part => part.name === 'ShopFascia'));
+  assert.ok(model.parts.every(part => part.name !== 'ShopLetter'));
   assert.ok(model.parts.every(part => part.name !== 'ShopAwningStripe' && part.name !== 'ShopEntryStep'));
 });
 
