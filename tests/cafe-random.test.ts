@@ -27,6 +27,10 @@ test('variações aleatórias da cafeteria permanecem geometricamente válidas',
 
     const letters = parts.filter(part => part.name.startsWith('SignLetter'));
     assert.ok(letters.length > 0, `letreiro ausente na seed ${seed}`);
+    assert.ok(!parts.some(part => part.name === 'SignPanel'), `placa genérica duplicada na seed ${seed}`);
+    const letterTop = Math.max(...letters.map(part => part.bounds.max[1] ?? 0));
+    const letterBottom = Math.min(...letters.map(part => part.bounds.min[1] ?? 0));
+    assert.ok(letterTop - letterBottom < 0.45, `letreiros sobrepostos na seed ${seed}`);
     for (const obstacle of ['ShopFascia', 'Floor_1_Trim', 'ParapetF']) {
       if (!parts.some(part => part.name === obstacle)) continue;
       for (const letter of letters) {

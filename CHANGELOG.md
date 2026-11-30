@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0-alpha.15 — 30/11/2026
+
+- Corrigida a sobreposição de texto na placa da cafeteria: a família desliga o letreiro genérico de fachada e assume uma única placa comercial na faixa livre.
+- Regressão added: a varredura de seeds agora falha se houver placa genérica duplicada ou letreiros empilhados.
+
 ## 0.2.0-alpha.14 — 30/11/2026
 
 - Corrigido o letreiro da cafeteria: as letras agora vivem na faixa comercial livre entre toldo e cornija, dimensionadas para não atravessar toldo, trim ou parapeito em nenhuma variação.

@@ -8,7 +8,16 @@ import { assembleRectangular } from './rectangular';
 
 // Cafeteria/restaurante: frente comercial, toldo, letreiro e mesas externas.
 export function assembleCafe(context: FamilyContext): AssemblyResult {
-  const result = assembleRectangular(context);
+  // O letreiro genérico de fachada competiria com o letreiro comercial da
+  // cafeteria; a família desliga o genérico e assume a placa sozinha.
+  const suppressed: FamilyContext = {
+    ...context,
+    parameters: {
+      ...context.parameters,
+      architecture: { ...context.parameters.architecture, hasNeonSign: false },
+    },
+  };
+  const result = assembleRectangular(suppressed);
   buildCafeFacadeSign(context);
   buildOutdoorSeating(context);
   return result;
