@@ -44,6 +44,7 @@ export function buildRoofSign(
   adjustments: RoofAdjustment[],
 ) {
   const text = normalizeSignText(architecture.signText);
+  if (!text) return;
   const maximumWidth = Math.min(6.2, roof.width * 0.78);
   const preferredWidth = Math.min(getNaturalSignPanelWidth(text), maximumWidth);
   const outerEdgeZ = roof.depth / 2 + roof.overhang;
@@ -113,6 +114,7 @@ function createFacadeSignCandidate(
   centerHeight: number,
 ): FacadeSignCandidate | undefined {
   const text = normalizeSignText(architecture.signText);
+  if (!text) return undefined;
   const isHanging = architecture.signPlacement === 'hanging';
   const bottom = centerHeight - signPanelHeight / 2;
   const top = centerHeight + signPanelHeight / 2;

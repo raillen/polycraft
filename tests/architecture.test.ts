@@ -204,6 +204,7 @@ test('Casa Terraço tem sacada acessível, janelas de canto e cobertura equipada
 test('águas-furtadas, suportes técnicos, letreiro e alpendre funcionam com telhados de duas e quatro águas', () => {
   const options: Partial<ArchitectureOptions> = {
     hasDormers: true, hasElevatorTower: true, hasWaterTank: true, hasAntennas: true, hasNeonSign: true,
+    signText: 'TESTE',
     hasPorch: true, pergola: 'yard',
   };
   for (const roofType of ['gable', 'hip'] as const) {

@@ -5,7 +5,9 @@ export const signPlacements = ['roof', 'facade', 'hanging'] as const;
 export type SignPlacement = (typeof signPlacements)[number];
 
 export const maximumSignTextLength = 24;
-export const defaultSignText = 'NEON';
+// Texto de placa é sempre um campo personalizado: a geração procedural não
+// sorteia palavras. Vazio significa "sem letreiro".
+export const defaultSignText = '';
 
 export function normalizeSignText(value: string) {
   const normalized = value

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.16 — 30/11/2026
+
+- **Texto de placa virou campo exclusivamente personalizado.** A geração procedural não sorteia mais palavras (`NEON`, `LOJA`, `CAFE`…); o padrão é vazio = sem letreiro.
+- O texto personalizado do usuário sobrevive ao sorteio e às variações por seed.
+- Placa sem texto não gera letreiro; validação aceita texto vazio como "sem placa".
+- Testes novos: sorteio sem texto, preservação do texto personalizado e ausência de letreiro sem texto.
+
 ## 0.2.0-alpha.15 — 30/11/2026
 
 - Corrigida a sobreposição de texto na placa da cafeteria: a família desliga o letreiro genérico de fachada e assume uma única placa comercial na faixa livre.

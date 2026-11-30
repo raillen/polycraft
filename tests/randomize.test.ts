@@ -22,6 +22,8 @@ test('o sorteio cobre modelo, arquitetura e aparência sem alterar o shader', ()
     assert.ok(distinct(model.map(parameters => parameters[key])).size > 1, key);
   }
   for (const key of Object.keys(getArchitectureOptions()) as Array<keyof ReturnType<typeof getArchitectureOptions>>) {
+    // Letreiro é campo personalizado: não entra na cobertura do sorteio.
+    if (key === 'hasNeonSign' || key === 'signText') continue;
     assert.ok(distinct(architecture.map(options => options[key])).size > 1, key);
   }
   for (const [name, options] of Object.entries(optionValues)) {

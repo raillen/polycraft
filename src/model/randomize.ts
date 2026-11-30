@@ -1,6 +1,7 @@
 import { createSeededRandom, deriveSubSeeds, normalizeSeed } from '../core/seed';
 import type { ArchitectureOptions } from './architecture';
 import { normalizeCafe } from './cafe';
+import { isValidSignText } from './signs';
 import { chaletVariants, normalizeChalet } from './chalet';
 import type { FacadeWindowOptions } from './facade-window-options';
 import { optionValues } from './parameters';
@@ -158,7 +159,6 @@ function sampleArchitecture(
   const annexSide = choose(['none', 'none', 'left', 'right'] as const);
   const hasAnnexTerrace = annexSide !== 'none' && chance(0.57);
   const hasDetailedFacade = chance(0.74);
-  const hasNeonSign = chance(0.19);
   const canHaveRoofPergola = roofType === 'flat' || hasAnnexTerrace;
   const textures = ['inherit', 'inherit', ...optionValues.wallTexture] as const;
   const floorWallTextures: Partial<Record<number, BuildingParameters['wallTexture']>> = {};
@@ -193,8 +193,9 @@ function sampleArchitecture(
     hasWaterTank: chance(0.30),
     hasElevatorTower: chance(floors >= 3 ? 0.34 : 0.13),
     hasAntennas: chance(0.31),
-    hasNeonSign,
-    signText: choose(['NEON', 'LOJA', 'CAFE', 'BAR', 'CASA', 'STUDIO']),
+    // Letreiro não é sorteado: texto é campo personalizado do usuário.
+    hasNeonSign: false,
+    signText: '',
     signStyle: choose(signStyles),
     signPlacement: choose(signPlacements),
     hasPorch: chance(0.34),
@@ -245,6 +246,18 @@ export function randomizeStudioFromSeed(state: StudioState, seed: number): Studi
   if (Object.keys(facadeOptions).length) parameters.facadeWindowOptions = facadeOptions;
   else delete parameters.facadeWindowOptions;
   if (parameters.architecture) parameters.architecture = { ...parameters.architecture, weatheringSeed: subSeeds.wear };
+  // O letreiro personalized do usuário sobrevive ao sorteio; a geração não
+  // inventa palavras.
+  const previousArchitecture = state.parameters.architecture;
+  if (previousArchitecture?.hasNeonSign && isValidSignText(previousArchitecture.signText)) {
+    parameters.architecture = {
+      ...parameters.architecture,
+      hasNeonSign: true,
+      signText: previousArchitecture.signText,
+      signStyle: previousArchitecture.signStyle ?? 'neon',
+      signPlacement: previousArchitecture.signPlacement ?? 'facade',
+    };
+  }
   return {
     ...state,
     documentName: `Variação ${normalizedSeed}`,
@@ -380,7 +393,7 @@ export function randomizeCafe(parameters: BuildingParameters, seed: number): Bui
       hasCommercialGroundFloor: true,
       hasDetailedFacade: true,
       hasNeonSign: true,
-      signText: structure.choose(['CAFE', 'BISTRO', 'GRILL', 'DELI'] as const),
+      signText: isValidSignText(parameters.architecture?.signText) ? parameters.architecture!.signText! : 'CAFE',
       signStyle: 'neon',
       signPlacement: 'facade',
       facadeWear: 'light',

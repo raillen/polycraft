@@ -508,7 +508,7 @@ function validateArchitecture(value: unknown, floors: unknown, errors: Validatio
   validateNumber(value.facadeWearIntensity, 'params.architecture.facadeWearIntensity', { minimum: 0, maximum: 1.5 }, errors, true);
   validateNumber(value.facadeMossAmount, 'params.architecture.facadeMossAmount', { minimum: 0, maximum: 1 }, errors, true);
   validateNumber(value.weatheringSeed, 'params.architecture.weatheringSeed', { minimum: 1, maximum: 4_294_967_295, integer: true }, errors, true);
-  if (value.signText !== undefined && !isValidSignText(value.signText)) {
+  if (value.signText !== undefined && value.signText !== '' && !isValidSignText(value.signText)) {
     errors.push(message('params.architecture.signText', 'params.architecture.signText', 'Informe um texto com 1 a 24 caracteres suportados.'));
   }
   validateFloorTextures(value.floorWallTextures, floors, errors);

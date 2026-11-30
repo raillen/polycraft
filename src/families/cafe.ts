@@ -2,6 +2,7 @@ import * as Three from 'three';
 import { createPlacedGroup } from '../building/architectural-parts';
 import { buildLetterSign } from '../building/sign-font';
 import { getArchitectureOptions } from '../model/architecture';
+import { normalizeSignText } from '../model/signs';
 import { buildOutdoorSeating } from '../components/outdoor-seating';
 import type { AssemblyResult, FamilyContext } from '../core/asset-family';
 import { assembleRectangular } from './rectangular';
@@ -28,7 +29,7 @@ export function assembleCafe(context: FamilyContext): AssemblyResult {
 // atravessar toldo, trim ou parapeito.
 function buildCafeFacadeSign(context: FamilyContext) {
   const architecture = getArchitectureOptions(context.parameters.architecture);
-  if (!architecture.hasNeonSign) return;
+  if (!architecture.hasNeonSign || !normalizeSignText(architecture.signText)) return;
   const { parameters, materials, buildingGroup } = context;
   buildingGroup.updateMatrixWorld(true);
   const fascia = buildingGroup.getObjectByName('ShopFascia');
