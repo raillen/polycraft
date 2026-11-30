@@ -4,6 +4,7 @@ import { isPresetName } from './presets';
 import type { PresetName } from './presets';
 import { renderQualities, shaderModes } from './settings';
 import { isChaletVariant } from './chalet';
+import { hiveDetailSettings, hiveRanges, hiveStairLabels, hiveVariantLabels, hiveWallMaterialLabels } from './hive';
 import { capAsymmetryRange, mushroomRanges } from './mushroom-house';
 import { capFinishes } from './mushroom-palettes';
 import { isValidSignText, signPlacements, signStyles } from './signs';
@@ -86,7 +87,7 @@ const booleanKeys = [
 ] as const;
 
 const colorKeys = ['wall', 'accent', 'roof', 'frame', 'door', 'glass'] as const;
-const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe', 'barn'] as const;
+const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe', 'barn', 'hive'] as const;
 const legacyAliases = {
   hasArchDetails: 'hasArchitecturalDetails',
   hasAcUnits: 'hasAirConditioningUnits',
@@ -325,6 +326,7 @@ function validateParameters(value: unknown, errors: ValidationMessage[]): Buildi
   validateChalet(value.chalet, errors);
   validateCafe(value.cafe, errors);
   validateBarn(value.barn, errors);
+  validateHive(value.hive, errors);
   return errors.length > 0 ? undefined : value as unknown as BuildingParameters;
 }
 
@@ -459,6 +461,54 @@ function validateBarn(value: unknown, errors: ValidationMessage[]) {
     if (!allowed.has(key)) errors.push(message('params.barn.unknown', `params.barn.${key}`, 'Campo de celeiro desconhecido.'));
     if (value[key] !== undefined && typeof value[key] !== 'boolean') {
       errors.push(message('params.barn.boolean', `params.barn.${key}`, 'Valor booleano esperado.'));
+    }
+  }
+}
+
+const hiveIntegerKeys = new Set(['cellCount', 'seed']);
+const hiveVariants = Object.keys(hiveVariantLabels);
+const hiveWallMaterials = Object.keys(hiveWallMaterialLabels);
+const hiveDetails = Object.keys(hiveDetailSettings);
+const hiveStairs = Object.keys(hiveStairLabels);
+
+function isChoice(value: unknown, choices: readonly string[]): boolean {
+  return typeof value === 'string' && choices.includes(value);
+}
+
+// A receita hive não tem generatorId próprio: usa a versão de gerador padrão,
+// como celeiro, chalé e cafeteria, para não invalidar receitas já exportadas.
+function validateHive(value: unknown, errors: ValidationMessage[]) {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    errors.push(message('params.hive', 'params.hive', 'Configuração da casa-colmeia inválida.'));
+    return;
+  }
+  const allowed = new Set<string>([
+    ...Object.keys(hiveRanges), 'variant', 'wallMaterial', 'hasMullions', 'hasFloors', 'hasConnectors', 'stairType', 'detail',
+  ]);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) errors.push(message('params.hive.unknown', `params.hive.${key}`, 'Campo da casa-colmeia desconhecido.'));
+  }
+  for (const [key, rule] of Object.entries(hiveRanges)) {
+    validateNumber(value[key], `params.hive.${key}`, {
+      minimum: rule.min, maximum: rule.max, integer: hiveIntegerKeys.has(key),
+    }, errors, true);
+  }
+  if (value.variant !== undefined && !isChoice(value.variant, hiveVariants)) {
+    errors.push(message('params.hive.variant', 'params.hive.variant', 'Variante da colmeia inválida.'));
+  }
+  if (value.wallMaterial !== undefined && !isChoice(value.wallMaterial, hiveWallMaterials)) {
+    errors.push(message('params.hive.wallMaterial', 'params.hive.wallMaterial', 'Material das paredes inválido.'));
+  }
+  if (value.detail !== undefined && !isChoice(value.detail, hiveDetails)) {
+    errors.push(message('params.hive.detail', 'params.hive.detail', 'Nível de detalhe inválido.'));
+  }
+  if (value.stairType !== undefined && !isChoice(value.stairType, hiveStairs)) {
+    errors.push(message('params.hive.stairType', 'params.hive.stairType', 'Tipo de escada inválido.'));
+  }
+  for (const key of ['hasMullions', 'hasFloors', 'hasConnectors'] as const) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
+      errors.push(message('params.hive.boolean', `params.hive.${key}`, 'Valor booleano esperado.'));
     }
   }
 }

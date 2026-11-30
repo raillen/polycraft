@@ -87,6 +87,10 @@ function createPresetButton(preset: PresetName) {
     const icon = document.createElement('i');
     icon.className = 'ph ph-plant preset-organic-icon';
     artwork.append(icon);
+  } else if (preset === 'hiveHouse') {
+    const icon = document.createElement('i');
+    icon.className = 'ph ph-hexagon preset-organic-icon';
+    artwork.append(icon);
   }
   const selectedIcon = document.createElement('i');
   selectedIcon.className = 'ph-bold ph-check preset-checked';

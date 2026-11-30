@@ -4,9 +4,10 @@ import { createMeshOrientedBox, orientedBoxesIntersect } from '../building/obb';
 import { isAssetMesh } from '../building/parts';
 import { validateGeometryGroup } from './validation';
 import { serializeWavefrontObject } from '../export/serialize';
-import { barnSchema, cafeSchema, chaletSchema, mushroomSchema } from '../families/schemas';
+import { barnSchema, cafeSchema, chaletSchema, hiveSchema, mushroomSchema } from '../families/schemas';
 import type { FamilySchema } from '../families/schema';
 import { normalizeChalet } from '../model/chalet';
+import { hiveDefaults, normalizeHive } from '../model/hive';
 import { mushroomDefaults, normalizeMushroom } from '../model/mushroom-house';
 import { copyPreset, isPresetName } from '../model/presets';
 import type { PresetName } from '../model/presets';
@@ -32,6 +33,7 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'architecture.set', description: 'Aplica opções de arquitetura.', input: '{ options: object }' },
   { id: 'chalet.set', description: 'Aplica opções do chalé.', input: '{ options: object }' },
   { id: 'mushroom.set', description: 'Aplica opções orgânicas.', input: '{ options: object }' },
+  { id: 'hive.set', description: 'Aplica opções da casa-colmeia.', input: '{ options: object }' },
   { id: 'seed.apply', description: 'Reproduz uma variação pela seed.', input: '{ seed: number }' },
   { id: 'seed.randomize', description: 'Sorteia uma variação determinística.', input: '{ seed?: number }' },
   { id: 'scene.graph', description: 'Grafo de peças com bounds e triângulos.', input: '{}' },
@@ -51,6 +53,7 @@ export const commandSpecs: readonly CommandSpec[] = [
 const familySchemas: Record<string, FamilySchema> = {
   chalet: chaletSchema,
   mushroomHouse: mushroomSchema,
+  hiveHouse: hiveSchema,
   cafe: cafeSchema,
   barn: barnSchema,
 };
@@ -162,6 +165,10 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
       case 'mushroom.set': {
         if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'mushroom.invalid', message: 'Opções inválidas.' }] };
         return runCommand('parameters.set', { parameters: { mushroom: normalizeMushroom({ ...mushroomDefaults, ...state.parameters.mushroom, ...data.options }) } });
+      }
+      case 'hive.set': {
+        if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'hive.invalid', message: 'Opções inválidas.' }] };
+        return runCommand('parameters.set', { parameters: { hive: normalizeHive({ ...hiveDefaults, ...state.parameters.hive, ...data.options }) } });
       }
       case 'seed.apply': {
         const seed = data.seed;

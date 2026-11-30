@@ -3,6 +3,7 @@ import type { BarnParameters } from './barn';
 import type { CafeParameters } from './cafe';
 import type { ChaletParameters } from './chalet';
 import type { FacadeWindowOverrides } from './facade-window-options';
+import type { HiveParameters } from './hive';
 import type { MushroomHouseParameters } from './mushroom-house';
 import type { FacadeSide, WindowLayout } from './window-layout';
 
@@ -69,4 +70,5 @@ export interface BuildingParameters {
   chalet?: ChaletParameters;
   cafe?: CafeParameters;
   barn?: BarnParameters;
+  hive?: HiveParameters;
 }

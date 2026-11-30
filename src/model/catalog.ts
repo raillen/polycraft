@@ -10,6 +10,7 @@ export const presetCatalog = {
   cafeRestaurant: { name: 'Cafeteria & Restaurante', description: 'Vitrine, toldo, letreiro e mesas externas' },
   barn: { name: 'Celeiro', description: 'Cobertura gambrel, portão, feno e silo' },
   mushroomHouse: { name: 'Casa-cogumelo', description: 'Cobertura orgânica e vãos radiais' },
+  hiveHouse: { name: 'Casa-colmeia', description: 'Células hexagonais modulares e conectores de face' },
 } satisfies Record<PresetName, { name: string; description: string }>;
 
 interface AvailableAssetCategory {
@@ -30,7 +31,7 @@ type AssetCategory = AvailableAssetCategory | PlannedAssetCategory;
 export const assetCategories: readonly AssetCategory[] = [
   { identifier: 'buildings', name: 'Casas e prédios', status: 'available',
     presets: ['modernHouse', 'cartoonTownhouse', 'urbanBuilding', 'minimalLoft', 'terraceHouse', 'mountainChalet', 'cafeRestaurant', 'barn'] },
-  { identifier: 'organic', name: 'Arquitetura orgânica', status: 'available', presets: ['mushroomHouse'] },
+  { identifier: 'organic', name: 'Arquitetura orgânica', status: 'available', presets: ['mushroomHouse', 'hiveHouse'] },
   { identifier: 'props', name: 'Objetos de cena', status: 'planned' },
 ];
 

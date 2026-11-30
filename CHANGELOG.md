@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-alpha.20 — 30/11/2026
+
+- Implementada a **O06 · Casa-colmeia** como família orgânica própria (`hiveHouse`), **redesenhada a partir de referências reais** de arquitetura hexagonal modular: cada célula é um prisma hexagonal **deitado**, com a **face hexagonal voltada para a frente (+Z)** e a profundidade ao longo de Z; o favo organiza-se no **plano vertical** com a base plana apoiada no solo (variantes hexagonal, agrupada e alveolar; 1–20 células).
+- **Vidro que toma a abertura inteira.** A frente de cada célula recebe vidro hexagonal completo com caixilhos finos, ou ripado de madeira, brise horizontal, jardim com jardineira e plantas, ou painel sólido — **propriedades por célula**, determinísticas por seed e pelas proporções `glassRatio`/`gardenRatio`. Um aro de madeira grosso contorna cada abertura; a casca lateral e o fundo fecham o prisma. A célula de entrada (mais baixa) tem porta de vidro.
+- Controles por schema (variante, raio, células, profundidade, aro, casca, proporções de vidro/jardim, material madeira/cerâmica, caixilhos, piso, LOD e seed); comando `hive.set` e `family.control.set` no registro; UI na aba Geometria com campos retangulares ocultos, como a casa-cogumelo.
+- Motor Tiling + Instancing: geometria compartilhada entre peças idênticas e LOD monotônico (compact < standard < high) sem eliminar células nem a abertura frontal; ripas/brises/caixilhos/piso recortados dentro do hexágono.
+- Receita aninhada `hive` validada na borda (ranges, enums, booleanos, campos desconhecidos); seed determinística (mulberry32); exportação OBJ, JSON e GLB binário.
+- Testes headless (`tests/hive.test.ts`, `tests/hive-commands.test.ts`): abertura frontal (vidro fino em Z, largo em XY, na frente), vidro cobrindo a abertura inteira, fachada por célula, base apoiada, variantes conectadas, LOD, determinismo, receita inválida rejeitada e GLB headless. Suíte 193/193 e build verdes.
+- Verificação WebGL por `scripts/verify-hive-browser.ts` (catálogo, regeneração por controles, proporções de fachada, exports e regressão dos presets). Capturas em `verification/hive/`; referências reais em `docs/architecture/references/o06-ref-*.png`. A sessão gráfica depende de memória disponível (renderer software); revisores visuais externos foram acionados mas as rotas de subagentes estavam indisponíveis nesta sessão.
+
 ## 0.2.0-alpha.19 — 30/11/2026
 
 - **Interseções por caixa orientada (OBB).** `scene.intersections` e o gerador de postes usam a mesma regra SAT em `src/building/obb.ts`. O AABB de águas rotacionadas e do toldo inclinado do alpendre gerava falsos positivos; agora a auditoria mede o volume real da peça.

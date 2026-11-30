@@ -12,6 +12,7 @@ import { bindChaletControls } from './chalet-controls';
 import { bindBalconySides } from './balcony-sides';
 import { elementById } from './elements';
 import { bindFacadeWindowOptions } from './facade-window-options';
+import { bindHiveControls } from './hive-controls';
 import { bindInspectorTabs } from './inspector-tabs';
 import { bindNumericParameter } from './numeric-parameter';
 import { bindMushroomControls } from './mushroom-controls';
@@ -90,6 +91,14 @@ export function bindInspector(actions: InspectorActions) {
       return changed;
     },
   });
+  const refreshHive = bindHiveControls({
+    getParameters: () => actions.getState().parameters,
+    setParameters: parameters => {
+      const changed = actions.setParameters(parameters);
+      refresh();
+      return changed;
+    },
+  });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
@@ -115,6 +124,7 @@ export function bindInspector(actions: InspectorActions) {
     refreshChalet();
     refreshCafe();
     refreshBarn();
+    refreshHive();
     refreshAvailability(state.parameters);
     refreshWindows();
     refreshFacadeAccessories();

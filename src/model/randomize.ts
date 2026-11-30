@@ -5,6 +5,7 @@ import { normalizeCafe } from './cafe';
 import { isValidSignText } from './signs';
 import { chaletVariants, normalizeChalet } from './chalet';
 import type { FacadeWindowOptions } from './facade-window-options';
+import { randomizeHive } from './hive';
 import { optionValues } from './parameters';
 import type { BuildingParameters } from './parameters';
 import { palettes } from './presets';
@@ -46,6 +47,13 @@ export function randomizeBuilding(
       ...parametersOrRandom,
       colors: { ...parametersOrRandom.colors },
       mushroom: randomizeMushroom(parametersOrRandom.mushroom, random),
+    };
+  }
+  if (parametersOrRandom.hive) {
+    return {
+      ...parametersOrRandom,
+      colors: { ...parametersOrRandom.colors },
+      hive: randomizeHive(parametersOrRandom.hive, random),
     };
   }
   return createBuildingVariation(createSampler(random));
@@ -214,6 +222,15 @@ export function randomizeStudioFromSeed(state: StudioState, seed: number): Studi
   const facade = createSampler(createSeededRandom(subSeeds.facade));
   const { chance } = sampler;
   if (state.parameters.mushroom) {
+    return {
+      ...state,
+      documentName: `Variação ${normalizedSeed}`,
+      seed: normalizedSeed,
+      isVariation: true,
+      parameters: randomizeBuilding(state.parameters, createSeededRandom(subSeeds.props)),
+    };
+  }
+  if (state.parameters.hive) {
     return {
       ...state,
       documentName: `Variação ${normalizedSeed}`,

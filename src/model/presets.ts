@@ -1,4 +1,5 @@
 import type { AssetColors, BuildingParameters } from './parameters';
+import { hiveDefaults } from './hive';
 import { mushroomDefaults } from './mushroom-house';
 
 export const palettes = [
@@ -417,6 +418,28 @@ export const presets = {
     colors: { wall: '#f0dfbb', accent: '#9b8262', roof: '#a64230', frame: '#5c3828', door: '#9b572e', glass: '#a9d8cf' },
     mushroom: { ...mushroomDefaults },
   },
+  hiveHouse: {
+    ...minimalLoft,
+    floors: 1,
+    width: 9,
+    depth: 9,
+    floorHeight: 3.2,
+    foundationHeight: 0.22,
+    hasChimney: false,
+    hasSolarPanels: false,
+    hasAwning: false,
+    hasFlowerBoxes: false,
+    hasArchitecturalDetails: false,
+    balconyType: 'none',
+    wallTexture: 'wood',
+    basePadding: 3,
+    textureStrength: 0.9,
+    showBase: false,
+    showFoliage: false,
+    glassOpacity: 0.3,
+    colors: { wall: '#c99a5b', accent: '#9b8262', roof: '#a64230', frame: '#7a4a28', door: '#9b572e', glass: '#8fbdb7' },
+    hive: { ...hiveDefaults },
+  },
 } satisfies Record<string, BuildingParameters>;
 
 export type PresetName = keyof typeof presets;
@@ -437,6 +460,7 @@ export function copyPreset(presetName: PresetName): BuildingParameters {
   if (facadeWindowOptions) parameters.facadeWindowOptions = structuredClone(facadeWindowOptions);
   if (balconySides) parameters.balconySides = [...balconySides];
   if (preset.mushroom) parameters.mushroom = structuredClone(preset.mushroom);
+  if (preset.hive) parameters.hive = structuredClone(preset.hive);
   if (preset.chalet) parameters.chalet = { ...preset.chalet };
   if (preset.cafe) parameters.cafe = { ...preset.cafe };
   if (preset.barn) parameters.barn = { ...preset.barn };

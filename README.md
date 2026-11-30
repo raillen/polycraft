@@ -73,6 +73,8 @@ Os campos retangulares que não se aplicam ficam ocultos apenas para esse modelo
 
 Consulte a [ficha da Casa-cogumelo](docs/mushroom-house.md) e a [especificação das oito fases](docs/mushroom-decoration.md) para limites e pendências.
 
+Na mesma categoria, **Casa-colmeia** monta módulos hexagonais **deitados**, com a face hexagonal voltada para a frente e a profundidade para trás, num favo vertical apoiado no solo. A abertura frontal recebe **vidro inteiro** com caixilhos, ripado, brise, jardim ou painel sólido, por célula; um aro de madeira contorna cada abertura. Os controles ficam na aba **Geometria**; o comando `hive.set` expõe as mesmas opções por código. Consulte a [ficha da Casa-colmeia](docs/hive-house.md).
+
 ## Shaders
 
 O menu de shaders inclui **Realistic Low Poly**, **Matcap Studio**, **X-Ray / Cutaway**, **Paper / Sketch**, **Pixel / Dither** e **Triplanar PBR**, além do PBR Studio e dos modos estilizados existentes. A auditoria e os planos estão em [Shaders e renderização](docs/shaders.md).

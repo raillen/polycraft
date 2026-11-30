@@ -21,7 +21,7 @@
 | **Total de entradas** | **72** | **9** | **63** |
 | **Catálogo de 60 arquétipos** | **60** | **4** | **56** |
 
-Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo (O04) e o Chalé de montanha (A02) são as fichas do catálogo já implementadas.
+Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo (O04), a Casa-colmeia (O06) e o Chalé de montanha (A02) são as fichas do catálogo já implementadas.
 
 ## Prioridade 0 — Controle por code agent, API pública e MCP
 
@@ -532,7 +532,7 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 ### Orgânicas e biomiméticas
 
-**Fichas:** 10 · **Implementadas:** 1 · **Pendentes:** 9 · [Guia](docs/architecture/EXPERIMENTAL.md#orgânicas-e-biomiméticas)
+**Fichas:** 10 · **Implementadas:** 2 · **Pendentes:** 8 · [Guia](docs/architecture/EXPERIMENTAL.md#orgânicas-e-biomiméticas)
 
 #### O01 · Casa-concha espiral
 
@@ -593,14 +593,16 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 #### O06 · Casa-colmeia
 
-**Estado:** planejado · **Complexidade:** média · **Ficha:** [O06](docs/architecture/EXPERIMENTAL.md#o06--casa-colmeia)
+**Estado:** implementado · **Complexidade:** média · **Ficha:** [O06](docs/architecture/EXPERIMENTAL.md#o06--casa-colmeia)
 
-- [ ] **Volume e planta:** grade hexagonal, 1–20 células e níveis.
-- [ ] **Cobertura e estrutura:** painéis, conectores e divisórias removíveis.
-- [ ] **Fachada, vãos e acessos:** portas alinhadas e acessos entre células.
-- [ ] **Materiais e PBR:** madeira, vidro e cerâmica.
-- [ ] **Encaixes e colisões:** células ligadas e acessos desobstruídos.
-- [ ] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
+- [x] **Volume e planta:** favo hexagonal no plano vertical, face frontal (+Z), 1–20 células e profundidade paramétrica.
+- [x] **Cobertura e estrutura:** casca lateral, aro e fundo por célula; base plana apoiada no solo.
+- [x] **Fachada, vãos e acessos:** vidro inteiro / ripado / brise / jardim / sólido por célula; porta de vidro na entrada.
+- [x] **Materiais e PBR:** madeira, vidro, cerâmica e folhagem.
+- [x] **Encaixes e colisões:** células conectadas, recortes dentro do hexágono, sem peças flutuantes.
+- [x] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
+- [ ] **Interiores mobiliados além do piso.**
+- [ ] **Ripado lateral real e terraços verdes abundantes como nas referências.**
 
 #### O07 · Pavilhão de casca fluida
 
@@ -1025,7 +1027,7 @@ Estes estilos aparecem no pacote de expansão, mas ainda não têm ficha complet
 - [x] **A0:** reconciliar Casa Terraço, encaixes, GLB e Realistic Low Poly na main.
 - [ ] **A1:** A07 cafeteria, A19 celeiro e F08 taverna (A02 chalé concluído).
 - [ ] **A2:** A01 mansão, A04 medieval, A20 galpão e A09 torre.
-- [ ] **A3:** O04 concluída; faltam O06 colmeia e S01 cápsula.
+- [ ] **A3:** O04 e O06 concluídas; falta S01 cápsula.
 - [ ] **A4:** O02 casa enterrada, O01 concha, S05 biodomo e S04 base marciana.
 - [ ] **A5:** A25 catedral, F05 castelo flutuante, S06 base submarina e S09 estação orbital.
 - [ ] **Transversais:** materiais por elemento, animação, exportações, sprites e interiores.

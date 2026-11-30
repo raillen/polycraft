@@ -1,6 +1,8 @@
 import { normalizeBarn } from '../model/barn';
 import { normalizeCafe } from '../model/cafe';
 import { chaletVariants, normalizeChalet } from '../model/chalet';
+import { hiveDefaults, hiveRanges, hiveVariantLabels, hiveWallMaterialLabels, normalizeHive } from '../model/hive';
+import type { HiveDetail, HiveVariant, HiveWallMaterial } from '../model/hive';
 import { capAsymmetryRange, mushroomDefaults, mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
 import { capFinishes } from '../model/mushroom-palettes';
 import type { BuildingParameters } from '../model/parameters';
@@ -183,5 +185,98 @@ export const barnSchema: FamilySchema = {
       read: parameters => parameters.barn?.crossBraces === true,
       write: (parameters, value) => ({ ...parameters, barn: normalizeBarn({ ...parameters.barn, crossBraces: value }) }),
     },
+  ],
+};
+
+const hiveNumericLabels: Record<string, string> = {
+  cellRadius: 'Raio da célula (m)', cellCount: 'Quantidade de células', cellDepth: 'Profundidade da célula (m)',
+  rimThickness: 'Espessura do aro (m)', wallThickness: 'Espessura da casca (m)',
+  glassRatio: 'Proporção de vidro', gardenRatio: 'Proporção de jardim', seed: 'Semente',
+};
+
+const hiveDetailLabels: Record<HiveDetail, string> = {
+  compact: 'Compacto (LOD simplificado)', standard: 'Padrão', high: 'Alto detalhe',
+};
+const hiveVariantOptions = Object.entries(hiveVariantLabels).map(([value, label]) => ({ value, label }));
+const hiveWallMaterialOptions = Object.entries(hiveWallMaterialLabels).map(([value, label]) => ({ value, label }));
+const hiveDetailOptions = Object.entries(hiveDetailLabels).map(([value, label]) => ({ value, label }));
+const hiveToggleLabels = {
+  hasMullions: 'Caixilhos no vidro',
+  hasFloors: 'Piso interno',
+} as const;
+
+// Guardas de enum contra os rótulos do contrato: o write só aplica valores
+// declarados antes de normalizar, como nos demais schemas de família.
+function isHiveVariant(value: string): value is HiveVariant {
+  return Object.hasOwn(hiveVariantLabels, value);
+}
+
+function isHiveWallMaterial(value: string): value is HiveWallMaterial {
+  return Object.hasOwn(hiveWallMaterialLabels, value);
+}
+
+function isHiveDetail(value: string): value is HiveDetail {
+  return Object.hasOwn(hiveDetailLabels, value);
+}
+
+export const hiveSchema: FamilySchema = {
+  id: 'hiveHouse',
+  controls: [
+    {
+      kind: 'select',
+      id: 'hive-variant',
+      label: 'Variante da colmeia',
+      options: hiveVariantOptions,
+      read: parameters => normalizeHive({ ...hiveDefaults, ...parameters.hive }).variant,
+      write: (parameters, value) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, variant: isHiveVariant(value) ? value : 'clustered' }),
+      }),
+    },
+    ...Object.entries(hiveRanges).map(([key, range]) => ({
+      kind: 'number' as const,
+      id: `hive-${key}`,
+      label: hiveNumericLabels[key] ?? key,
+      min: range.min,
+      max: range.max,
+      step: range.step,
+      read: (parameters: BuildingParameters) => normalizeHive({ ...hiveDefaults, ...parameters.hive })[key as keyof typeof hiveRanges],
+      write: (parameters: BuildingParameters, value: number) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, [key]: value }),
+      }),
+    })),
+    {
+      kind: 'select',
+      id: 'hive-wallMaterial',
+      label: 'Material das paredes',
+      options: hiveWallMaterialOptions,
+      read: parameters => normalizeHive({ ...hiveDefaults, ...parameters.hive }).wallMaterial,
+      write: (parameters, value) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, wallMaterial: isHiveWallMaterial(value) ? value : 'wood' }),
+      }),
+    },
+    {
+      kind: 'select',
+      id: 'hive-detail',
+      label: 'Nível de detalhe da malha',
+      options: hiveDetailOptions,
+      read: parameters => normalizeHive({ ...hiveDefaults, ...parameters.hive }).detail ?? 'standard',
+      write: (parameters, value) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, detail: isHiveDetail(value) ? value : 'standard' }),
+      }),
+    },
+    ...(['hasMullions', 'hasFloors'] as const).map(key => ({
+      kind: 'toggle' as const,
+      id: `hive-${key}`,
+      label: hiveToggleLabels[key],
+      read: (parameters: BuildingParameters) => normalizeHive({ ...hiveDefaults, ...parameters.hive })[key],
+      write: (parameters: BuildingParameters, value: boolean) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, [key]: value }),
+      }),
+    })),
   ],
 };

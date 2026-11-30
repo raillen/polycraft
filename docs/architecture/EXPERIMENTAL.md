@@ -2,7 +2,7 @@
 
 [Índice](README.md) · [Fundação arquitetônica](FUNDACAO.md) · [Referências](REFERENCIAS.md)
 
-**Estado: planejado.** Fichas para modelos 3D procedurais, não projetos de engenharia ou construção real. Todos os parâmetros são sugestões de partida; cada família deve ter uma receita determinística, protótipo visual, LOD, testes e exportação antes de entrar no catálogo disponível. Os modelos compostos reutilizam os geradores de props e ambientes existentes no plano P0–P4. A exceção é **O04 · Casa-cogumelo**, já integrada ao editor.
+**Estado: planejado.** Fichas para modelos 3D procedurais, não projetos de engenharia ou construção real. Todos os parâmetros são sugestões de partida; cada família deve ter uma receita determinística, protótipo visual, LOD, testes e exportação antes de entrar no catálogo disponível. Os modelos compostos reutilizam os geradores de props e ambientes existentes no plano P0–P4. As exceções são **O04 · Casa-cogumelo** e **O06 · Casa-colmeia**, já integradas ao editor.
 
 ## Orgânicas e biomiméticas
 
@@ -54,6 +54,7 @@
 
 ### O06 · Casa-colmeia
 
+- **Estado:** implementada no editor como **Casa-colmeia** (`hiveHouse`), com receita aninhada, materiais, LOD e GLB próprios. Janela, porta e passagens são recortes na parede; divisórias internas sempre presentes.
 - **Variantes:** Hexagonal, agrupada, alveolar.
 - **Controles iniciais:** Raio 2–6 m; células 1–20; níveis (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Grade hexagonal, painéis e conectores de faces; retirar divisórias entre células ligadas.

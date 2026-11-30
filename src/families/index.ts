@@ -2,6 +2,7 @@ import { registerAssetFamily } from '../core/asset-family';
 import { assembleBarn } from './barn';
 import { assembleCafe } from './cafe';
 import { assembleChalet } from './chalet';
+import { assembleHive } from './hive';
 import { assembleMushroom } from './mushroom';
 import { assembleRectangular } from './rectangular';
 
@@ -11,6 +12,12 @@ registerAssetFamily({
   name: 'Casa-cogumelo',
   matches: parameters => Boolean(parameters.mushroom),
   assemble: assembleMushroom,
+});
+registerAssetFamily({
+  id: 'hiveHouse',
+  name: 'Casa-colmeia',
+  matches: parameters => Boolean(parameters.hive),
+  assemble: assembleHive,
 });
 registerAssetFamily({
   id: 'chalet',
