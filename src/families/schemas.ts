@@ -1,8 +1,8 @@
 import { normalizeBarn } from '../model/barn';
 import { normalizeCafe } from '../model/cafe';
 import { chaletVariants, normalizeChalet } from '../model/chalet';
-import { hiveDefaults, hiveRanges, hiveVariantLabels, hiveWallMaterialLabels, normalizeHive } from '../model/hive';
-import type { HiveDetail, HiveVariant, HiveWallMaterial } from '../model/hive';
+import { hiveDefaults, hiveRanges, hiveStairLabels, hiveVariantLabels, hiveWallMaterialLabels, normalizeHive } from '../model/hive';
+import type { HiveDetail, HiveStair, HiveVariant, HiveWallMaterial } from '../model/hive';
 import { capAsymmetryRange, mushroomDefaults, mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
 import { capFinishes } from '../model/mushroom-palettes';
 import type { BuildingParameters } from '../model/parameters';
@@ -206,7 +206,7 @@ const hiveToggleLabels = {
   hasFloors: 'Piso interno',
   hasConnectors: 'Ligações entre células',
 } as const;
-const hiveStairOptions = Object.entries(hiveStairLabels).map(([value, label]) => ({ value, label }));
+const hiveStairOptions = Object.entries(hiveStairLabels).map(([value, label]) => ({ value, label: label as string }));
 
 // Guardas de enum contra os rótulos do contrato: o write só aplica valores
 // declarados antes de normalizar, como nos demais schemas de família.
