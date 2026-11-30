@@ -44,7 +44,7 @@ API de consulta sobre o `buildingGroup` e o estado:
 - `scene.part(name)` — bounds, bbox local/world, vértices, normais, UVs, material.
 - `scene.query({ namePrefix, material, minTris, bounds })` — filtro de peças.
 - `scene.supports(name)` — superfícies abaixo/acima, contato, folga.
-- `scene.intersections(nameA, nameB)` / `scene.raycast(origin, direction)` / `scene.section(plane)`.
+- `scene.intersections(nameA, nameB)` — caixas orientadas (OBB), sem falso positivo de peça rotacionada; mesma regra do gerador em `src/building/obb.ts`. / `scene.raycast(origin, direction)` / `scene.section(plane)`.
 - `scene.metrics()` — tris, peças, bytes, draw calls estimados, materiais únicos.
 - `scene.validate()` — issues geométricos tipados (apoio, interseção, normal, UV).
 

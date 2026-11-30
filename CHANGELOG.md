@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.19 — 30/11/2026
+
+- **Interseções por caixa orientada (OBB).** `scene.intersections` e o gerador de postes usam a mesma regra SAT em `src/building/obb.ts`. O AABB de águas rotacionadas e do toldo inclinado do alpendre gerava falsos positivos; agora a auditoria mede o volume real da peça.
+- **Porta do feno na face frontal real da cobertura.** No gambrel ela fica no plano do beiral; nos demais telhados, na parede da empena — sem flutuar à frente da fachada. A roldana saliente que atravessava a borda do telhado foi removida.
+- **Postes da varanda conferidos pelo volume completo.** O raycast central pode escapar da borda de um telhado; a caixa do poste agora é testada contra os obstáculos suspensos com a mesma regra OBB, sem descartar postes que apenas passam perto de uma água rotacionada.
+- Regressões novas: teste unitário de OBB (`tests/obb.test.ts`), porta do feno por tipo de cobertura, falso positivo de água rotacionada via comandos e varredura de seeds reportadas (3352879382, 3591455047, 3138915095). Auditoria de acessórios × estrutura limpa nos 9 presets.
+
 ## 0.2.0-alpha.18 — 30/11/2026
 
 - Implementado o **A19 · Celeiro** como família própria (`barn`), com cobertura **gambrel** nova, portão com travessas em X, porta do feno na face da cobertura e silo anexo apoiado fora do volume do telhado.

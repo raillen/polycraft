@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { Box3, MeshBasicMaterial } from 'three';
 import { disposeBuildingGeometry, generateBuilding, getBuildingStatistics } from '../src/building/generate';
 import { createBuildingMaterials } from '../src/building/materials';
+import { createAgentStudio } from '../src/core/agent-api';
 import { copyPreset } from '../src/model/presets';
 import { randomizeChalet } from '../src/model/randomize';
 import { parseStudioDocument, serializeRecipeDocument } from '../src/model/recipe-document';
@@ -146,5 +147,22 @@ test('as variantes A-frame e refúgio geram sem erro', () => {
   } finally {
     disposeBuildingGeometry(refugeResult.buildingGroup, refugeResult.smokeGroup);
     refugeResult.material.dispose();
+  }
+});
+
+test('postes da varanda não cruzam coberturas nas seeds reportadas', () => {
+  const studio = createAgentStudio('mountainChalet');
+  const structure = /(Wall|Roof|Gable|Gambrel|Parapet|Trim|Fascia|Awning|Downspout|Gutter|Hip|Shed|Eave)/;
+  for (const seed of [3352879382, 3591455047, 3138915095, 7919, 15838, 23757]) {
+    assert.ok(studio.runCommand('seed.apply', { seed }).ok);
+    const parts = studio.runCommand('scene.graph').result as { name: string }[];
+    const posts = parts.filter(part => /^VerandaPost_\d+$/.test(part.name));
+    const structures = parts.filter(part => structure.test(part.name) && !part.name.startsWith('VerandaPost'));
+    for (const post of posts) {
+      for (const structurePart of structures) {
+        const hit = studio.runCommand('scene.intersections', { a: post.name, b: structurePart.name }).result;
+        assert.equal(hit, false, `seed ${seed}: ${post.name} cruza ${structurePart.name}`);
+      }
+    }
   }
 });

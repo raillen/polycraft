@@ -1,5 +1,6 @@
 import * as Three from 'three';
 import { disposeBuildingGeometry, estimateModelMegabytes, generateBuilding, getBuildingStatistics } from '../building/generate';
+import { createMeshOrientedBox, orientedBoxesIntersect } from '../building/obb';
 import { isAssetMesh } from '../building/parts';
 import { validateGeometryGroup } from './validation';
 import { serializeWavefrontObject } from '../export/serialize';
@@ -37,7 +38,7 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'scene.part', description: 'Detalhes de uma peça pelo nome.', input: '{ name: string }' },
   { id: 'scene.query', description: 'Filtra peças por prefixo de nome.', input: '{ namePrefix?: string }' },
   { id: 'scene.supports', description: 'Superfície de apoio abaixo de uma peça.', input: '{ name: string }' },
-  { id: 'scene.intersections', description: 'Interseção de bounds entre duas peças.', input: '{ a: string, b: string }' },
+  { id: 'scene.intersections', description: 'Interseção de caixas orientadas (OBB) entre duas peças.', input: '{ a: string, b: string }' },
   { id: 'scene.raycast', description: 'Raycast na cena.', input: '{ origin: [x,y,z], direction: [x,y,z] }' },
   { id: 'scene.metrics', description: 'Métricas de geometria e materiais.', input: '{}' },
   { id: 'scene.validate', description: 'Validação geométrico tipada.', input: '{}' },
@@ -88,6 +89,12 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
     const object = building.buildingGroup.getObjectByName(name);
     if (!object) return undefined;
     return new Three.Box3().setFromObject(object);
+  }
+
+  function orientedBox(name: string) {
+    const object = building.buildingGroup.getObjectByName(name);
+    if (!(object instanceof Three.Mesh)) return undefined;
+    return createMeshOrientedBox(object);
   }
 
   function graph() {
@@ -189,10 +196,10 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         return { ok: true, result: supports(name) ?? null };
       }
       case 'scene.intersections': {
-        const a = typeof data.a === 'string' ? partBox(data.a) : undefined;
-        const b = typeof data.b === 'string' ? partBox(data.b) : undefined;
+        const a = typeof data.a === 'string' ? orientedBox(data.a) : undefined;
+        const b = typeof data.b === 'string' ? orientedBox(data.b) : undefined;
         if (!a || !b) return { ok: false, errors: [{ code: 'part.missing', message: 'Peça ausente.' }] };
-        return { ok: true, result: a.intersectsBox(b) };
+        return { ok: true, result: orientedBoxesIntersect(a, b) };
       }
       case 'scene.raycast': {
         const origin = data.origin;

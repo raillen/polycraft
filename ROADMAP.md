@@ -188,7 +188,7 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 - [x] **Cobertura e estrutura:** duas águas e A-frame, beirais largos, suportes, cumeeira fechada e mansarda.
 - [x] **Fachada, vãos e acessos:** madeira, pedra, janelas, porta, varanda envolvente com postes e janela da cumeeira.
 - [x] **Materiais e PBR:** madeira, pedra, telha e vidro, com mapas PBR e desgaste.
-- [x] **Encaixes e colisões:** telhado cobre as paredes, cumeeira fechada e acesso apoiado.
+- [x] **Encaixes e colisões:** telhado cobre as paredes, cumeeira fechada, acesso apoiado e postes da varanda sem atravessar coberturas (conferência OBB por seed).
 - [x] **Receita, GLB e testes:** parâmetros, seed, variações, exportação e regressões.
 - [ ] **LODs automáticos.**
 - [ ] **Terreno inclinado e fundação escalonada.**
@@ -398,7 +398,7 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 - [x] **Cobertura e estrutura:** gambrel e duas águas, travessas e silo apoiado.
 - [x] **Fachada, vãos e acessos:** portão amplo, porta do feno e travessas em X.
 - [x] **Materiais e PBR:** madeira, telha, metal e concreto.
-- [x] **Encaixes e colisões:** portão sem obstrução, cobertura fechada e silo fora do volume.
+- [x] **Encaixes e colisões:** portão sem obstrução, cobertura fechada, silo fora do volume e porta do feno na face real da cobertura.
 - [ ] **LODs automáticos.**
 - [x] **Receita, GLB e testes:** parâmetros, seed, exportação e WebGL.
 

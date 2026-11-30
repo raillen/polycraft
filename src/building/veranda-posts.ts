@@ -1,10 +1,13 @@
 import * as Three from 'three';
 import { createBeveledBox } from './geometry';
+import { createAxisAlignedOrientedBox, createMeshOrientedBox, orientedBoxesIntersect } from './obb';
+import type { OrientedBox } from './obb';
 import type { BuildingContext, FloorPlacement } from './parts';
 import { getBalconyWings } from './placement';
 
 const decorativeHit = /Rail|Handrail|BotRail|Glass|Window|Door|Shutter|Flower|Plant|Pot|Smoke|EaveBracket|GableWindow|Muntin|Curtain|Bollard|StepStone/;
 const overheadHit = /Roof|Porch|Awning|Canopy|Parapet|Gutter|Dormer|Chimney|Skylight|Pergola|Slab|Deck/;
+const supportSurface = /BalconySlab|BalconyDeck|GroundDeck/;
 const wallHit = /Wall|Facade|Foundation|Ledge|Pillar|Post|Trim|Frieze|Corner/;
 
 // Postes da varanda do chalé: cada poste nasce na primeira superfície de apoio
@@ -15,6 +18,19 @@ export function buildChaletVerandaPosts(context: BuildingContext, floors: readon
   const raycaster = new Three.Raycaster();
   const down = new Three.Vector3(0, -1, 0);
   let postSerial = 0;
+
+  // O raycast central pode escapar da borda de um telhado mesmo quando o
+  // volume do poste o toca; por isso conferimos a caixa completa do poste.
+  // Caixas orientadas evitam descartar postes que apenas passam perto de
+  // uma água rotacionada sem tocá-la.
+  buildingGroup.updateMatrixWorld(true);
+  const obstacles: OrientedBox[] = [];
+  buildingGroup.traverse(object => {
+    if (!(object instanceof Three.Mesh)) return;
+    if (!overheadHit.test(object.name) || supportSurface.test(object.name)) return;
+    const box = createMeshOrientedBox(object);
+    if (box) obstacles.push(box);
+  });
 
   for (const floor of floors) {
     const wings = getBalconyWings(floor, parameters);
@@ -39,7 +55,7 @@ export function buildChaletVerandaPosts(context: BuildingContext, floors: readon
           if (hit.point.y >= slabUnderside - 0.05) continue;
           const name = hit.object.name;
           if (decorativeHit.test(name)) continue;
-          if (overheadHit.test(name) && !/BalconySlab|BalconyDeck|GroundDeck/.test(name)) {
+          if (overheadHit.test(name) && !supportSurface.test(name)) {
             blocked = true;
             break;
           }
@@ -51,6 +67,11 @@ export function buildChaletVerandaPosts(context: BuildingContext, floors: readon
         if (blocked) continue;
         const height = slabUnderside - supportTop;
         if (height < 0.3) continue;
+        const postBox = createAxisAlignedOrientedBox(
+          new Three.Vector3(worldX - 0.12, supportTop - 0.12, worldZ - 0.12),
+          new Three.Vector3(worldX + 0.12, slabUnderside, worldZ + 0.12),
+        );
+        if (obstacles.some(obstacle => orientedBoxesIntersect(postBox, obstacle))) continue;
         const name = `VerandaPost_${postSerial++}`;
         addPart(buildingGroup, createBeveledBox(0.15, height, 0.15, 0.02), materials.woodAccent,
           [worldX, supportTop + height / 2, worldZ], [0, 0, 0], name, false);

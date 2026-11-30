@@ -47,3 +47,19 @@ test('a receita do celeiro valida e a seed reproduz a variação', () => {
   assert.deepEqual(repeated, first);
   assert.notDeepEqual(randomizeBarn(parameters, 992), first);
 });
+
+test('a porta do feno fica na face frontal real de cada cobertura', () => {
+  const studio = createAgentStudio('barn');
+  const parameters = studio.getState().parameters;
+
+  const gambrelDoor = studio.runCommand('scene.part', { name: 'BarnLoftDoor' }).result as { bounds: { max: number[] } };
+  const gambrelFace = parameters.depth / 2 + parameters.roofOverhang + 0.06 + 0.04;
+  assert.ok(Math.abs(gambrelDoor.bounds.max[2]! - gambrelFace) < 0.02, 'gambrel: porta no plano do beiral');
+
+  assert.ok(studio.runCommand('parameters.set', { parameters: { roofType: 'gable' } }).ok);
+  const gableDoor = studio.runCommand('scene.part', { name: 'BarnLoftDoor' }).result as { bounds: { max: number[] } };
+  const gableFace = parameters.depth / 2 + 0.08 + 0.04;
+  assert.ok(Math.abs(gableDoor.bounds.max[2]! - gableFace) < 0.02, 'gable: porta na parede da empena');
+  assert.ok(gableDoor.bounds.max[2]! < parameters.depth / 2 + parameters.roofOverhang, 'porta não flutua à frente do beiral');
+  assert.equal(studio.runCommand('scene.part', { name: 'BarnLoftPulley' }).ok, false, 'roldana saliente removida');
+});

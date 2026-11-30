@@ -23,19 +23,20 @@ export function buildBarnParts(context: BuildingContext) {
 
   if (barn.loftDoor) {
     const loftY = foundationHeight + floorHeight + roofHeight * 0.42;
-    // A porta do feno vive na face frontal da cobertura, à frente do volume.
-    const loftZ = depth / 2 + parameters.roofOverhang + 0.06;
+    // A porta do feno vive na face frontal real: no gambrel ela fica no plano
+    // do beiral; nos demais telhados, na parede da empena.
+    const loftZ = parameters.roofType === 'gambrel'
+      ? depth / 2 + parameters.roofOverhang + 0.06
+      : depth / 2 + 0.08;
     addPart(buildingGroup, createBeveledBox(1.1, 1.1, 0.08, 0.02), materials.door,
       [0, loftY, loftZ], [0, 0, 0], 'BarnLoftDoor', false);
     addPart(buildingGroup, createBeveledBox(1.3, 0.1, 0.1, 0.015), materials.woodAccent,
       [0, loftY + 0.62, loftZ + 0.04], [0, 0, 0], 'BarnLoftHood', false);
-    addPart(buildingGroup, createBeveledBox(0.08, 0.5, 0.08, 0.015), materials.frame,
-      [0, loftY + 0.9, loftZ + 0.18], [0.5, 0, 0], 'BarnLoftPulley', false);
   }
 
   if (barn.silo) {
     // Além do beiral da cobertura: o silo nunca cruza o volume do telhado.
-  const siloX = width / 2 + parameters.roofOverhang + 1.7;
+    const siloX = width / 2 + parameters.roofOverhang + 1.7;
     const siloZ = -depth / 4;
     const siloHeight = floorHeight + roofHeight * 0.8;
     addPart(buildingGroup, new Three.CylinderGeometry(1.4, 1.4, siloHeight, 16), materials.accent,

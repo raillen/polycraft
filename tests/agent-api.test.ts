@@ -36,3 +36,23 @@ test('P0: agente controla opções e inspeciona geometria sem print', () => {
   const unknown = studio.runCommand('does.not.exist');
   assert.equal(unknown.ok, false);
 });
+
+test('scene.intersections usa OBB: água rotacionada não acusa falso positivo', () => {
+  const studio = createAgentStudio('barn');
+  assert.ok(studio.runCommand('parameters.set', { parameters: { roofType: 'gable' } }).ok);
+
+  const door = studio.runCommand('scene.part', { name: 'BarnLoftDoor' }).result as { bounds: { min: number[]; max: number[] } };
+  const slope = studio.runCommand('scene.part', { name: 'GableSlopeL' }).result as { bounds: { min: number[]; max: number[] } };
+  const aabbOverlap = [0, 1, 2].every(axis =>
+    door.bounds.min[axis]! <= slope.bounds.max[axis]! && slope.bounds.min[axis]! <= door.bounds.max[axis]!);
+  assert.ok(aabbOverlap, 'pré-condição: AABBs da porta e da água se sobrepõem');
+  const hit = studio.runCommand('scene.intersections', { a: 'BarnLoftDoor', b: 'GableSlopeL' });
+  assert.equal(hit.result, false, 'OBB não confunde o vazio do AABB da água');
+
+  const real = studio.runCommand('scene.intersections', { a: 'BarnSilo', b: 'BarnSiloBase' });
+  assert.equal(real.result, true, 'sobreposição real continua detectada');
+
+  const missing = studio.runCommand('scene.intersections', { a: 'BarnLoftDoor', b: 'PecaInexistente' });
+  assert.equal(missing.ok, false);
+  assert.equal(missing.errors?.[0]?.code, 'part.missing');
+});
