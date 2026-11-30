@@ -178,6 +178,7 @@
 
 ### A19 · Celeiro
 
+- **Estado:** implementado no editor como **Celeiro**, com cobertura gambrel, portão com travessas, porta do feno e silo anexo apoiado.
 - **Variantes:** Madeira, pedra, silo anexo.
 - **Controles iniciais:** 6–20 m; altura; portão; inclinação (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Volume amplo, cobertura de duas águas ou gambrel futura, portão, travessas.

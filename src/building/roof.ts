@@ -35,6 +35,7 @@ export function buildRoof(context: BuildingContext, width: number, depth: number
 const roofBuilders = {
   flat: buildFlatRoof,
   gable: buildGableRoof,
+  gambrel: buildGambrelRoof,
   aFrame: buildAFrameRoof,
   hip: buildHipRoof,
   shed: buildShedRoof,
@@ -226,6 +227,28 @@ function addChaletRoofDetails(context: BuildingContext, { width, depth, overhang
         [0, centerY, windowZ + side * 0.02], [0, 0, 0], `GableWindowMuntinV_${suffix}`, false);
     }
   }
+}
+
+// Cobertura gambrel de celeiro: duas inclinações por água, fechada na cumeeira.
+function buildGambrelRoof(context: BuildingContext, { width, depth, roofBaseY, height, overhang }: RoofDimensions) {
+  const { addPart, materials, buildingGroup } = context;
+  const outerWidth = width + overhang * 2;
+  const outerDepth = depth + overhang * 2;
+  const shape = new Three.Shape();
+  shape.moveTo(-outerWidth / 2, 0);
+  shape.lineTo(-outerWidth / 2, height * 0.35);
+  shape.lineTo(-outerWidth * 0.22, height * 0.8);
+  shape.lineTo(0, height);
+  shape.lineTo(outerWidth * 0.22, height * 0.8);
+  shape.lineTo(outerWidth / 2, height * 0.35);
+  shape.lineTo(outerWidth / 2, 0);
+  shape.closePath();
+  const geometry = new Three.ExtrudeGeometry(shape, { depth: outerDepth, bevelEnabled: false });
+  geometry.translate(0, 0, -outerDepth / 2);
+  const shell = addPart(buildingGroup, geometry, materials.roof, [0, roofBaseY, 0], [0, 0, 0], 'GambrelRoof', true, 0.72);
+  addPart(buildingGroup, createBeveledBox(0.26, 0.24, outerDepth + 0.08, 0.03), materials.frame,
+    [0, roofBaseY + height + 0.11, 0], [0, 0, 0], 'RoofRidge');
+  return { accessoryBaseY: roofBaseY + height * 0.5, faces: [shell] };
 }
 
 function buildHipRoof(context: BuildingContext, { width, depth, roofBaseY, height: roofHeight, overhang }: RoofDimensions) {

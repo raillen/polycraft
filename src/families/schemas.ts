@@ -1,3 +1,4 @@
+import { normalizeBarn } from '../model/barn';
 import { normalizeCafe } from '../model/cafe';
 import { chaletVariants, normalizeChalet } from '../model/chalet';
 import { capAsymmetryRange, mushroomDefaults, mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
@@ -154,6 +155,33 @@ export const cafeSchema: FamilySchema = {
       step: 1,
       read: parameters => parameters.cafe?.tables ?? 4,
       write: (parameters, value) => ({ ...parameters, cafe: normalizeCafe({ ...parameters.cafe, tables: value }) }),
+    },
+  ],
+};
+
+export const barnSchema: FamilySchema = {
+  id: 'barn',
+  controls: [
+    {
+      kind: 'toggle',
+      id: 'barn-silo',
+      label: 'Silo anexo',
+      read: parameters => parameters.barn?.silo === true,
+      write: (parameters, value) => ({ ...parameters, barn: normalizeBarn({ ...parameters.barn, silo: value }) }),
+    },
+    {
+      kind: 'toggle',
+      id: 'barn-loftDoor',
+      label: 'Porta do feno',
+      read: parameters => parameters.barn?.loftDoor === true,
+      write: (parameters, value) => ({ ...parameters, barn: normalizeBarn({ ...parameters.barn, loftDoor: value }) }),
+    },
+    {
+      kind: 'toggle',
+      id: 'barn-crossBraces',
+      label: 'Travessas do portão',
+      read: parameters => parameters.barn?.crossBraces === true,
+      write: (parameters, value) => ({ ...parameters, barn: normalizeBarn({ ...parameters.barn, crossBraces: value }) }),
     },
   ],
 };

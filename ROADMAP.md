@@ -15,11 +15,11 @@
 | Grupo | Entradas | Implementadas | Pendentes |
 | --- | ---: | ---: | ---: |
 | Modelos-base atuais | 5 | 5 | 0 |
-| Catálogo convencional | 30 | 2 | 28 |
+| Catálogo convencional | 30 | 3 | 27 |
 | Catálogo experimental | 30 | 1 | 29 |
 | Estilos sem ficha própria | 7 | 0 | 7 |
-| **Total de entradas** | **72** | **8** | **64** |
-| **Catálogo de 60 arquétipos** | **60** | **3** | **57** |
+| **Total de entradas** | **72** | **9** | **63** |
+| **Catálogo de 60 arquétipos** | **60** | **4** | **56** |
 
 Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo (O04) e o Chalé de montanha (A02) são as fichas do catálogo já implementadas.
 
@@ -388,18 +388,19 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 ### Rurais e industriais
 
-**Fichas:** 6 · **Implementadas:** 0 · **Pendentes:** 6 · [Guia](docs/architecture/CONVENCIONAL.md#rurais-e-industriais)
+**Fichas:** 6 · **Implementadas:** 1 · **Pendentes:** 5 · [Guia](docs/architecture/CONVENCIONAL.md#rurais-e-industriais)
 
 #### A19 · Celeiro
 
-**Estado:** planejado · **Complexidade:** baixa · **Ficha:** [A19](docs/architecture/CONVENCIONAL.md#a19--celeiro)
+**Estado:** implementado · **Complexidade:** baixa · **Ficha:** [A19](docs/architecture/CONVENCIONAL.md#a19--celeiro)
 
-- [ ] **Volume e planta:** 6–20 m, altura, portão e silo anexo opcional.
-- [ ] **Cobertura e estrutura:** duas águas ou gambrel, travessas e silo apoiado.
-- [ ] **Fachada, vãos e acessos:** portão amplo, portas e travessas.
-- [ ] **Materiais e PBR:** madeira, telha, metal e concreto.
-- [ ] **Encaixes e colisões:** portão sem obstrução e cobertura fechada.
-- [ ] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
+- [x] **Volume e planta:** 6–20 m, altura, portão e silo anexo opcional.
+- [x] **Cobertura e estrutura:** gambrel e duas águas, travessas e silo apoiado.
+- [x] **Fachada, vãos e acessos:** portão amplo, porta do feno e travessas em X.
+- [x] **Materiais e PBR:** madeira, telha, metal e concreto.
+- [x] **Encaixes e colisões:** portão sem obstrução, cobertura fechada e silo fora do volume.
+- [ ] **LODs automáticos.**
+- [x] **Receita, GLB e testes:** parâmetros, seed, exportação e WebGL.
 
 #### A20 · Galpão logístico
 

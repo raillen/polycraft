@@ -5,7 +5,8 @@ import { listAssetFamilies, resolveAssetFamily } from '../src/core/asset-family'
 import { copyPreset } from '../src/model/presets';
 
 test('o registro de famílias resolve o arquétipo correto', () => {
-  assert.deepEqual(listAssetFamilies().map(family => family.id), ['mushroomHouse', 'chalet', 'cafe', 'rectangularBuilding']);
+  assert.deepEqual(listAssetFamilies().map(family => family.id), ['mushroomHouse', 'chalet', 'barn', 'cafe', 'rectangularBuilding']);
+  assert.equal(resolveAssetFamily(copyPreset('barn')).id, 'barn');
   assert.equal(resolveAssetFamily(copyPreset('cafeRestaurant')).id, 'cafe');
   assert.equal(resolveAssetFamily(copyPreset('mushroomHouse')).id, 'mushroomHouse');
   assert.equal(resolveAssetFamily(copyPreset('mountainChalet')).id, 'chalet');

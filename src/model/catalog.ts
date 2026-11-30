@@ -8,6 +8,7 @@ export const presetCatalog = {
   terraceHouse: { name: 'Casa Terraço', description: 'Balanço, vidro de canto e pergolado' },
   mountainChalet: { name: 'Chalé de Montanha', description: 'Telhado íngreme, beirais e varanda de madeira' },
   cafeRestaurant: { name: 'Cafeteria & Restaurante', description: 'Vitrine, toldo, letreiro e mesas externas' },
+  barn: { name: 'Celeiro', description: 'Cobertura gambrel, portão, feno e silo' },
   mushroomHouse: { name: 'Casa-cogumelo', description: 'Cobertura orgânica e vãos radiais' },
 } satisfies Record<PresetName, { name: string; description: string }>;
 
@@ -28,7 +29,7 @@ type AssetCategory = AvailableAssetCategory | PlannedAssetCategory;
 
 export const assetCategories: readonly AssetCategory[] = [
   { identifier: 'buildings', name: 'Casas e prédios', status: 'available',
-    presets: ['modernHouse', 'cartoonTownhouse', 'urbanBuilding', 'minimalLoft', 'terraceHouse', 'mountainChalet', 'cafeRestaurant'] },
+    presets: ['modernHouse', 'cartoonTownhouse', 'urbanBuilding', 'minimalLoft', 'terraceHouse', 'mountainChalet', 'cafeRestaurant', 'barn'] },
   { identifier: 'organic', name: 'Arquitetura orgânica', status: 'available', presets: ['mushroomHouse'] },
   { identifier: 'props', name: 'Objetos de cena', status: 'planned' },
 ];

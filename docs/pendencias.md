@@ -17,7 +17,8 @@
 
 ## Próxima implementação
 
-- [ ] **A19 · Celeiro.** Próxima tipologia após a cafeteria. Volume amplo, duas águas, portão e silo opcional; reutiliza a família retangular e a biblioteca de componentes. Complexidade baixa. Ficha em [Arquitetura convencional](architecture/CONVENCIONAL.md#a19--celeiro).
+- [ ] **F08 · Taverna fantástica.** Próxima tipologia após o celeiro. Reutiliza casa medieval/cafeteria, alpendre, anexos e iluminação quente. Complexidade baixa. Ficha em [Arquitetura experimental](architecture/EXPERIMENTAL.md#f08--taverna-fantástica).
+- [x] **A19 · Celeiro.** Implementado com cobertura gambrel, portão com travessas, porta do feno e silo anexo apoiado.
 - [x] **A02 · Chalé de montanha.** Implementado com variantes alpina, A-frame e refúgio, beirais com suportes, janela da cumeeira, varanda envolvente, fundação de pedra, superfície PBR de pedra e receita própria.
 - [x] **A07 · Cafeteria e restaurante.** Implementada com frente comercial, vitrine, toldo, letreiro na fachada, mesas externas, guarda-sóis e receita validada.
 

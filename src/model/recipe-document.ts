@@ -86,7 +86,7 @@ const booleanKeys = [
 ] as const;
 
 const colorKeys = ['wall', 'accent', 'roof', 'frame', 'door', 'glass'] as const;
-const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe'] as const;
+const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe', 'barn'] as const;
 const legacyAliases = {
   hasArchDetails: 'hasArchitecturalDetails',
   hasAcUnits: 'hasAirConditioningUnits',
@@ -324,6 +324,7 @@ function validateParameters(value: unknown, errors: ValidationMessage[]): Buildi
   validateMushroom(value.mushroom, errors);
   validateChalet(value.chalet, errors);
   validateCafe(value.cafe, errors);
+  validateBarn(value.barn, errors);
   return errors.length > 0 ? undefined : value as unknown as BuildingParameters;
 }
 
@@ -444,6 +445,21 @@ function validateMushroom(value: unknown, errors: ValidationMessage[]) {
   }
   if (value.decoration !== undefined && !isRecord(value.decoration)) {
     errors.push(message('params.mushroom.decoration', 'params.mushroom.decoration', 'Decoração orgânica inválida.'));
+  }
+}
+
+function validateBarn(value: unknown, errors: ValidationMessage[]) {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    errors.push(message('params.barn', 'params.barn', 'Configuração de celeiro inválida.'));
+    return;
+  }
+  const allowed = new Set<string>(['silo', 'loftDoor', 'crossBraces']);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) errors.push(message('params.barn.unknown', `params.barn.${key}`, 'Campo de celeiro desconhecido.'));
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
+      errors.push(message('params.barn.boolean', `params.barn.${key}`, 'Valor booleano esperado.'));
+    }
   }
 }
 

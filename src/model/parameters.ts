@@ -1,4 +1,5 @@
 import type { ArchitectureOptions } from './architecture';
+import type { BarnParameters } from './barn';
 import type { CafeParameters } from './cafe';
 import type { ChaletParameters } from './chalet';
 import type { FacadeWindowOverrides } from './facade-window-options';
@@ -6,7 +7,7 @@ import type { MushroomHouseParameters } from './mushroom-house';
 import type { FacadeSide, WindowLayout } from './window-layout';
 
 export const optionValues = {
-  roofType: ['flat', 'gable', 'hip', 'shed', 'chamferedHip', 'hipL', 'hipT', 'hipU', 'aFrame'],
+  roofType: ['flat', 'gable', 'gambrel', 'hip', 'shed', 'chamferedHip', 'hipL', 'hipT', 'hipU', 'aFrame'],
   windowType: ['modern', 'panoramic', 'grid', 'arch', 'round'],
   balconyType: ['none', 'front', 'side', 'wrap'],
   railingType: ['glass', 'solid', 'bars'],
@@ -67,4 +68,5 @@ export interface BuildingParameters {
   mushroom?: MushroomHouseParameters;
   chalet?: ChaletParameters;
   cafe?: CafeParameters;
+  barn?: BarnParameters;
 }

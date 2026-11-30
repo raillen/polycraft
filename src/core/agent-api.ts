@@ -3,7 +3,7 @@ import { disposeBuildingGeometry, estimateModelMegabytes, generateBuilding, getB
 import { isAssetMesh } from '../building/parts';
 import { validateGeometryGroup } from './validation';
 import { serializeWavefrontObject } from '../export/serialize';
-import { cafeSchema, chaletSchema, mushroomSchema } from '../families/schemas';
+import { barnSchema, cafeSchema, chaletSchema, mushroomSchema } from '../families/schemas';
 import type { FamilySchema } from '../families/schema';
 import { normalizeChalet } from '../model/chalet';
 import { mushroomDefaults, normalizeMushroom } from '../model/mushroom-house';
@@ -51,6 +51,7 @@ const familySchemas: Record<string, FamilySchema> = {
   chalet: chaletSchema,
   mushroomHouse: mushroomSchema,
   cafe: cafeSchema,
+  barn: barnSchema,
 };
 
 export interface CommandResult {

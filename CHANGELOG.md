@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.18 — 30/11/2026
+
+- Implementado o **A19 · Celeiro** como família própria (`barn`), com cobertura **gambrel** nova, portão com travessas em X, porta do feno na face da cobertura e silo anexo apoiado fora do volume do telhado.
+- Controles por schema: silo, porta do feno e travessas; comandos headless e registro de família atualizados.
+- Varredura de 16 seeds valida geometria, apoio do silo e ausência de interseções; receita e seed determinística testadas.
+- Thumbnail, catálogo, roadmap, pendências e README atualizados.
+
 ## 0.2.0-alpha.17 — 30/11/2026
 
 - Removido o letreiro procedural hardcoded **“LOJA”** que a vitrine comercial criava em `ShopLetter`. Era essa a segunda placa que se sobrepunha ao texto personalizado.

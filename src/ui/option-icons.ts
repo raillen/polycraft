@@ -1,7 +1,7 @@
 import type { optionValues } from '../model/parameters';
 
 export const optionIcons = {
-  roofType: { flat: 'minus-square', gable: 'caret-up', aFrame: 'triangle', hip: 'triangle', shed: 'line-segment', chamferedHip: 'polygon',
+  roofType: { flat: 'minus-square', gable: 'caret-up', gambrel: 'house', aFrame: 'triangle', hip: 'triangle', shed: 'line-segment', chamferedHip: 'polygon',
     hipL: 'corners-out', hipT: 'intersect', hipU: 'frame-corners' },
   windowType: { modern: 'square', panoramic: 'rectangle', grid: 'grid-four', arch: 'door', round: 'circle' },
   balconyType: { none: 'prohibit', front: 'align-bottom', side: 'align-right', wrap: 'corners-out' },

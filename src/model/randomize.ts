@@ -1,5 +1,6 @@
 import { createSeededRandom, deriveSubSeeds, normalizeSeed } from '../core/seed';
 import type { ArchitectureOptions } from './architecture';
+import { normalizeBarn } from './barn';
 import { normalizeCafe } from './cafe';
 import { isValidSignText } from './signs';
 import { chaletVariants, normalizeChalet } from './chalet';
@@ -230,6 +231,15 @@ export function randomizeStudioFromSeed(state: StudioState, seed: number): Studi
       parameters: randomizeChalet(state.parameters, normalizedSeed),
     };
   }
+  if (state.parameters.barn) {
+    return {
+      ...state,
+      documentName: `Variação ${normalizedSeed}`,
+      seed: normalizedSeed,
+      isVariation: true,
+      parameters: randomizeBarn(state.parameters, normalizedSeed),
+    };
+  }
   if (state.parameters.cafe) {
     return {
       ...state,
@@ -344,6 +354,62 @@ export function randomizeChalet(parameters: BuildingParameters, seed: number): B
       hasEaveBrackets: structure.chance(0.85),
       hasGableWindow: structure.chance(0.8),
       stoneFoundation: structure.chance(0.85),
+    }),
+  };
+}
+
+export function randomizeBarn(parameters: BuildingParameters, seed: number): BuildingParameters {
+  const subSeeds = deriveSubSeeds(seed);
+  const structure = createSampler(createSeededRandom(subSeeds.structure));
+  const roof = createSampler(createSeededRandom(subSeeds.roof));
+  const props = createSampler(createSeededRandom(subSeeds.props));
+  const width = structure.sampleRange(6, 20, 0.5);
+  const depth = structure.sampleRange(5, 12, 0.5);
+  const floorHeight = structure.sampleRange(2.6, 3.4, 0.1);
+  const roofHeight = roof.sampleRange(2, 4, 0.1);
+  return {
+    ...parameters,
+    floors: 1,
+    width,
+    depth,
+    floorHeight,
+    foundationHeight: structure.sampleRange(0.2, 0.6, 0.05),
+    roofType: roof.choose(['gambrel', 'gable'] as const),
+    roofHeight,
+    roofOverhang: roof.sampleRange(0.3, 0.8, 0.05),
+    hasChimney: false,
+    hasAirConditioningUnits: false,
+    hasSolarPanels: false,
+    hasRoofGarden: false,
+    windowType: 'grid',
+    windowWidth: structure.sampleRange(0.7, 1.2, 0.05),
+    windowHeight: structure.sampleRange(0.7, 1.2, 0.05),
+    windowColumns: structure.sampleRange(1, 3),
+    hasFlowerBoxes: false,
+    windowGlow: false,
+    hasCurtains: false,
+    doorType: 'double',
+    doorPosition: 'center',
+    doorWidth: structure.sampleRange(1.8, 2.4, 0.1),
+    doorHeight: structure.sampleRange(2.2, 2.75, 0.05),
+    hasAwning: false,
+    hasSteps: true,
+    balconyType: 'none',
+    showBase: true,
+    showFoliage: props.chance(0.7),
+    basePadding: props.sampleRange(4.2, 5.5, 0.2),
+    wallTexture: props.choose(['wood', 'brick', 'stone'] as const),
+    colors: { ...props.choose<(typeof palettes)[number]>(palettes).colors },
+    architecture: {
+      ...parameters.architecture,
+      hasDetailedFacade: true,
+      facadeWear: 'light',
+      artisticProfile: 'warm',
+    },
+    barn: normalizeBarn({
+      silo: props.chance(0.7),
+      loftDoor: structure.chance(0.8),
+      crossBraces: structure.chance(0.8),
     }),
   };
 }

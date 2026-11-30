@@ -1,4 +1,5 @@
 import { registerAssetFamily } from '../core/asset-family';
+import { assembleBarn } from './barn';
 import { assembleCafe } from './cafe';
 import { assembleChalet } from './chalet';
 import { assembleMushroom } from './mushroom';
@@ -16,6 +17,12 @@ registerAssetFamily({
   name: 'Chalé de montanha',
   matches: parameters => Boolean(parameters.chalet),
   assemble: assembleChalet,
+});
+registerAssetFamily({
+  id: 'barn',
+  name: 'Celeiro',
+  matches: parameters => Boolean(parameters.barn),
+  assemble: assembleBarn,
 });
 registerAssetFamily({
   id: 'cafe',
