@@ -191,7 +191,8 @@ export const barnSchema: FamilySchema = {
 const hiveNumericLabels: Record<string, string> = {
   cellRadius: 'Raio da célula (m)', cellCount: 'Quantidade de células', cellDepth: 'Profundidade da célula (m)',
   rimThickness: 'Espessura do aro (m)', wallThickness: 'Espessura da casca (m)',
-  glassRatio: 'Proporção de vidro', gardenRatio: 'Proporção de jardim', seed: 'Semente',
+  glassRatio: 'Proporção de vidro', gardenRatio: 'Proporção de jardim',
+  glassRecess: 'Recuo do vidro / varanda (m)', varandaDepth: 'Extensão da varanda (m)', seed: 'Semente',
 };
 
 const hiveDetailLabels: Record<HiveDetail, string> = {
@@ -203,7 +204,9 @@ const hiveDetailOptions = Object.entries(hiveDetailLabels).map(([value, label]) 
 const hiveToggleLabels = {
   hasMullions: 'Caixilhos no vidro',
   hasFloors: 'Piso interno',
+  hasConnectors: 'Ligações entre células',
 } as const;
+const hiveStairOptions = Object.entries(hiveStairLabels).map(([value, label]) => ({ value, label }));
 
 // Guardas de enum contra os rótulos do contrato: o write só aplica valores
 // declarados antes de normalizar, como nos demais schemas de família.
@@ -217,6 +220,10 @@ function isHiveWallMaterial(value: string): value is HiveWallMaterial {
 
 function isHiveDetail(value: string): value is HiveDetail {
   return Object.hasOwn(hiveDetailLabels, value);
+}
+
+function isHiveStair(value: string): value is HiveStair {
+  return Object.hasOwn(hiveStairLabels, value);
 }
 
 export const hiveSchema: FamilySchema = {
@@ -268,7 +275,18 @@ export const hiveSchema: FamilySchema = {
         hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, detail: isHiveDetail(value) ? value : 'standard' }),
       }),
     },
-    ...(['hasMullions', 'hasFloors'] as const).map(key => ({
+    {
+      kind: 'select',
+      id: 'hive-stairType',
+      label: 'Escada interna',
+      options: hiveStairOptions,
+      read: parameters => normalizeHive({ ...hiveDefaults, ...parameters.hive }).stairType,
+      write: (parameters, value) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, stairType: isHiveStair(value) ? value : 'straight' }),
+      }),
+    },
+    ...(['hasMullions', 'hasFloors', 'hasConnectors'] as const).map(key => ({
       kind: 'toggle' as const,
       id: `hive-${key}`,
       label: hiveToggleLabels[key],
