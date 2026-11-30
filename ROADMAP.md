@@ -597,11 +597,12 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 - [x] **Volume e planta:** favo hexagonal no plano vertical, face frontal (+Z), 1–20 células e profundidade paramétrica.
 - [x] **Cobertura e estrutura:** casca lateral, aro e fundo por célula; base plana apoiada no solo.
-- [x] **Fachada, vãos e acessos:** vidro inteiro / ripado / brise / jardim / sólido por célula; porta de vidro na entrada.
+- [x] **Fachada, vãos e acessos:** vidro inteiro / ripado / brise / jardim / sólido por célula; porta de correr em vidro na entrada; varanda frontal por recuo do vidro + extensão de deck.
 - [x] **Materiais e PBR:** madeira, vidro, cerâmica e folhagem.
-- [x] **Encaixes e colisões:** células conectadas, recortes dentro do hexágono, sem peças flutuantes.
+- [x] **Encaixes e colisões:** células conectadas por placas de junção e passagens; recortes dentro do hexágono; sem faces coplanares (flicker).
+- [x] **Circulação:** escada reta/espiral + mezanino na entrada; guarda-corpo de varanda.
 - [x] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
-- [ ] **Interiores mobiliados além do piso.**
+- [ ] **Interiores mobiliados além do piso/mezanino.**
 - [ ] **Ripado lateral real e terraços verdes abundantes como nas referências.**
 
 #### O07 · Pavilhão de casca fluida

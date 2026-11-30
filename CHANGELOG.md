@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0-alpha.21 — 30/11/2026
+
+- **Porta principal de correr** (prancha 04): a entrada deixa de ser uma folha de madeira sólida e passa a duas folhas de vidro deslizantes sobre trilho inferior + superior, com montantes laterais.
+- **Varanda frontal por recuo do vidro** (`glassRecess`): o painel frontal recua dentro do aro e ganha um deck lip, formando uma varanda coberta; **extensão da varanda** (`varandaDepth`) projeta um deck com guarda-corpo e postes à frente da célula de entrada.
+- **Escadas internas + mezanino** (prancha 06): escada reta ou espiral (`stairType`) ligando o piso ao mezanino na célula de entrada, com guarda-corpo e pólo na espiral.
+- **Ligações coerentes entre células** (`hasConnectors`): placas de junção nas arestas compartilhadas (prancha 01) e passagens de circulação recortadas na casca compartilhada, em vez de paredes cegas ou duplicadas.
+- **Correção de flickers (z-fighting):** faces coplanares deslocadas — fundo recuado 0.02 m da casca, aro saliente 0.03 m à frente, e topo da fundação em +0.02 m embutindo a base da célula.
+- Novos controles por schema e comando `hive.set`; receita validada; testes headless para porta/varanda/recuo/escada/ligações e anti-flicker. Suíte 195/195 e build verdes. Capturas em `verification/hive/` (inclui `hive-varanda-stair.png`); pranchas 01/04/06 e fotos salvas em `docs/architecture/references/`.
+
 ## 0.2.0-alpha.20 — 30/11/2026
 
 - Implementada a **O06 · Casa-colmeia** como família orgânica própria (`hiveHouse`), **redesenhada a partir de referências reais** de arquitetura hexagonal modular: cada célula é um prisma hexagonal **deitado**, com a **face hexagonal voltada para a frente (+Z)** e a profundidade ao longo de Z; o favo organiza-se no **plano vertical** com a base plana apoiada no solo (variantes hexagonal, agrupada e alveolar; 1–20 células).

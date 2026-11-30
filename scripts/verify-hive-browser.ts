@@ -111,6 +111,16 @@ try {
     await page.locator('#hive-wallMaterial').selectOption('ceramic');
     await page.locator('#hive-wallMaterial').selectOption('wood');
 
+    // Varanda frontal (recuo do vidro) + extensão de deck + escada espiral.
+    await setNumber(page, 'hive-glassRecess', '0.6');
+    await setNumber(page, 'hive-varandaDepth', '1.5');
+    await page.locator('#hive-stairType').selectOption('spiral');
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: destination + '/hive-varanda-stair.png', timeout: 45000 }).catch(error => console.log('SHOT skipped:', String(error).split('\n')[0]));
+    await page.locator('#hive-stairType').selectOption('straight');
+    await setNumber(page, 'hive-varandaDepth', '0');
+    await setNumber(page, 'hive-glassRecess', '0.15');
+
     // Modo noturno.
     await page.locator('#btn-day-night').click();
     await page.waitForTimeout(600);

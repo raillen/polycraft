@@ -73,7 +73,7 @@ Os campos retangulares que não se aplicam ficam ocultos apenas para esse modelo
 
 Consulte a [ficha da Casa-cogumelo](docs/mushroom-house.md) e a [especificação das oito fases](docs/mushroom-decoration.md) para limites e pendências.
 
-Na mesma categoria, **Casa-colmeia** monta módulos hexagonais **deitados**, com a face hexagonal voltada para a frente e a profundidade para trás, num favo vertical apoiado no solo. A abertura frontal recebe **vidro inteiro** com caixilhos, ripado, brise, jardim ou painel sólido, por célula; um aro de madeira contorna cada abertura. Os controles ficam na aba **Geometria**; o comando `hive.set` expõe as mesmas opções por código. Consulte a [ficha da Casa-colmeia](docs/hive-house.md).
+Na mesma categoria, **Casa-colmeia** monta módulos hexagonais **deitados**, com a face hexagonal voltada para a frente e a profundidade para trás, num favo vertical apoiado no solo. A abertura frontal recebe **vidro inteiro** com caixilhos, ripado, brise, jardim ou painel sólido, por célula; um aro de madeira contorna cada abertura. A entrada tem **porta de correr em vidro**, o vidro pode **recuar formando varanda** com extensão de deck e guarda-corpo, e a célula de entrada ganha **escada (reta/espiral) + mezanino**; as células se ligam por placas de junção e passagens. Os controles ficam na aba **Geometria**; o comando `hive.set` expõe as mesmas opções por código. Consulte a [ficha da Casa-colmeia](docs/hive-house.md).
 
 ## Shaders
 
