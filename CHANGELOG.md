@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0-alpha.12 — 29/11/2026
+
+- **P0 completo:** ponte local HTTP+SSE (`npm run agent:bridge`), MCP stdio (`npm run agent:mcp`) e contrato de API versionado com autenticação e rate limit.
+- Comandos alinhados aos schemas de família: `schema.list` e `family.control.set`.
+- Testes headless da ponte e do MCP; aceite da P0 sem print preservado.
+
 ## 0.2.0-alpha.11 — 29/11/2026
 
 - **P0 headless concluído:** `src/core/agent-api.ts` com registro de comandos tipados e `createAgentStudio()` para code agents.

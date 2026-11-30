@@ -15,6 +15,8 @@ Abra o endereço exibido pelo Vite. Use o botão esquerdo para orbitar, Shift ou
 
 `npm test` roda as regressões da geração, dos materiais, da validação e dos formatos de exportação. `npm run build` confere os tipos e gera o site estático em `dist/`. `npm run measure:performance` mede a reconstrução dos cinco presets. Use `npm run preview` para verificar esse build pelo navegador. A aplicação carrega Three.js, estilos, fontes e ícones do próprio build.
 
+Para code agents: `npm run agent:bridge` expõe o estúdio por HTTP+SSE em `127.0.0.1:8787` (token opcional via `AGENT_TOKEN`); `npm run agent:mcp` expõe o mesmo registro como MCP stdio. Toda implementação nova deve nascer como comando utilizável por LLMs — ver [AGENTS.md](AGENTS.md).
+
 ## Publicação no GitHub Pages
 
 O [workflow de publicação](.github/workflows/pages.yml) executa os testes,

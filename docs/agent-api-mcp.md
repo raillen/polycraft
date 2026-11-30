@@ -88,6 +88,14 @@ O registro de comandos deve ser **composto por família de arquétipo**: núcleo
 - Obrigação de comandos para LLMs registrada no [AGENTS.md](../AGENTS.md).
 - Fases P1 (ponte local), P2 (MCP) e P3 (API pública) seguem pendentes.
 
+## P0 completo
+
+- **Ponte local:** `npm run agent:bridge` (HTTP JSON + SSE, token opcional, rate limit).
+- **MCP:** `npm run agent:mcp` (stdio, tools/resources sobre o registro de comandos).
+- **API pública:** contrato versionado `src/agent/protocol.ts`; autenticação e limites na ponte. Hospedagem pública é decisão de infraestrutura, não de código.
+- **Alinhamento com famílias:** `schema.list` e `family.control.set`.
+- Testes: `tests/agent-bridge.test.ts` e `tests/agent-mcp.test.ts`.
+
 ## Fases e aceite
 
 - [ ] **P0 — Registro + introspecção headless.** Aceite: agente carrega preset, altera todas as opções por comando, consulta bounds/apoios, detecta bug de suporte e exporta, sem print.

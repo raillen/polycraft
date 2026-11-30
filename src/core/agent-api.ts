@@ -3,6 +3,8 @@ import { disposeBuildingGeometry, estimateModelMegabytes, generateBuilding, getB
 import { isAssetMesh } from '../building/parts';
 import { validateGeometryGroup } from './validation';
 import { serializeWavefrontObject } from '../export/serialize';
+import { chaletSchema, mushroomSchema } from '../families/schemas';
+import type { FamilySchema } from '../families/schema';
 import { normalizeChalet } from '../model/chalet';
 import { mushroomDefaults, normalizeMushroom } from '../model/mushroom-house';
 import { copyPreset, isPresetName } from '../model/presets';
@@ -41,7 +43,14 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'scene.validate', description: 'Validação geométrico tipada.', input: '{}' },
   { id: 'export.recipe', description: 'Serializa a receita JSON.', input: '{}' },
   { id: 'export.obj', description: 'Serializa a malha OBJ.', input: '{}' },
+  { id: 'schema.list', description: 'Schemas de controle por família.', input: '{}' },
+  { id: 'family.control.set', description: 'Aplica um controle declarado no schema da família.', input: '{ family: string, control: string, value: unknown }' },
 ];
+
+const familySchemas: Record<string, FamilySchema> = {
+  chalet: chaletSchema,
+  mushroomHouse: mushroomSchema,
+};
 
 export interface CommandResult {
   ok: boolean;
@@ -201,6 +210,23 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         return { ok: true, result: serializeRecipeDocument(state.parameters, state.shader, { name: state.documentName, basePreset: state.activePreset, seed: state.seed }) };
       case 'export.obj':
         return { ok: true, result: serializeWavefrontObject(building.buildingGroup, state.activePreset, new Date('2026-01-01T00:00:00Z')) };
+      case 'schema.list':
+        return { ok: true, result: familySchemas };
+      case 'family.control.set': {
+        const schema = typeof data.family === 'string' ? familySchemas[data.family] : undefined;
+        const control = schema?.controls.find(candidate => candidate.id === data.control);
+        if (!schema || !control) return { ok: false, errors: [{ code: 'control.unknown', message: 'Controle de família desconhecido.' }] };
+        const parameters = state.parameters;
+        if (control.kind === 'number' && typeof data.value !== 'number') return { ok: false, errors: [{ code: 'control.type', message: 'Valor numérico esperado.' }] };
+        if (control.kind === 'select' && typeof data.value !== 'string') return { ok: false, errors: [{ code: 'control.type', message: 'Valor de texto esperado.' }] };
+        if (control.kind === 'toggle' && typeof data.value !== 'boolean') return { ok: false, errors: [{ code: 'control.type', message: 'Valor booleano esperado.' }] };
+        const next = control.kind === 'number'
+          ? control.write(parameters, data.value as number)
+          : control.kind === 'select'
+            ? control.write(parameters, data.value as string)
+            : control.write(parameters, data.value as boolean);
+        return runCommand('parameters.set', { parameters: next });
+      }
       default:
         return { ok: false, errors: [{ code: 'command.unknown', message: `Comando desconhecido: ${id}` }] };
     }

@@ -32,11 +32,11 @@ Objetivo: o code agent deve conseguir **controlar todas as opções e ferramenta
 - [x] **Registro de comandos:** `src/core/agent-api.ts` expõe opções, geração, seed, inspeção e export como comandos tipados com diagnósticos. Obrigação registrada no [AGENTS.md](AGENTS.md).
 - [x] **Introspecção geométrica por código:** `scene.graph`, `scene.part`, `scene.query`, `scene.supports`, `scene.intersections`, `scene.raycast`, `scene.metrics`, `scene.validate` — sem screenshot.
 - [x] **API headless em processo:** `createAgentStudio()` com `preset.load`, `parameters.set`, `architecture.set`, `chalet.set`, `mushroom.set`, `seed.apply`, `seed.randomize`, `export.recipe`, `export.obj`.
-- [ ] **Ponte local para agentes:** servidor WebSocket/HTTP no dev server expondo o registro de comandos e a introspecção.
-- [ ] **MCP server:** tools e resources do PolyCraft para agentes compatíveis com MCP.
-- [ ] **API pública futura:** contrato versionado, validação de schema, determinismo por seed, formatos de exportação, autenticação e limites.
+- [x] **Ponte local para agentes:** `npm run agent:bridge` — HTTP JSON + SSE, token opcional e rate limit (`scripts/agent-bridge.ts`).
+- [x] **MCP server:** `npm run agent:mcp` — tools e resources stdio sobre o mesmo registro (`scripts/agent-mcp.ts`).
+- [x] **API pública:** contrato versionado em `src/agent/protocol.ts` (apiVersion, validação, determinismo por seed, exports, autenticação e limites). Hospedagem pública permanece como decisão de infraestrutura.
 - [x] **Regressão geométrica por agente:** `tests/agent-api.test.ts` afirma apoios, validação e export via comandos, sem print.
-- [ ] **Alinhamento com famílias:** schemas de comando por família de arquétipo, reutilizando o núcleo compartilhado.
+- [x] **Alinhamento com famílias:** `schema.list` e `family.control.set` aplicam controles declarados nos schemas de família.
 
 **Aceite inicial:** um agente carrega um preset, altera todas as opções via comandos, consulta bounds e apoios de uma peça, detecta geometricamente um bug de suporte e exporta — sem nenhum print.
 
