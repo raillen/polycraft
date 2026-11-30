@@ -1,0 +1,210 @@
+import * as Three from 'three';
+import { disposeBuildingGeometry, estimateModelMegabytes, generateBuilding, getBuildingStatistics } from '../building/generate';
+import { isAssetMesh } from '../building/parts';
+import { validateGeometryGroup } from './validation';
+import { serializeWavefrontObject } from '../export/serialize';
+import { normalizeChalet } from '../model/chalet';
+import { mushroomDefaults, normalizeMushroom } from '../model/mushroom-house';
+import { copyPreset, isPresetName } from '../model/presets';
+import type { PresetName } from '../model/presets';
+import { randomizeStudioFromSeed } from '../model/randomize';
+import { parseStudioDocument, serializeRecipeDocument } from '../model/recipe-document';
+import { createInitialState } from '../model/studio';
+import type { StudioState } from '../model/studio';
+import type { BuildingParameters } from '../model/parameters';
+
+export interface CommandSpec {
+  id: string;
+  description: string;
+  input: string;
+}
+
+// Toda opção, função e funcionalidade exposta ao code agent nasce aqui.
+// A UI e o futuro MCP são clientes deste mesmo registro.
+export const commandSpecs: readonly CommandSpec[] = [
+  { id: 'commands.list', description: 'Lista os comandos disponíveis.', input: '{}' },
+  { id: 'state.get', description: 'Retorna o estado atual da sessão.', input: '{}' },
+  { id: 'preset.load', description: 'Carrega um preset pelo nome.', input: '{ preset: string }' },
+  { id: 'parameters.set', description: 'Aplica parâmetros tipados e valida a receita.', input: '{ parameters: Partial<BuildingParameters> }' },
+  { id: 'architecture.set', description: 'Aplica opções de arquitetura.', input: '{ options: object }' },
+  { id: 'chalet.set', description: 'Aplica opções do chalé.', input: '{ options: object }' },
+  { id: 'mushroom.set', description: 'Aplica opções orgânicas.', input: '{ options: object }' },
+  { id: 'seed.apply', description: 'Reproduz uma variação pela seed.', input: '{ seed: number }' },
+  { id: 'seed.randomize', description: 'Sorteia uma variação determinística.', input: '{ seed?: number }' },
+  { id: 'scene.graph', description: 'Grafo de peças com bounds e triângulos.', input: '{}' },
+  { id: 'scene.part', description: 'Detalhes de uma peça pelo nome.', input: '{ name: string }' },
+  { id: 'scene.query', description: 'Filtra peças por prefixo de nome.', input: '{ namePrefix?: string }' },
+  { id: 'scene.supports', description: 'Superfície de apoio abaixo de uma peça.', input: '{ name: string }' },
+  { id: 'scene.intersections', description: 'Interseção de bounds entre duas peças.', input: '{ a: string, b: string }' },
+  { id: 'scene.raycast', description: 'Raycast na cena.', input: '{ origin: [x,y,z], direction: [x,y,z] }' },
+  { id: 'scene.metrics', description: 'Métricas de geometria e materiais.', input: '{}' },
+  { id: 'scene.validate', description: 'Validação geométrico tipada.', input: '{}' },
+  { id: 'export.recipe', description: 'Serializa a receita JSON.', input: '{}' },
+  { id: 'export.obj', description: 'Serializa a malha OBJ.', input: '{}' },
+];
+
+export interface CommandResult {
+  ok: boolean;
+  result?: unknown;
+  errors?: { code: string; message: string }[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
+  let state: StudioState = createInitialState(initialPreset);
+  let building = generate(state.parameters);
+
+  function generate(parameters: BuildingParameters) {
+    return generateBuilding(parameters, false, () => new Three.MeshBasicMaterial());
+  }
+
+  function commit(nextState: StudioState) {
+    const previous = building;
+    building = generate(nextState.parameters);
+    disposeBuildingGeometry(previous.buildingGroup, previous.smokeGroup);
+    state = nextState;
+  }
+
+  function partBox(name: string) {
+    const object = building.buildingGroup.getObjectByName(name);
+    if (!object) return undefined;
+    return new Three.Box3().setFromObject(object);
+  }
+
+  function graph() {
+    const parts: unknown[] = [];
+    building.buildingGroup.traverse(object => {
+      if (!isAssetMesh(object)) return;
+      const box = new Three.Box3().setFromObject(object);
+      const vertexCount = object.geometry.index?.count ?? object.geometry.getAttribute('position')?.count ?? 0;
+      parts.push({
+        name: object.name,
+        triangles: Math.round(vertexCount / 3),
+        bounds: { min: box.min.toArray(), max: box.max.toArray() },
+      });
+    });
+    return parts;
+  }
+
+  function supports(name: string) {
+    const box = partBox(name);
+    if (!box) return undefined;
+    const center = box.getCenter(new Three.Vector3());
+    // Origem ligeiramente dentro da peça: o primeiro contato abaixo pode ser
+    // uma sapata/base que abraça o pé do poste (gap zero por contato).
+    const raycaster = new Three.Raycaster(new Three.Vector3(center.x, box.min.y + 0.05, center.z), new Three.Vector3(0, -1, 0));
+    raycaster.far = box.min.y + 4;
+    const hits = raycaster.intersectObject(building.buildingGroup, true);
+    for (const hit of hits) {
+      if (hit.object.name === name || hit.point.y >= box.min.y + 0.15) continue;
+      return { name: hit.object.name, point: hit.point.toArray(), gap: Number(Math.max(0, box.min.y - hit.point.y).toFixed(4)) };
+    }
+    return undefined;
+  }
+
+  function runCommand(id: string, input: unknown = {}): CommandResult {
+    const data = isRecord(input) ? input : {};
+    switch (id) {
+      case 'commands.list':
+        return { ok: true, result: commandSpecs };
+      case 'state.get':
+        return { ok: true, result: state };
+      case 'preset.load': {
+        const preset = data.preset;
+        if (typeof preset !== 'string' || !isPresetName(preset)) {
+          return { ok: false, errors: [{ code: 'preset.invalid', message: 'Preset inválido.' }] };
+        }
+        commit({ ...state, activePreset: preset, documentName: preset, seed: null, isVariation: false, parameters: copyPreset(preset) });
+        return { ok: true, result: state };
+      }
+      case 'parameters.set': {
+        if (!isRecord(data.parameters)) return { ok: false, errors: [{ code: 'parameters.invalid', message: 'Parâmetros inválidos.' }] };
+        const merged = { ...state.parameters, ...data.parameters } as BuildingParameters;
+        const parsed = parseStudioDocument(serializeRecipeDocument(merged, state.shader));
+        if (!parsed.ok) return { ok: false, errors: parsed.errors.map(error => ({ code: error.code, message: error.message })) };
+        commit({ ...state, parameters: parsed.data.params });
+        return { ok: true, result: state.parameters };
+      }
+      case 'architecture.set': {
+        if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'architecture.invalid', message: 'Opções inválidas.' }] };
+        return runCommand('parameters.set', { parameters: { architecture: { ...state.parameters.architecture, ...data.options } } });
+      }
+      case 'chalet.set': {
+        if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'chalet.invalid', message: 'Opções inválidas.' }] };
+        return runCommand('parameters.set', { parameters: { chalet: normalizeChalet({ ...state.parameters.chalet, ...data.options }) } });
+      }
+      case 'mushroom.set': {
+        if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'mushroom.invalid', message: 'Opções inválidas.' }] };
+        return runCommand('parameters.set', { parameters: { mushroom: normalizeMushroom({ ...mushroomDefaults, ...state.parameters.mushroom, ...data.options }) } });
+      }
+      case 'seed.apply': {
+        const seed = data.seed;
+        if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 1 || seed > 4_294_967_295) {
+          return { ok: false, errors: [{ code: 'seed.invalid', message: 'Seed inválida.' }] };
+        }
+        commit(randomizeStudioFromSeed(state, seed));
+        return { ok: true, result: state };
+      }
+      case 'seed.randomize': {
+        const seed = typeof data.seed === 'number' ? data.seed : Math.floor(Math.random() * 4_294_967_296);
+        commit(randomizeStudioFromSeed(state, seed));
+        return { ok: true, result: state };
+      }
+      case 'scene.graph':
+        return { ok: true, result: graph() };
+      case 'scene.part': {
+        const name = data.name;
+        if (typeof name !== 'string') return { ok: false, errors: [{ code: 'part.invalid', message: 'Nome inválido.' }] };
+        const object = building.buildingGroup.getObjectByName(name);
+        const box = partBox(name);
+        if (!object || !box) return { ok: false, errors: [{ code: 'part.missing', message: `Peça ausente: ${name}` }] };
+        return { ok: true, result: { name, position: object.position.toArray(), bounds: { min: box.min.toArray(), max: box.max.toArray() } } };
+      }
+      case 'scene.query': {
+        const prefix = typeof data.namePrefix === 'string' ? data.namePrefix : '';
+        return { ok: true, result: (graph() as { name: string }[]).filter(part => part.name.startsWith(prefix)) };
+      }
+      case 'scene.supports': {
+        const name = data.name;
+        if (typeof name !== 'string') return { ok: false, errors: [{ code: 'part.invalid', message: 'Nome inválido.' }] };
+        return { ok: true, result: supports(name) ?? null };
+      }
+      case 'scene.intersections': {
+        const a = typeof data.a === 'string' ? partBox(data.a) : undefined;
+        const b = typeof data.b === 'string' ? partBox(data.b) : undefined;
+        if (!a || !b) return { ok: false, errors: [{ code: 'part.missing', message: 'Peça ausente.' }] };
+        return { ok: true, result: a.intersectsBox(b) };
+      }
+      case 'scene.raycast': {
+        const origin = data.origin;
+        const direction = data.direction;
+        if (!Array.isArray(origin) || !Array.isArray(direction) || origin.length !== 3 || direction.length !== 3) {
+          return { ok: false, errors: [{ code: 'raycast.invalid', message: 'Vetores inválidos.' }] };
+        }
+        const raycaster = new Three.Raycaster(
+          new Three.Vector3(Number(origin[0]), Number(origin[1]), Number(origin[2])),
+          new Three.Vector3(Number(direction[0]), Number(direction[1]), Number(direction[2])).normalize(),
+        );
+        const hits = raycaster.intersectObject(building.buildingGroup, true);
+        return { ok: true, result: hits.slice(0, 12).map(hit => ({ name: hit.object.name, point: hit.point.toArray(), distance: hit.distance })) };
+      }
+      case 'scene.metrics': {
+        const statistics = getBuildingStatistics(building.buildingGroup);
+        return { ok: true, result: { ...statistics, megabytes: estimateModelMegabytes(building.buildingGroup) } };
+      }
+      case 'scene.validate':
+        return { ok: true, result: validateGeometryGroup(building.buildingGroup) };
+      case 'export.recipe':
+        return { ok: true, result: serializeRecipeDocument(state.parameters, state.shader, { name: state.documentName, basePreset: state.activePreset, seed: state.seed }) };
+      case 'export.obj':
+        return { ok: true, result: serializeWavefrontObject(building.buildingGroup, state.activePreset, new Date('2026-01-01T00:00:00Z')) };
+      default:
+        return { ok: false, errors: [{ code: 'command.unknown', message: `Comando desconhecido: ${id}` }] };
+    }
+  }
+
+  return { runCommand, commandSpecs, getState: () => state };
+}

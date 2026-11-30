@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.11 — 29/11/2026
+
+- **P0 headless concluído:** `src/core/agent-api.ts` com registro de comandos tipados e `createAgentStudio()` para code agents.
+- Introspecção geométrica por código: grafo de peças, bounds, apoios, interseções, raycast, métricas e validação — sem screenshot.
+- Comandos de preset, parâmetros, arquitetura, chalé, orgânico, seed e export recipe/OBJ.
+- Teste headless prova o aceite da P0 sem print.
+- **AGENTS.md** passa a obrigar que toda implementação nasça como comando utilizável por LLMs.
+
 ## 0.2.0-alpha.10 — 29/11/2026
 
 - **P1 concluído:** arquitetura por camadas implementada.

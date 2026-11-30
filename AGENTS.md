@@ -17,6 +17,14 @@ Prossiga com decisões locais e reversíveis. Consulte o mantenedor quando houve
 - Comente a **razão**, o contrato ou a restrição que o código sozinho não explica. Remova comentários que só narram a próxima linha ou guardam código desativado.
 - Separe arquivos por responsabilidade. Reuse regras antes de criar outra abstração. Extraia uma pasta ou dependência quando tiver um papel concreto. Preserve a direção das dependências descrita no README.
 
+## Comandos para LLMs (obrigatório)
+
+- **Toda implementação deve nascer como comando utilizável por LLMs.** Cada opção, função, funcionalidade e menu novo deve ser exposto no registro de comandos de `src/core/agent-api.ts` (ou no registro da família correspondente), com schema de entrada, resultado tipado e diagnósticos.
+- A UI é um cliente do registro de comandos; não crie caminho de controle que só exista por clique. Se um controle novo não puder ser acionado por comando, a implementação está incompleta.
+- Toda capacidade de inspeção (bounds, apoios, interseções, raycast, métricas, validação) deve ser consultável por código, sem depender de screenshot.
+- Cada comando novo exige teste headless em `tests/` provando entrada, saída e erro. O aceite da P0 é: carregar preset, alterar opções, inspecionar geometria e exportar sem nenhum print.
+- O futuro MCP e a API pública são adaptadores finos sobre o mesmo registro; não reimplemente lógica neles.
+
 ## Skills do projeto
 
 Consulte os arquivos em [`.agents/skills/`](.agents/skills/). Use `nd-explain` na comunicação e na documentação. Carregue as demais conforme a tarefa.

@@ -79,6 +79,15 @@ O MCP é um adaptador fino sobre o registro de comandos; não reimplementa lógi
 
 O registro de comandos deve ser **composto por família de arquétipo**: núcleo compartilhado + schema de cada família. Isso alinha a Prioridade 0 com a refatoração recomendada (geradores por família) e evita um registro monolítico que reproduza o god module atual.
 
+## Incremento P0 headless concluído
+
+- `src/core/agent-api.ts`: registro de comandos tipados + `createAgentStudio()` headless.
+- Introspecção geométrica por código: grafo, peça, query, apoios, interseções, raycast, métricas e validação.
+- Comandos de estado: preset, parâmetros, arquitetura, chalé, orgânico, seed e export recipe/OBJ.
+- `tests/agent-api.test.ts` prova o aceite headless: carregar, alterar, inspecionar apoio e exportar sem print.
+- Obrigação de comandos para LLMs registrada no [AGENTS.md](../AGENTS.md).
+- Fases P1 (ponte local), P2 (MCP) e P3 (API pública) seguem pendentes.
+
 ## Fases e aceite
 
 - [ ] **P0 — Registro + introspecção headless.** Aceite: agente carrega preset, altera todas as opções por comando, consulta bounds/apoios, detecta bug de suporte e exporta, sem print.
