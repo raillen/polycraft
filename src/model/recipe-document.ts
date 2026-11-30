@@ -86,7 +86,7 @@ const booleanKeys = [
 ] as const;
 
 const colorKeys = ['wall', 'accent', 'roof', 'frame', 'door', 'glass'] as const;
-const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet'] as const;
+const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe'] as const;
 const legacyAliases = {
   hasArchDetails: 'hasArchitecturalDetails',
   hasAcUnits: 'hasAirConditioningUnits',
@@ -323,6 +323,7 @@ function validateParameters(value: unknown, errors: ValidationMessage[]): Buildi
   validateArchitecture(value.architecture, value.floors, errors);
   validateMushroom(value.mushroom, errors);
   validateChalet(value.chalet, errors);
+  validateCafe(value.cafe, errors);
   return errors.length > 0 ? undefined : value as unknown as BuildingParameters;
 }
 
@@ -444,6 +445,24 @@ function validateMushroom(value: unknown, errors: ValidationMessage[]) {
   if (value.decoration !== undefined && !isRecord(value.decoration)) {
     errors.push(message('params.mushroom.decoration', 'params.mushroom.decoration', 'Decoração orgânica inválida.'));
   }
+}
+
+function validateCafe(value: unknown, errors: ValidationMessage[]) {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    errors.push(message('params.cafe', 'params.cafe', 'Configuração de cafeteria inválida.'));
+    return;
+  }
+  const allowed = new Set<string>(['outdoorSeating', 'umbrellas', 'tables']);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) errors.push(message('params.cafe.unknown', `params.cafe.${key}`, 'Campo de cafeteria desconhecido.'));
+  }
+  for (const key of ['outdoorSeating', 'umbrellas']) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
+      errors.push(message('params.cafe.boolean', `params.cafe.${key}`, 'Valor booleano esperado.'));
+    }
+  }
+  validateNumber(value.tables, 'params.cafe.tables', { minimum: 0, maximum: 8, integer: true }, errors, true);
 }
 
 function validateChalet(value: unknown, errors: ValidationMessage[]) {

@@ -1,4 +1,5 @@
 import type { ArchitectureOptions } from './architecture';
+import type { CafeParameters } from './cafe';
 import type { ChaletParameters } from './chalet';
 import type { FacadeWindowOverrides } from './facade-window-options';
 import type { MushroomHouseParameters } from './mushroom-house';
@@ -65,4 +66,5 @@ export interface BuildingParameters {
   architecture?: Partial<ArchitectureOptions>;
   mushroom?: MushroomHouseParameters;
   chalet?: ChaletParameters;
+  cafe?: CafeParameters;
 }

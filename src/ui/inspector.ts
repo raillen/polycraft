@@ -6,6 +6,7 @@ import type { PresetName } from '../model/presets';
 import type { StudioState } from '../model/studio';
 import { bindCatalog } from './catalog';
 import { bindArchitectureOptions } from './architecture-options';
+import { bindCafeControls } from './cafe-controls';
 import { bindChaletControls } from './chalet-controls';
 import { bindBalconySides } from './balcony-sides';
 import { elementById } from './elements';
@@ -72,6 +73,14 @@ export function bindInspector(actions: InspectorActions) {
       return changed;
     },
   });
+  const refreshCafe = bindCafeControls({
+    getParameters: () => actions.getState().parameters,
+    setParameters: parameters => {
+      const changed = actions.setParameters(parameters);
+      refresh();
+      return changed;
+    },
+  });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
@@ -95,6 +104,7 @@ export function bindInspector(actions: InspectorActions) {
     refreshArchitecture();
     refreshMushroom();
     refreshChalet();
+    refreshCafe();
     refreshAvailability(state.parameters);
     refreshWindows();
     refreshFacadeAccessories();

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0-alpha.13 — 30/11/2026
+
+- Implementado o **A07 · Cafeteria e Restaurante** como família própria (`cafe`), com frente comercial, vitrine, toldo, letreiro na fachada, mesas externas, guarda-sóis e receita validada.
+- Controles próprios por schema: mesas externas, guarda-sóis e quantidade de mesas; mesas preservam o corredor central de acesso.
+- Novos comandos headless: a família `cafe` entra em `schema.list`, `family.control.set` e no registro de famílias.
+- Thumbnail, catálogo, roadmap, pendências e documentação atualizados.
+
 ## 0.2.0-alpha.12 — 29/11/2026
 
 - **P0 completo:** ponte local HTTP+SSE (`npm run agent:bridge`), MCP stdio (`npm run agent:mcp`) e contrato de API versionado com autenticação e rate limit.

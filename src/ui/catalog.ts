@@ -4,6 +4,7 @@ import urbanBuildingPreview from '../assets/presets/urban-building.webp';
 import minimalLoftPreview from '../assets/presets/minimal-loft.webp';
 import terraceHousePreview from '../assets/presets/terrace-house.webp';
 import mountainChaletPreview from '../assets/presets/mountain-chalet.webp';
+import cafeRestaurantPreview from '../assets/presets/cafe-restaurant.webp';
 import { assetCategories, getCategoryForPreset, presetCatalog } from '../model/catalog';
 import { isPresetName } from '../model/presets';
 import type { PresetName } from '../model/presets';
@@ -16,6 +17,7 @@ const presetPreviews: Partial<Record<PresetName, string>> = {
   minimalLoft: minimalLoftPreview,
   terraceHouse: terraceHousePreview,
   mountainChalet: mountainChaletPreview,
+  cafeRestaurant: cafeRestaurantPreview,
 };
 
 export function bindCatalog(activatePreset: (preset: PresetName) => void) {

@@ -1,5 +1,6 @@
 import { createSeededRandom, deriveSubSeeds, normalizeSeed } from '../core/seed';
 import type { ArchitectureOptions } from './architecture';
+import { normalizeCafe } from './cafe';
 import { chaletVariants, normalizeChalet } from './chalet';
 import type { FacadeWindowOptions } from './facade-window-options';
 import { optionValues } from './parameters';
@@ -228,6 +229,15 @@ export function randomizeStudioFromSeed(state: StudioState, seed: number): Studi
       parameters: randomizeChalet(state.parameters, normalizedSeed),
     };
   }
+  if (state.parameters.cafe) {
+    return {
+      ...state,
+      documentName: `Variação ${normalizedSeed}`,
+      seed: normalizedSeed,
+      isVariation: true,
+      parameters: randomizeCafe(state.parameters, normalizedSeed),
+    };
+  }
   const parameters = createBuildingVariation(sampler, normalizedSeed);
   if (facade.chance(0.5)) parameters.windowLayout = sampleWindowLayout(facade);
   else delete parameters.windowLayout;
@@ -321,6 +331,65 @@ export function randomizeChalet(parameters: BuildingParameters, seed: number): B
       hasEaveBrackets: structure.chance(0.85),
       hasGableWindow: structure.chance(0.8),
       stoneFoundation: structure.chance(0.85),
+    }),
+  };
+}
+
+export function randomizeCafe(parameters: BuildingParameters, seed: number): BuildingParameters {
+  const subSeeds = deriveSubSeeds(seed);
+  const structure = createSampler(createSeededRandom(subSeeds.structure));
+  const facade = createSampler(createSeededRandom(subSeeds.facade));
+  const props = createSampler(createSeededRandom(subSeeds.props));
+  const width = structure.sampleRange(6, 20, 0.5);
+  const depth = structure.sampleRange(5, 10, 0.5);
+  return {
+    ...parameters,
+    floors: structure.chance(0.35) ? 2 : 1,
+    width,
+    depth,
+    floorHeight: structure.sampleRange(2.8, 3.6, 0.1),
+    foundationHeight: structure.sampleRange(0.2, 0.5, 0.05),
+    roofType: structure.choose(['flat', 'shed'] as const),
+    roofHeight: structure.sampleRange(0.4, 1.2, 0.1),
+    roofOverhang: structure.sampleRange(0.15, 0.5, 0.05),
+    hasChimney: false,
+    hasAirConditioningUnits: structure.chance(0.6),
+    hasSolarPanels: false,
+    hasRoofGarden: false,
+    windowType: 'panoramic',
+    windowWidth: facade.sampleRange(1.6, 2.6, 0.1),
+    windowHeight: facade.sampleRange(1.3, 1.9, 0.1),
+    windowColumns: facade.sampleRange(2, 4),
+    hasFlowerBoxes: facade.chance(0.4),
+    windowGlow: true,
+    hasCurtains: false,
+    doorType: 'commercial',
+    doorPosition: 'center',
+    doorWidth: facade.sampleRange(1.8, 2.8, 0.1),
+    doorHeight: 2.2,
+    hasAwning: true,
+    hasSteps: true,
+    balconyType: 'none',
+    showBase: true,
+    showFoliage: props.chance(0.7),
+    basePadding: props.sampleRange(2.2, 3.6, 0.2),
+    wallTexture: props.choose(['brick', 'stucco', 'wood'] as const),
+    colors: { ...props.choose<(typeof palettes)[number]>(palettes).colors },
+    architecture: {
+      ...parameters.architecture,
+      hasCommercialGroundFloor: true,
+      hasDetailedFacade: true,
+      hasNeonSign: true,
+      signText: structure.choose(['CAFE', 'BISTRO', 'GRILL', 'DELI'] as const),
+      signStyle: 'neon',
+      signPlacement: 'facade',
+      facadeWear: 'light',
+      artisticProfile: 'warm',
+    },
+    cafe: normalizeCafe({
+      outdoorSeating: props.chance(0.85),
+      umbrellas: props.chance(0.7),
+      tables: props.sampleRange(2, 8),
     }),
   };
 }

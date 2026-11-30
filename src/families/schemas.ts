@@ -1,3 +1,4 @@
+import { normalizeCafe } from '../model/cafe';
 import { chaletVariants, normalizeChalet } from '../model/chalet';
 import { capAsymmetryRange, mushroomDefaults, mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
 import { capFinishes } from '../model/mushroom-palettes';
@@ -125,5 +126,34 @@ export const mushroomSchema: FamilySchema = {
         mushroom: normalizeMushroom({ ...mushroomDefaults, ...parameters.mushroom,[key]: value }),
       }),
     })),
+  ],
+};
+export const cafeSchema: FamilySchema = {
+  id: 'cafe',
+  controls: [
+    {
+      kind: 'toggle',
+      id: 'cafe-outdoorSeating',
+      label: 'Mesas externas',
+      read: parameters => parameters.cafe?.outdoorSeating === true,
+      write: (parameters, value) => ({ ...parameters, cafe: normalizeCafe({ ...parameters.cafe, outdoorSeating: value }) }),
+    },
+    {
+      kind: 'toggle',
+      id: 'cafe-umbrellas',
+      label: 'Guarda-sóis',
+      read: parameters => parameters.cafe?.umbrellas === true,
+      write: (parameters, value) => ({ ...parameters, cafe: normalizeCafe({ ...parameters.cafe, umbrellas: value }) }),
+    },
+    {
+      kind: 'number',
+      id: 'cafe-tables',
+      label: 'Quantidade de mesas',
+      min: 0,
+      max: 8,
+      step: 1,
+      read: parameters => parameters.cafe?.tables ?? 4,
+      write: (parameters, value) => ({ ...parameters, cafe: normalizeCafe({ ...parameters.cafe, tables: value }) }),
+    },
   ],
 };

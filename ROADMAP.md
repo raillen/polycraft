@@ -15,11 +15,11 @@
 | Grupo | Entradas | Implementadas | Pendentes |
 | --- | ---: | ---: | ---: |
 | Modelos-base atuais | 5 | 5 | 0 |
-| Catálogo convencional | 30 | 1 | 29 |
+| Catálogo convencional | 30 | 2 | 28 |
 | Catálogo experimental | 30 | 1 | 29 |
 | Estilos sem ficha própria | 7 | 0 | 7 |
-| **Total de entradas** | **72** | **7** | **65** |
-| **Catálogo de 60 arquétipos** | **60** | **2** | **58** |
+| **Total de entradas** | **72** | **8** | **64** |
+| **Catálogo de 60 arquétipos** | **60** | **3** | **57** |
 
 Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo (O04) e o Chalé de montanha (A02) são as fichas do catálogo já implementadas.
 
@@ -239,19 +239,19 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 ### Comerciais e urbanos
 
-**Fichas:** 6 · **Implementadas:** 0 · **Pendentes:** 6 · [Guia](docs/architecture/CONVENCIONAL.md#comerciais-e-urbanos)
+**Fichas:** 6 · **Implementadas:** 1 · **Pendentes:** 5 · [Guia](docs/architecture/CONVENCIONAL.md#comerciais-e-urbanos)
 
 #### A07 · Cafeteria e restaurante
 
-**Estado:** planejado · **Complexidade:** baixa · **Ficha:** [A07](docs/architecture/CONVENCIONAL.md#a07--cafeteria-e-restaurante)
+**Estado:** implementado · **Complexidade:** baixa · **Ficha:** [A07](docs/architecture/CONVENCIONAL.md#a07--cafeteria-e-restaurante)
 
-- [ ] **Volume e planta:** frente comercial de 6–20 m, terraço e zonas externas.
-- [ ] **Cobertura e estrutura:** toldo, marquise e cobertura do terraço.
-- [ ] **Fachada, vãos e acessos:** vitrine, letreiro, porta e mesas fora da circulação.
-- [ ] **Materiais e PBR:** tijolo, madeira, vidro, reboco e tecido.
-- [ ] **Encaixes e colisões:** acesso livre, letreiro na fachada e mesas reservadas.
+- [x] **Volume e planta:** frente comercial de 6–20 m, terraço e zonas externas.
+- [x] **Cobertura e estrutura:** toldo, marquise e cobertura do terraço.
+- [x] **Fachada, vãos e acessos:** vitrine, letreiro, porta e mesas fora da circulação.
+- [x] **Materiais e PBR:** tijolo, madeira, vidro, reboco e tecido.
+- [x] **Encaixes e colisões:** acesso livre, letreiro na fachada e mesas reservadas.
 - [ ] **Interiores:** salão, cozinha, balcão e banheiros.
-- [ ] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
+- [x] **Receita, GLB e testes:** parâmetros, seed, exportação e WebGL.
 
 #### A08 · Posto de combustível
 

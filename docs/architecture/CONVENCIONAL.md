@@ -65,6 +65,7 @@
 
 ### A07 · Cafeteria e restaurante
 
+- **Estado:** implementado no editor como **Cafeteria & Restaurante**, com frente comercial, vitrine, toldo, letreiro próprio na fachada, mesas externas, guarda-sóis e receita.
 - **Variantes:** Esquina, bistrô, restaurante com terraço.
 - **Controles iniciais:** 6–20 m; frente comercial; toldo; mesas; terraço (faixas sugeridas, ajustáveis após protótipo).
 - **Geração:** Reusar vitrine, letreiro e porta; organizar zonas externas e acesso; interior opcional.
