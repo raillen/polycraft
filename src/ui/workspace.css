@@ -488,6 +488,60 @@
 .studio-workspace .inspector, .studio-button, .studio-icon-button, .studio-toast { transition: none; }
 }
 
+.viewport-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(248 250 252 / 45%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 160ms ease, visibility 160ms ease;
+}
+
+.viewport-loading[data-active] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.viewport-loading-card {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--studio-line, #e2e8f0);
+  box-shadow: var(--studio-shadow, 0 10px 30px rgb(15 23 42 / 18%));
+  color: var(--studio-ink, #0f172a);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.viewport-loading-spinner {
+  inline-size: 1.15rem;
+  block-size: 1.15rem;
+  border: 2px solid rgb(148 163 184 / 35%);
+  border-top-color: var(--studio-accent, #0d9488);
+  border-radius: 9999px;
+  animation: viewport-loading-spin 0.75s linear infinite;
+}
+
+@keyframes viewport-loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewport-loading-spinner { animation: none; }
+  .viewport-loading { transition: none; }
+}
+
 .loading-overlay {
   position: fixed;
   inset: 0;

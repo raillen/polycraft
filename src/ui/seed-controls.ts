@@ -7,7 +7,7 @@ interface SeedActions {
   getSeed: () => number | null;
   getPreset: () => string;
   getPresetName: (preset: string | null) => string;
-  applySeed: (seed: number, preset?: string | null) => boolean;
+  applySeed: (seed: number, preset?: string | null) => Promise<boolean>;
   showToast: ShowToast;
 }
 
@@ -44,7 +44,7 @@ export function bindSeedControls(actions: SeedActions) {
       button.textContent = String(entry.seed);
       button.title = `Aplicar a semente ${entry.seed} de ${presetName}`;
       button.setAttribute('aria-label', `Aplicar a semente ${entry.seed} de ${presetName}`);
-      button.addEventListener('click', () => apply(entry.seed, entry.preset));
+      button.addEventListener('click', () => { void apply(entry.seed, entry.preset); });
       return button;
     }));
     history.hidden = entries.length === 0;
@@ -56,9 +56,9 @@ export function bindSeedControls(actions: SeedActions) {
     renderHistory();
   }
 
-  function apply(seed: number, preset?: string | null) {
+  async function apply(seed: number, preset?: string | null) {
     setError();
-    if (!actions.applySeed(seed, preset)) {
+    if (!(await actions.applySeed(seed, preset))) {
       setError('Não foi possível aplicar esta semente.');
       return;
     }
@@ -90,7 +90,7 @@ export function bindSeedControls(actions: SeedActions) {
       input.focus();
       return;
     }
-    apply(seed);
+    void apply(seed);
   });
 
   input.addEventListener('input', () => setError());

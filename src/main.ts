@@ -36,12 +36,14 @@ import { bindSeedControls } from './ui/seed-controls';
 import { bindShaderControls } from './ui/shader-controls';
 import { bindToolbar } from './ui/toolbar';
 import { bindProjectFeedbackClose, readStudioDocument, showProjectFeedback } from './ui/project-file';
+import { createViewportLoading } from './ui/viewport-loading';
 
 function needsRealisticAssets(mode: ShaderMode) {
   return mode === 'realisticLowPoly' || mode === 'triplanar';
 }
 
 async function startStudio(showToast: ShowToast) {
+  const viewportLoading = createViewportLoading();
   const versionBadge = elementById('app-version');
   versionBadge.textContent = appVersionLabel;
   versionBadge.title = `Versão ${appVersion}`;
@@ -112,6 +114,15 @@ async function startStudio(showToast: ShowToast) {
     return true;
   }
 
+  // A troca de modelo gera geometria nova na thread principal: o overlay
+  // precisa aparecer antes do trabalho e permanecer visível durante ele.
+  function loadPresetWithLoading(presetName: PresetName, preserveAngle: boolean) {
+    return viewportLoading.run(
+      `Gerando ${presetCatalog[presetName].name}…`,
+      () => loadPreset(presetName, preserveAngle),
+    );
+  }
+
   function frameCurrentBuilding(preserveAngle = false, immediate = false) {
     viewport.cameraControls.frameBuilding(state.parameters, preserveAngle, new Box3().setFromObject(building), immediate);
   }
@@ -134,7 +145,7 @@ async function startStudio(showToast: ShowToast) {
     }
   }
 
-  const refreshInspector = bindInspector({ getState: () => state, setParameters, loadPreset, showToast });
+  const refreshInspector = bindInspector({ getState: () => state, setParameters, loadPreset: loadPresetWithLoading, showToast });
   const refreshShaderControls = bindShaderControls({
     getShader: () => state.shader,
     getViewport: () => state.viewport,
@@ -190,20 +201,24 @@ async function startStudio(showToast: ShowToast) {
       shader: document.shader,
       viewport: document.kind === 'project' ? document.viewport : state.viewport,
     };
-    if (needsRealisticAssets(nextState.shader.mode)) await preloadRealisticAssets();
-    if (!applyBuildingState(nextState, true)) {
-      showProjectFeedback('Não foi possível carregar', 'A geometria gerada falhou na validação. A cena anterior foi restaurada.', [
-        { code: 'geometry.invalid', path: '', message: 'Posições, normais, UVs ou índices inválidos.' },
-      ]);
-      return;
-    }
-    refreshInspector();
-    refreshShaderControls();
-    refreshToolbar();
-    if (document.kind === 'project') {
-      viewport.cameraControls.restorePose(document.camera);
-      viewport.cameraControls.adaptToAspect(document.aspect);
-    } else frameCurrentBuilding(true);
+    const applied = await viewportLoading.run(`Carregando "${document.name}"…`, async () => {
+      if (needsRealisticAssets(nextState.shader.mode)) await preloadRealisticAssets();
+      if (!applyBuildingState(nextState, true)) {
+        showProjectFeedback('Não foi possível carregar', 'A geometria gerada falhou na validação. A cena anterior foi restaurada.', [
+          { code: 'geometry.invalid', path: '', message: 'Posições, normais, UVs ou índices inválidos.' },
+        ]);
+        return false;
+      }
+      refreshInspector();
+      refreshShaderControls();
+      refreshToolbar();
+      if (document.kind === 'project') {
+        viewport.cameraControls.restorePose(document.camera);
+        viewport.cameraControls.adaptToAspect(document.aspect);
+      } else frameCurrentBuilding(true);
+      return true;
+    });
+    if (!applied) return;
     if (result.warnings.length > 0) {
       showProjectFeedback('Arquivo carregado', document.name, result.warnings);
     } else {
@@ -234,17 +249,21 @@ async function startStudio(showToast: ShowToast) {
     zoomOut: viewport.cameraControls.zoomOut,
     resetCamera: () => frameCurrentBuilding(),
     resetParameters: () => {
-      if (!loadPreset(state.activePreset, false)) return;
-      refreshInspector();
-      showToast('Parâmetros restaurados');
+      void viewportLoading.run('Restaurando parâmetros…', () => {
+        if (!loadPreset(state.activePreset, false)) return;
+        refreshInspector();
+        showToast('Parâmetros restaurados');
+      });
     },
     randomize: () => {
-      if (!applyBuildingState(randomizeStudio(state))) return;
-      refreshInspector();
-      refreshShaderControls();
-      refreshToolbar();
-      frameCurrentBuilding(true);
-      showToast(`Nova variação gerada com a seed ${state.seed}.`);
+      void viewportLoading.run('Gerando variação aleatória…', () => {
+        if (!applyBuildingState(randomizeStudio(state))) return;
+        refreshInspector();
+        refreshShaderControls();
+        refreshToolbar();
+        frameCurrentBuilding(true);
+        showToast(`Nova variação gerada com a seed ${state.seed}.`);
+      });
     },
     loadFile,
     validateProject,
@@ -268,7 +287,7 @@ async function startStudio(showToast: ShowToast) {
     getSeed: () => state.seed,
     getPreset: () => state.activePreset,
     getPresetName: preset => preset !== null && isPresetName(preset) ? presetCatalog[preset].name : 'modelo atual',
-    applySeed: (seed, preset) => {
+    applySeed: (seed, preset) => viewportLoading.run(`Aplicando a semente ${seed}…`, () => {
       if (preset && isPresetName(preset) && !loadPreset(preset, true)) return false;
       if (!applyBuildingState(randomizeStudioFromSeed(state, seed))) return false;
       refreshInspector();
@@ -277,7 +296,7 @@ async function startStudio(showToast: ShowToast) {
       frameCurrentBuilding(true);
       showToast(`Variação restaurada com a seed ${state.seed}.`);
       return true;
-    },
+    }),
     showToast,
   });
   refreshSeedControls();

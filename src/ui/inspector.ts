@@ -25,7 +25,7 @@ import type { ShowToast } from './feedback';
 interface InspectorActions {
   getState: () => StudioState;
   setParameters: (parameters: BuildingParameters) => boolean;
-  loadPreset: (name: PresetName, preserveAngle: boolean) => boolean;
+  loadPreset: (name: PresetName, preserveAngle: boolean) => Promise<boolean>;
   showToast: ShowToast;
 }
 
@@ -44,8 +44,8 @@ export function bindInspector(actions: InspectorActions) {
   bindInspectorTabs(inspector);
   bindInspectorDrawer(inspector);
   bindInspectorAccordions(inspector);
-  const refreshCatalog = bindCatalog(preset => {
-    if (!actions.loadPreset(preset, true)) return;
+  const refreshCatalog = bindCatalog(async preset => {
+    if (!(await actions.loadPreset(preset, true))) return;
     refresh();
     actions.showToast(`Modelo "${presetCatalog[preset].name}" carregado`);
   });

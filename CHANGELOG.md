@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0-alpha.22 — 30/11/2026
+
+- **Feedback de carregamento na viewport.** Ao trocar de modelo, gerar variação aleatória, aplicar seed, carregar arquivo ou restaurar parâmetros, a viewport ganha um overlay com desfoque (`backdrop-filter: blur(6px)`), spinner e o nome da operação ("Gerando Celeiro…", "Aplicando a semente 12345…").
+- A geração de geometria roda na thread principal e bloqueia a pintura, então o overlay é ativado, o navegador pinta (dois `requestAnimationFrame`) e só então o trabalho começa; um tempo mínimo visível (240 ms) evita o efeito de piscar em operações rápidas.
+- `createViewportLoading()` em `src/ui/viewport-loading.ts` centraliza o feedback; `loadPreset` (catálogo) e `applySeed` (sementes) passaram a devolver `Promise<boolean>` para que o overlay dure o rebuild inteiro.
+- **Botão "Personalizar" restaurado no mobile:** uma regra `#btn-inspector-open, #btn-inspector-close { display: none; }` duplicada no fim do CSS sobrescrevia a media query que reexibe os botões no drawer; a duplicata foi removida.
+- Verificação WebGL: três ativações registradas (`Gerando Celeiro…`, `Gerando variação aleatória…`, `Aplicando a semente 12345…`), `backdrop-filter: blur(6px)` computado, botão Personalizar visível em 390×844 e drawer abrindo/fechando sem erros de console. Suíte 195/195 e build verdes.
+
 ## 0.2.0-alpha.21 — 30/11/2026
 
 - **Porta principal de correr** (prancha 04): a entrada deixa de ser uma folha de madeira sólida e passa a duas folhas de vidro deslizantes sobre trilho inferior + superior, com montantes laterais.

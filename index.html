@@ -18,6 +18,12 @@
     </div>
 
     <main id="viewport-wrapper" class="studio-viewport">
+      <div id="viewport-loading" class="viewport-loading" role="status" aria-live="polite" aria-atomic="true">
+        <div class="viewport-loading-card">
+          <span class="viewport-loading-spinner" aria-hidden="true"></span>
+          <span id="viewport-loading-label" class="viewport-loading-label">Gerando modelo…</span>
+        </div>
+      </div>
       <canvas id="viewport-canvas" tabindex="0" aria-label="Visualização 3D do edifício" aria-describedby="viewport-controls-help"></canvas>
       <p id="viewport-controls-help" class="sr-only">Use as setas para orbitar, Shift e setas para deslocar, mais e menos para ajustar o zoom.</p>
 
