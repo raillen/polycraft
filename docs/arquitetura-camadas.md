@@ -80,6 +80,15 @@ Controles renderizados a partir do schema da família, não de markup fixo:
 - Utilitário `deriveSubSeeds(seed)` com streams por subsistema (estrutura, fachada, cobertura, props, desgaste).
 - Testes de registro e sub-seeds; hashes e receitas dos presets preservados.
 
+## Incrementos 2–5 concluídos
+
+- Núcleo estável separado da montagem; `generate.ts` reduzido a contexto, dispatch, estatísticas e descarte.
+- Biblioteca de componentes em `src/components` (terreno, telhado, postes, sacada, porta, janelas) usada pela família retangular.
+- Gerador retangular em `src/families/rectangular.ts`; mushroom e chalet em famílias próprias.
+- Sub-seeds ligados aos randomizadores: estrutura, fachada, cobertura, props e desgaste.
+- UI data-driven: `src/families/schemas.ts` + `src/ui/schema-controls.ts`; chalé e cogumelo renderizados por schema.
+- Schemas prontos para alimentar o registro de comandos da P0.
+
 ## Migração incremental (strangler fig)
 
 1. Extrair interfaces do núcleo sem mudar comportamento.

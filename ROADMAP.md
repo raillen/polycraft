@@ -57,14 +57,12 @@ Refatorar para **geradores por família com núcleo e componentes compartilhados
 ### Checklist de execução
 
 - [x] **Incremento 1:** contratos `AssetFamily`, `FamilyContext` e `AssemblyResult`; registro de famílias (`mushroomHouse`, `chalet`, `rectangularBuilding`) e dispatch em `generateBuilding`; utilitário de sub-seeds por subsistema. Hashes dos presets preservados.
-- [ ] Extrair interfaces do núcleo (`AssetRecipe`, contexto de geração, slots de material, export, validação, diagnósticos).
-- [ ] Extrair biblioteca de componentes com contratos de entrada/saída e metadados de encaixe.
-- [ ] Criar o registro de famílias e o contrato `generate(params, context)`.
-- [ ] Migrar o gerador retangular para a família `rectangularBuilding` sem alterar hashes.
-- [ ] Migrar mushroom e chalet para famílias próprias.
-- [ ] Sub-seeds por subsistema dentro de cada família.
-- [ ] UI data-driven a partir dos schemas de família.
-- [ ] Alinhar o registro de comandos da Prioridade 0 aos schemas de família.
+- [x] **Incremento 2:** núcleo estável (contexto, materiais, export, validação, diagnósticos) separado da montagem; biblioteca de componentes (`src/components`) usada pela família retangular.
+- [x] **Incremento 3:** gerador retangular movido para `src/families/rectangular.ts`; mushroom e chalet em famílias próprias (`src/families/mushroom.ts`, `src/families/chalet.ts`).
+- [x] **Incremento 4:** sub-seeds por subsistema ligados aos randomizadores (estrutura, fachada, cobertura, props, desgaste).
+- [x] **Incremento 5:** UI data-driven — schemas de família (`src/families/schemas.ts`) + renderizador genérico (`src/ui/schema-controls.ts`); chalé e cogumelo renderizados por schema.
+- [x] Schemas de família prontos para alimentar o registro de comandos da Prioridade 0.
+- [ ] Alinhar o registro de comandos da Prioridade 0 aos schemas de família (depende da P0).
 
 **Aceite inicial:** os 6 modelos atuais geram geometria idêntica (hashes preservados) através de famílias; uma família nova pode ser adicionada sem tocar no núcleo nem nas outras famílias; a UI de uma família é renderizada a partir do schema.
 

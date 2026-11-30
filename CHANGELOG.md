@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0-alpha.10 — 29/11/2026
+
+- **P1 concluído:** arquitetura por camadas implementada.
+- Núcleo estável separado da montagem; `generate.ts` reduzido a contexto, dispatch, estatísticas e descarte.
+- Biblioteca de componentes compartilhados (`src/components`) usada pela família retangular.
+- Gerador retangular movido para `src/families/rectangular.ts`; mushroom e chalet em famílias próprias.
+- Sub-seeds por subsistema ligados aos randomizadores (estrutura, fachada, cobertura, props, desgaste).
+- UI data-driven: schemas de família + renderizador genérico; chalé e cogumelo renderizados por schema.
+- Hashes e receitas dos presets preservados; testes de registro, sub-seeds e UI schema-driven.
+
 ## 0.2.0-alpha.9 — 29/11/2026
 
 - **P1 incremento 1:** contratos `AssetFamily`, `FamilyContext` e `AssemblyResult`; registro de famílias (`mushroomHouse`, `chalet`, `rectangularBuilding`) e dispatch em `generateBuilding`.

@@ -1,4 +1,4 @@
-import { createSeededRandom, normalizeSeed } from '../core/seed';
+import { createSeededRandom, deriveSubSeeds, normalizeSeed } from '../core/seed';
 import type { ArchitectureOptions } from './architecture';
 import { chaletVariants, normalizeChalet } from './chalet';
 import type { FacadeWindowOptions } from './facade-window-options';
@@ -206,7 +206,9 @@ function sampleArchitecture(
 
 export function randomizeStudioFromSeed(state: StudioState, seed: number): StudioState {
   const normalizedSeed = normalizeSeed(seed);
-  const sampler = createSampler(createSeededRandom(normalizedSeed));
+  const subSeeds = deriveSubSeeds(normalizedSeed);
+  const sampler = createSampler(createSeededRandom(subSeeds.structure));
+  const facade = createSampler(createSeededRandom(subSeeds.facade));
   const { chance } = sampler;
   if (state.parameters.mushroom) {
     return {
@@ -214,7 +216,7 @@ export function randomizeStudioFromSeed(state: StudioState, seed: number): Studi
       documentName: `Variação ${normalizedSeed}`,
       seed: normalizedSeed,
       isVariation: true,
-      parameters: randomizeBuilding(state.parameters, createSeededRandom(normalizedSeed)),
+      parameters: randomizeBuilding(state.parameters, createSeededRandom(subSeeds.props)),
     };
   }
   if (state.parameters.chalet) {
@@ -223,36 +225,48 @@ export function randomizeStudioFromSeed(state: StudioState, seed: number): Studi
       documentName: `Variação ${normalizedSeed}`,
       seed: normalizedSeed,
       isVariation: true,
-      parameters: randomizeChalet(state.parameters, createSeededRandom(normalizedSeed)),
+      parameters: randomizeChalet(state.parameters, normalizedSeed),
     };
   }
+  const parameters = createBuildingVariation(sampler, normalizedSeed);
+  if (facade.chance(0.5)) parameters.windowLayout = sampleWindowLayout(facade);
+  else delete parameters.windowLayout;
+  const facadeOptions = sampleFacadeWindowOptions(facade, parameters);
+  if (Object.keys(facadeOptions).length) parameters.facadeWindowOptions = facadeOptions;
+  else delete parameters.facadeWindowOptions;
+  if (parameters.architecture) parameters.architecture = { ...parameters.architecture, weatheringSeed: subSeeds.wear };
   return {
     ...state,
     documentName: `Variação ${normalizedSeed}`,
     seed: normalizedSeed,
     isVariation: true,
-    parameters: createBuildingVariation(sampler, normalizedSeed),
+    parameters,
     shader: state.shader,
     viewport: { ...state.viewport, isNight: chance(0.24) },
   };
 }
 
-export function randomizeChalet(parameters: BuildingParameters, random: () => number): BuildingParameters {
-  const { choose, chance, sampleRange } = createSampler(random);
-  const variant = choose(chaletVariants);
-  const width = sampleRange(6, 14, 0.2);
-  const depth = sampleRange(5, 10, 0.2);
-  const floors = chance(0.62) ? 2 : 1;
-  const pitchDegrees = sampleRange(30, 65, 1);
+export function randomizeChalet(parameters: BuildingParameters, seed: number): BuildingParameters {
+  const subSeeds = deriveSubSeeds(seed);
+  const structure = createSampler(createSeededRandom(subSeeds.structure));
+  const roof = createSampler(createSeededRandom(subSeeds.roof));
+  const facade = createSampler(createSeededRandom(subSeeds.facade));
+  const props = createSampler(createSeededRandom(subSeeds.props));
+  const wear = createSampler(createSeededRandom(subSeeds.wear));
+  const variant = structure.choose(chaletVariants);
+  const width = structure.sampleRange(6, 14, 0.2);
+  const depth = structure.sampleRange(5, 10, 0.2);
+  const floors = structure.chance(0.62) ? 2 : 1;
+  const pitchDegrees = roof.sampleRange(30, 65, 1);
   const roofHeight = Number(Math.min(12, Math.tan((pitchDegrees * Math.PI) / 180) * width / 2).toFixed(2));
-  const balconyType = variant === 'refuge' ? 'none' : choose(['front', 'wrap'] as const);
+  const balconyType = variant === 'refuge' ? 'none' : structure.choose(['front', 'wrap'] as const);
   return {
     ...parameters,
     floors,
     width,
     depth,
-    floorHeight: sampleRange(2.2, 2.8, 0.05),
-    foundationHeight: sampleRange(0.4, 0.9, 0.05),
+    floorHeight: structure.sampleRange(2.2, 2.8, 0.05),
+    foundationHeight: structure.sampleRange(0.4, 0.9, 0.05),
     hasFloorTrim: true,
     hasCornerPillars: true,
     hasLouvers: false,
@@ -260,53 +274,53 @@ export function randomizeChalet(parameters: BuildingParameters, random: () => nu
     topSetback: false,
     roofType: variant === 'aFrame' ? 'aFrame' : 'gable',
     roofHeight,
-    roofOverhang: sampleRange(0.5, 1.1, 0.05),
-    hasChimney: chance(0.82),
+    roofOverhang: roof.sampleRange(0.5, 1.1, 0.05),
+    hasChimney: roof.chance(0.82),
     hasAirConditioningUnits: false,
     hasSolarPanels: false,
     hasRoofGarden: false,
     windowType: 'grid',
-    windowWidth: sampleRange(0.8, 1.3, 0.05),
-    windowHeight: sampleRange(1, 1.5, 0.05),
-    windowColumns: sampleRange(2, 4),
+    windowWidth: facade.sampleRange(0.8, 1.3, 0.05),
+    windowHeight: facade.sampleRange(1, 1.5, 0.05),
+    windowColumns: facade.sampleRange(2, 4),
     windowFrame: 0.1,
-    hasFlowerBoxes: chance(0.72),
-    windowGlow: chance(0.3),
+    hasFlowerBoxes: facade.chance(0.72),
+    windowGlow: facade.chance(0.3),
     hasCurtains: true,
     doorType: 'double',
     doorPosition: 'center',
-    doorWidth: sampleRange(1.2, 1.7, 0.05),
+    doorWidth: facade.sampleRange(1.2, 1.7, 0.05),
     doorHeight: 2.05,
     hasAwning: false,
     hasSteps: true,
     balconyType,
     railingType: 'bars',
-    balconyDepth: sampleRange(0.9, 1.6, 0.05),
+    balconyDepth: structure.sampleRange(0.9, 1.6, 0.05),
     showBase: true,
-    showFoliage: chance(0.8),
-    basePadding: sampleRange(2, 3.6, 0.2),
-    wallTexture: choose(['wood', 'stone'] as const),
-    textureStrength: sampleRange(0.7, 1, 0.05),
-    glassOpacity: sampleRange(0.3, 0.5, 0.02),
-    colors: { ...choose<(typeof palettes)[number]>(palettes).colors },
+    showFoliage: props.chance(0.8),
+    basePadding: props.sampleRange(2, 3.6, 0.2),
+    wallTexture: props.choose(['wood', 'stone'] as const),
+    textureStrength: wear.sampleRange(0.7, 1, 0.05),
+    glassOpacity: facade.sampleRange(0.3, 0.5, 0.02),
+    colors: { ...props.choose<(typeof palettes)[number]>(palettes).colors },
     architecture: {
       ...parameters.architecture,
       hasDetailedFacade: true,
-      shutters: choose(['none', 'open', 'closed'] as const),
-      hasDormers: chance(0.6),
+      shutters: facade.choose(['none', 'open', 'closed'] as const),
+      hasDormers: roof.chance(0.6),
       balconyDoors: balconyType === 'none' ? 'none' : 'open',
       hasPorch: true,
       railingJoin: 'mitered',
-      groundWallTexture: choose(['stone', 'wood'] as const),
+      groundWallTexture: props.choose(['stone', 'wood'] as const),
       upperWallTexture: 'wood',
-      facadeWear: choose(['clean', 'light', 'strong'] as const),
+      facadeWear: wear.choose(['clean', 'light', 'strong'] as const),
       artisticProfile: 'warm',
     },
     chalet: normalizeChalet({
       variant,
-      hasEaveBrackets: chance(0.85),
-      hasGableWindow: chance(0.8),
-      stoneFoundation: chance(0.85),
+      hasEaveBrackets: structure.chance(0.85),
+      hasGableWindow: structure.chance(0.8),
+      stoneFoundation: structure.chance(0.85),
     }),
   };
 }

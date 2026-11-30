@@ -7,7 +7,6 @@ import { copyPreset } from '../src/model/presets';
 import { randomizeChalet } from '../src/model/randomize';
 import { parseStudioDocument, serializeRecipeDocument } from '../src/model/recipe-document';
 import { createInitialState } from '../src/model/studio';
-import { createSeededRandom } from '../src/core/seed';
 import type { BuildingParameters } from '../src/model/parameters';
 
 function generate(parameters: BuildingParameters) {
@@ -88,11 +87,11 @@ test('a receita do chalé preserva o bloco chalet e valida', () => {
 
 test('a mesma seed reproduz a variação do chalé', () => {
   const parameters = copyPreset('mountainChalet');
-  const first = randomizeChalet(parameters, createSeededRandom(424242));
-  const repeated = randomizeChalet(copyPreset('mountainChalet'), createSeededRandom(424242));
+  const first = randomizeChalet(parameters, 424242);
+  const repeated = randomizeChalet(copyPreset('mountainChalet'), 424242);
   assert.deepEqual(repeated, first);
   assert.ok(first.chalet);
-  const different = randomizeChalet(parameters, createSeededRandom(424243));
+  const different = randomizeChalet(parameters, 424243);
   assert.notDeepEqual(different, first);
 });
 

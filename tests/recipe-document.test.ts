@@ -4,6 +4,7 @@ import { serializeProject, serializeRecipe } from '../src/export/serialize';
 import { copyPreset, presets } from '../src/model/presets';
 import { parseStudioDocument } from '../src/model/recipe-document';
 import { randomizeBuildingFromSeed, randomizeStudio } from '../src/model/randomize';
+import { deriveSubSeeds } from '../src/core/seed';
 import { createInitialState } from '../src/model/studio';
 import { shaderModes } from '../src/model/settings';
 
@@ -96,7 +97,7 @@ test('a seed reproduz parâmetros e desgaste e preserva o shader', () => {
   assert.deepEqual(first, repeated);
   assert.equal(first.seed, repeated.seed);
   assert.equal(first.parameters.seed, first.seed);
-  assert.equal(first.parameters.architecture?.weatheringSeed, first.seed);
+  assert.equal(first.parameters.architecture?.weatheringSeed, deriveSubSeeds(first.seed!).wear);
   assert.notDeepEqual(randomizeBuildingFromSeed(1), randomizeBuildingFromSeed(2));
 });
 
@@ -139,7 +140,7 @@ test('seeds de 32 bits permanecem válidas na receita e no desgaste', () => {
   const state = createInitialState();
   const variation = randomizeStudio(state, () => 0.9);
   assert.ok(variation.seed !== null && variation.seed > 2_147_483_647);
-  assert.equal(variation.parameters.architecture?.weatheringSeed, variation.seed);
+  assert.equal(variation.parameters.architecture?.weatheringSeed, deriveSubSeeds(variation.seed!).wear);
   const parsed = parseStudioDocument(JSON.parse(serializeRecipe(variation.parameters, variation.shader, {
     name: variation.documentName, basePreset: null, seed: variation.seed,
   })) as unknown);
