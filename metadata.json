@@ -1,0 +1,5 @@
+{
+  "name": "PolyCraft Studio",
+  "description": "Editor 3D no navegador para gerar casas e edifícios modulares em Low Poly, com exportação em GLB, OBJ, JSON e HTML.",
+  "requestFramePermissions": []
+}
