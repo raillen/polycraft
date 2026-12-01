@@ -9,6 +9,7 @@ import { capAsymmetryRange, mushroomRanges } from './mushroom-house';
 import { capFinishes } from './mushroom-palettes';
 import { isValidSignText, signPlacements, signStyles } from './signs';
 import type { ShaderSettings, ViewportSettings } from './settings';
+import { customMaterialSlots, isValidImageDataUrl } from './custom-materials';
 import { facadeSides, maximumWindowColumns } from './window-layout';
 
 export const recipeSchemaVersion = 1 as const;
@@ -87,7 +88,7 @@ const booleanKeys = [
 ] as const;
 
 const colorKeys = ['wall', 'accent', 'roof', 'frame', 'door', 'glass'] as const;
-const optionalKeys = ['seed', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe', 'barn', 'hive'] as const;
+const optionalKeys = ['seed', 'customMaterials', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe', 'barn', 'hive'] as const;
 const legacyAliases = {
   hasArchDetails: 'hasArchitecturalDetails',
   hasAcUnits: 'hasAirConditioningUnits',
@@ -97,12 +98,13 @@ const legacyAliases = {
 
 const architectureBooleanKeys = [
   'hasAnnexTerrace', 'hasCommercialGroundFloor', 'hasDetailedFacade', 'hasBayWindows', 'hasCornerWindows',
+  'hasWindowMoldings', 'hasWallLanterns', 'hasBalconyPlanters',
   'hasDormers', 'hasWaterTank', 'hasElevatorTower', 'hasAntennas', 'hasNeonSign', 'hasPorch', 'hasExternalStair',
 ] as const;
 
 const architectureChoices = {
   annexSide: ['none', 'left', 'right'],
-  annexUse: ['garage', 'outbuilding', 'secondary'],
+  annexUse: ['garage', 'outbuilding', 'secondary', 'sunroom', 'carport'],
   garageDoor: ['slatted', 'tilt', 'raised', 'open'],
   cantilever: ['none', 'short', 'deep'],
   facadeWear: ['clean', 'light', 'strong'],
@@ -114,8 +116,13 @@ const architectureChoices = {
   signPlacement: signPlacements,
   groundWallTexture: ['inherit', ...optionValues.wallTexture],
   upperWallTexture: ['inherit', ...optionValues.wallTexture],
-  shutters: ['none', 'open', 'closed'],
-  balconyDoors: ['none', 'closed', 'open'],
+  shutters: ['none', 'open', 'ajar', 'closed'],
+  shutterStyle: ['louvered', 'paneled', 'bifold'],
+  blinds: ['none', 'open', 'half', 'closed'],
+  blindsStyle: ['roller', 'venetian'],
+  windowOpenState: ['closed', 'ajar', 'open'],
+  entranceOpenState: ['closed', 'ajar', 'open'],
+  balconyDoors: ['none', 'closed', 'ajar', 'open'],
   pergola: ['none', 'terrace', 'yard'],
   stairLayout: ['straight', 'corner', 'switchback', 'spiral', 'cantilever'],
   entranceSwing: ['closed', 'inward', 'outward'],
@@ -318,6 +325,7 @@ function validateParameters(value: unknown, errors: ValidationMessage[]): Buildi
   if (value.seed !== undefined && !isSeed(value.seed)) {
     errors.push(message('params.seed', 'params.seed', 'A seed deve ser um inteiro entre 1 e 4294967295.'));
   }
+  validateCustomMaterials(value.customMaterials, errors);
   validateWindowLayout(value.windowLayout, errors);
   validateFacadeWindowOptions(value.facadeWindowOptions, errors);
   validateBalconySides(value.balconySides, errors);
@@ -384,7 +392,7 @@ function validateFacadeWindowOptions(value: unknown, errors: ValidationMessage[]
         errors.push(message('params.facadeWindowOptions.unknown', `params.facadeWindowOptions.${side}.${key}`, 'Opção desconhecida.'));
       }
     }
-    if (options.shutters !== undefined && !['none', 'open', 'closed'].includes(options.shutters as string)) {
+    if (options.shutters !== undefined && !['none', 'open', 'ajar', 'closed'].includes(options.shutters as string)) {
       errors.push(message('params.facadeWindowOptions.shutters', `params.facadeWindowOptions.${side}.shutters`, 'Veneziana inválida.'));
     }
     for (const key of ['hasFlowerBoxes', 'windowGlow'] as const) {
@@ -605,6 +613,49 @@ function validateFloorTextures(value: unknown, floors: unknown, errors: Validati
     }
     if (!optionValues.wallTexture.includes(texture as typeof optionValues.wallTexture[number])) {
       errors.push(message('params.architecture.floorWallTextures.texture', `params.architecture.floorWallTextures.${floor}`, 'Textura inválida.'));
+    }
+  }
+}
+
+function validateCustomMaterials(value: unknown, errors: ValidationMessage[]) {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    errors.push(message('params.customMaterials', 'params.customMaterials', 'Materiais personalizados inválidos.'));
+    return;
+  }
+  const allowedEntryKeys = new Set([
+    'name', 'color', 'roughness', 'metalness', 'repeatX', 'repeatY', 'normalScale',
+    'mapDataUrl', 'normalDataUrl', 'roughnessDataUrl',
+  ]);
+  for (const [slot, entry] of Object.entries(value)) {
+    if (!(customMaterialSlots as readonly string[]).includes(slot)) {
+      errors.push(message('params.customMaterials.slot', `params.customMaterials.${slot}`, 'Slot de material inválido.'));
+      continue;
+    }
+    if (!isRecord(entry)) {
+      errors.push(message('params.customMaterials.entry', `params.customMaterials.${slot}`, 'Definição de material deve ser um objeto.'));
+      continue;
+    }
+    for (const key of Object.keys(entry)) {
+      if (!allowedEntryKeys.has(key)) {
+        errors.push(message('params.customMaterials.unknown', `params.customMaterials.${slot}.${key}`, 'Campo de material desconhecido.'));
+      }
+    }
+    if (entry.name !== undefined && (typeof entry.name !== 'string' || entry.name.length > 64)) {
+      errors.push(message('params.customMaterials.name', `params.customMaterials.${slot}.name`, 'Nome de material inválido.'));
+    }
+    if (entry.color !== undefined && (typeof entry.color !== 'string' || !/^#[0-9a-f]{6}$/i.test(entry.color))) {
+      errors.push(message('params.customMaterials.color', `params.customMaterials.${slot}.color`, 'Use uma cor hexadecimal #RRGGBB.'));
+    }
+    validateNumber(entry.roughness, `params.customMaterials.${slot}.roughness`, { minimum: 0.04, maximum: 1 }, errors, true);
+    validateNumber(entry.metalness, `params.customMaterials.${slot}.metalness`, { minimum: 0, maximum: 1 }, errors, true);
+    validateNumber(entry.repeatX, `params.customMaterials.${slot}.repeatX`, { minimum: 0.25, maximum: 16 }, errors, true);
+    validateNumber(entry.repeatY, `params.customMaterials.${slot}.repeatY`, { minimum: 0.25, maximum: 16 }, errors, true);
+    validateNumber(entry.normalScale, `params.customMaterials.${slot}.normalScale`, { minimum: 0, maximum: 2.5 }, errors, true);
+    for (const mapKey of ['mapDataUrl', 'normalDataUrl', 'roughnessDataUrl'] as const) {
+      if (entry[mapKey] !== undefined && !isValidImageDataUrl(entry[mapKey])) {
+        errors.push(message('params.customMaterials.texture', `params.customMaterials.${slot}.${mapKey}`, 'Textura deve ser PNG/JPEG/WebP em Data URL válida.'));
+      }
     }
   }
 }

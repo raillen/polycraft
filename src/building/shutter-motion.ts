@@ -78,10 +78,16 @@ function placeVolume(
   };
 }
 
+const ajarAngle = Math.PI * 0.36;
+
 export function resolveShutterMotion<Source extends string>(
-  mount: ShutterMount, shouldOpen: boolean, obstacles: readonly MotionObstacle<Source>[],
+  mount: ShutterMount, state: boolean | 'open' | 'ajar' | 'closed', obstacles: readonly MotionObstacle<Source>[],
 ) {
-  const target = shouldOpen ? mount.side * openAngle : 0;
+  const target = state === true || state === 'open'
+    ? mount.side * openAngle
+    : state === 'ajar'
+      ? mount.side * ajarAngle
+      : 0;
   const sweepRadius = mount.width / 2 + 0.055;
   const sweepBounds: OrientedVolume = {
     centerX: mount.hingeX, centerZ: mount.hingeZ, halfWidth: sweepRadius, halfDepth: sweepRadius, rotationY: 0,

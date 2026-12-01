@@ -83,6 +83,7 @@ function isShaderMode(value: string): value is ShaderMode {
 function createShaderButton(mode: ShaderMode) {
   const definition = shaderDefinitions[mode];
   const button = document.createElement('button');
+  button.type = 'button';
   button.dataset.shaderId = mode;
   const icon = document.createElement('i');
   icon.className = `ph-bold ${definition.icon} text-base shrink-0`;

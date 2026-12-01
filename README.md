@@ -77,9 +77,11 @@ Na mesma categoria, **Casa-colmeia** monta módulos hexagonais **deitados**, com
 
 ## Shaders
 
-O menu de shaders inclui **Realistic Low Poly**, **Matcap Studio**, **X-Ray / Cutaway**, **Paper / Sketch**, **Pixel / Dither** e **Triplanar PBR**, além do PBR Studio e dos modos estilizados existentes. A auditoria e os planos estão em [Shaders e renderização](docs/shaders.md).
+O menu de shaders inclui **Retro PS1**, **Realistic Low Poly**, **Matcap Studio**, **X-Ray / Cutaway**, **Paper / Sketch**, **Pixel / Dither** e **Triplanar PBR**, além do PBR Studio e dos modos estilizados existentes. A auditoria e os planos estão em [Shaders e renderização](docs/shaders.md).
 
-**Realistic Low Poly** é uma alternativa ao PBR Studio com base color, normal tangente OpenGL (+Y), ambient occlusion, roughness e metalness nas superfícies convencionais e orgânicas. O modo mantém a geometria, as cores configuráveis, o vidro físico e a iluminação do estúdio. O PBR Studio continua como padrão.
+**Retro PS1** (inspirado no PropCraft) aplica snapping de vértices em clip space, quantização de UVs de baixa resolução, iluminação retro, dithering ordenado Bayer 4×4 e paleta 15-bit RGB555.
+
+**PBR Studio** e **Realistic Low Poly** usam síntese procedural periódica fBM com mapas normais Sobel 3×3 e oclusão de cavidade (AO), mantendo geometria, cores configuráveis, vidro físico e iluminação do estúdio. Em **Aparência → Materiais e texturas próprias**, é possível personalizar cor, rugosidade, metalicidade, escala UV e enviar texturas próprias (Albedo, Normal e Roughness) por superfície, refletidas em tempo real no visor e no GLB exportado.
 
 Os mapas procedurais são gerados na primeira seleção e reutilizados durante a sessão. O desgaste da fachada, da cobertura e dos equipamentos também altera normal e rugosidade nesse modo.
 
@@ -89,17 +91,17 @@ Em **Aparência → Materiais da fachada**, o **Perfil artístico** altera palet
 
 O projeto inclui mapas PBR 512 × 512 para as 21 superfícies convencionais e orgânicas em `src/assets/realistic/<material>/`, conforme o [contrato dos assets](src/assets/realistic/README.md). Vite incorpora os mapas no build; o editor baixa o pacote ao abrir o menu de shaders, cria cada conjunto sob demanda e mantém a carga inicial sem os PNGs. Para personalizar um material, substitua os três PNGs mantendo nomes, dimensões e canais. Na ausência de arquivos ou em caso de erro de carga, usa o conjunto procedural. O height é uma referência para derivar a normal, não desloca a geometria.
 
-O OBJ continua exportando somente a geometria. A receita JSON registra o modo selecionado, sem incorporar mapas de textura. O GLB Triplanar usa um bake aproximado por UV dominante, sem o shader injetado. A auditoria completa e a cobertura do botão **Aleatório** estão em [Shaders e renderização](docs/shaders.md).
+O OBJ continua exportando somente a geometria. A receita JSON registra o modo selecionado e os overrides de materiais personalizados. O GLB Triplanar usa um bake aproximado por UV dominante, sem o shader injetado. O botão de câmera na barra superior (ou **Arquivo → PNG**) captura um print PNG direto da viewport, e **Arquivo → Diagnóstico** inspeciona triângulos, malhas, UVs, peças soltas, bordas abertas, tamanho real de GLB/OBJ e articulações prontas para animação. A auditoria completa e a cobertura do botão **Aleatório** estão em [Shaders e renderização](docs/shaders.md).
 
 ## Opções de arquitetura
 
 | Seção | Opções |
 | --- | --- |
-| Anexos | Escolha o lado e o tipo do anexo. Ao selecionar uma garagem, aparecem as opções de portão. |
-| Acessos e balanço | Alpendre frontal, escada externa e avanço do segundo andar. |
-| Fachada | Vãos reais, térreo comercial, frisos, pilares, ripado, calhas e luzes. |
-| Janelas e sacadas | Janelas salientes e de canto, venezianas e portas de correr para sacadas. |
-| Materiais da fachada | Escolha revestimentos para o térreo, os andares superiores ou um andar específico. |
+| Anexos | Escolha o lado e o tipo do anexo (garagem, edícula, secundário, jardim de inverno ou garagem aberta). Ao selecionar uma garagem, aparecem as opções de portão articulado. |
+| Acessos e balanço | Alpendre frontal, escada externa (reta, L, U, helicoidal ou em balanço) e avanço do segundo andar. |
+| Fachada | Vãos reais, térreo comercial, arandelas externas, frisos, pilares, ripado, calhas e luzes. |
+| Janelas, portas e sacadas | Novos modelos de janelas (folha dupla, guilhotina, industrial), portas (francesa, almofadada, holandesa, industrial) e guarda-corpos (madeira, ornamentado, cabos); condições articuladas (fechado, entreaberto, aberto) para portas, janelas, venezianas (palhetas, almofada, sanfonada), persianas (rolô, horizontal) e portas de sacada, além de molduras superiores e floreiras na sacada. |
+| Materiais e texturas | Revestimentos procedurais fBM + Sobel PBR por grupo ou andar, além de upload de texturas próprias (Albedo, Normal, Roughness) e ajustes PBR por slot. |
 | Cobertura e terraço | Águas-furtadas em telhados de duas águas, quatro águas e com chanfros. Pergolado no quintal, em cobertura plana ou sobre o anexo. Caixa d’água, torre de elevador e antenas. |
 | Placa personalizada | Texto de até 24 caracteres, materiais Neon, Madeira ou Metal e posição na cobertura, fachada ou pendurada. A largura acompanha o texto e respeita os espaços livres. |
 

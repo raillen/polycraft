@@ -79,13 +79,14 @@ Refatorar para **geradores por família com núcleo e componentes compartilhados
 - [x] Placa personalizada, painéis solares, caixa d’água, torre, antena e acessórios de cobertura.
 - [x] Superfície de pedra com PBR e telhado A-frame.
 - [x] Receita JSON, projeto, seed determinística, validação e migração de formatos antigos.
-- [x] Exportação GLB, OBJ e HTML autônomo; testes de geometria e validação WebGL.
+- [x] Exportação GLB, OBJ, PNG da viewport e HTML autônomo; diagnóstico completo GLB/OBJ, testes de geometria e validação WebGL.
+- [x] Materiais por elemento com texturas procedurais PBR (fBM + Sobel) e upload de texturas/materiais próprios por slot.
+- [x] Estilo visual Retro PS1 (vertex snapping, Bayer 4×4 dithering e paleta 15-bit) e metadados de articulação (`userData.articulation`) prontos para animação em portas, janelas, venezianas, persianas e portões.
 - [ ] LODs automáticos em todos os modelos.
-- [ ] Animação de componentes.
+- [ ] Animação em tempo real (timeline/clipes) sobre os pivots articulados.
 - [ ] Exportação game-ready e pacote Three.js.
 - [ ] Estúdio de sprites.
-- [ ] Materiais por elemento.
-- [ ] Interiores mobiliados.
+- [ ] Interiores mobiliados em todos os arquétipos.
 
 ## Modelos-base atuais
 

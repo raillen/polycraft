@@ -1,12 +1,20 @@
 import * as Three from 'three';
+import { collectArticulations } from '../building/articulation';
 import { disposeBuildingGeometry, estimateModelMegabytes, generateBuilding, getBuildingStatistics } from '../building/generate';
 import { createMeshOrientedBox, orientedBoxesIntersect } from '../building/obb';
 import { isAssetMesh } from '../building/parts';
+import { diagnoseModel } from './export-diagnostics';
 import { validateGeometryGroup } from './validation';
 import { serializeWavefrontObject } from '../export/serialize';
 import { barnSchema, cafeSchema, chaletSchema, hiveSchema, mushroomSchema } from '../families/schemas';
 import type { FamilySchema } from '../families/schema';
 import { normalizeChalet } from '../model/chalet';
+import {
+  clearCustomMaterialSlot,
+  isCustomMaterialSlot,
+  sanitizeCustomMaterialOverride,
+  setCustomMaterialSlot,
+} from '../model/custom-materials';
 import { hiveDefaults, normalizeHive } from '../model/hive';
 import { mushroomDefaults, normalizeMushroom } from '../model/mushroom-house';
 import { copyPreset, isPresetName } from '../model/presets';
@@ -16,6 +24,7 @@ import { parseStudioDocument, serializeRecipeDocument } from '../model/recipe-do
 import { createInitialState } from '../model/studio';
 import type { StudioState } from '../model/studio';
 import type { BuildingParameters } from '../model/parameters';
+import type { ShaderSettings } from '../model/settings';
 
 export interface CommandSpec {
   id: string;
@@ -31,6 +40,12 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'preset.load', description: 'Carrega um preset pelo nome.', input: '{ preset: string }' },
   { id: 'parameters.set', description: 'Aplica parâmetros tipados e valida a receita.', input: '{ parameters: Partial<BuildingParameters> }' },
   { id: 'architecture.set', description: 'Aplica opções de arquitetura.', input: '{ options: object }' },
+  { id: 'shader.set', description: 'Aplica estilo visual e parâmetros de shader (inclui retroPs1).', input: '{ shader: Partial<ShaderSettings> }' },
+  { id: 'articulation.list', description: 'Lista todos os elementos articulados prontos para animação (portas, janelas, venezianas, persianas).', input: '{}' },
+  { id: 'articulation.set', description: 'Define o estado de abertura/fechamento de um elemento articulado.', input: '{ element: string, state: string }' },
+  { id: 'materials.custom.list', description: 'Lista materiais e texturas personalizadas por slot.', input: '{}' },
+  { id: 'materials.custom.set', description: 'Define override de material/textura para um slot.', input: '{ slot: string, override: object }' },
+  { id: 'materials.custom.clear', description: 'Remove override de um slot específico ou de todos os slots.', input: '{ slot?: string }' },
   { id: 'chalet.set', description: 'Aplica opções do chalé.', input: '{ options: object }' },
   { id: 'mushroom.set', description: 'Aplica opções orgânicas.', input: '{ options: object }' },
   { id: 'hive.set', description: 'Aplica opções da casa-colmeia.', input: '{ options: object }' },
@@ -43,9 +58,11 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'scene.intersections', description: 'Interseção de caixas orientadas (OBB) entre duas peças.', input: '{ a: string, b: string }' },
   { id: 'scene.raycast', description: 'Raycast na cena.', input: '{ origin: [x,y,z], direction: [x,y,z] }' },
   { id: 'scene.metrics', description: 'Métricas de geometria e materiais.', input: '{}' },
-  { id: 'scene.validate', description: 'Validação geométrico tipada.', input: '{}' },
+  { id: 'scene.validate', description: 'Validação geométrica tipada.', input: '{}' },
+  { id: 'export.diagnose', description: 'Diagnóstico completo de malha, topologia, UVs e articulações para GLB/OBJ.', input: '{ includeObj?: boolean }' },
   { id: 'export.recipe', description: 'Serializa a receita JSON.', input: '{}' },
   { id: 'export.obj', description: 'Serializa a malha OBJ.', input: '{}' },
+  { id: 'viewport.screenshot', description: 'Captura PNG da viewport (disponível no cliente com WebGL).', input: '{ format?: "png" | "jpeg" }' },
   { id: 'schema.list', description: 'Schemas de controle por família.', input: '{}' },
   { id: 'family.control.set', description: 'Aplica um controle declarado no schema da família.', input: '{ family: string, control: string, value: unknown }' },
 ];
@@ -158,6 +175,72 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'architecture.invalid', message: 'Opções inválidas.' }] };
         return runCommand('parameters.set', { parameters: { architecture: { ...state.parameters.architecture, ...data.options } } });
       }
+      case 'shader.set': {
+        const patch = isRecord(data.shader) ? data.shader : data;
+        const mergedShader = { ...state.shader, ...patch } as ShaderSettings;
+        const parsed = parseStudioDocument(serializeRecipeDocument(state.parameters, mergedShader));
+        if (!parsed.ok) return { ok: false, errors: parsed.errors.map(error => ({ code: error.code, message: error.message })) };
+        state = { ...state, shader: parsed.data.shader };
+        return { ok: true, result: state.shader };
+      }
+      case 'articulation.list':
+        return { ok: true, result: collectArticulations(building.buildingGroup) };
+      case 'articulation.set': {
+        const element = data.element;
+        const targetState = data.state;
+        if (typeof element !== 'string' || typeof targetState !== 'string') {
+          return { ok: false, errors: [{ code: 'articulation.invalid', message: 'Informe element e state válidos.' }] };
+        }
+        const archPatch: Record<string, string> = {};
+        if (element === 'door') {
+          archPatch.entranceOpenState = targetState;
+        } else if (element === 'window') {
+          archPatch.windowOpenState = targetState;
+        } else if (element === 'shutter') {
+          archPatch.shutters = targetState;
+        } else if (element === 'blinds') {
+          archPatch.blinds = targetState;
+        } else if (element === 'balconyDoor') {
+          archPatch.balconyDoors = targetState;
+        } else if (element === 'garageDoor') {
+          archPatch.garageDoor = targetState;
+        } else {
+          return { ok: false, errors: [{ code: 'articulation.unknown', message: `Elemento articulado desconhecido: ${element}` }] };
+        }
+        const applied = runCommand('architecture.set', { options: archPatch });
+        if (!applied.ok) return applied;
+        return { ok: true, result: collectArticulations(building.buildingGroup) };
+      }
+      case 'materials.custom.list':
+        return { ok: true, result: state.parameters.customMaterials ?? {} };
+      case 'materials.custom.set': {
+        const slot = data.slot;
+        if (!isCustomMaterialSlot(slot)) {
+          return { ok: false, errors: [{ code: 'materials.slot.invalid', message: 'Slot de material inválido.' }] };
+        }
+        const cleaned = sanitizeCustomMaterialOverride(data.override);
+        if (!cleaned) {
+          return { ok: false, errors: [{ code: 'materials.override.invalid', message: 'Override de material inválido.' }] };
+        }
+        const nextCustom = setCustomMaterialSlot(state.parameters.customMaterials, slot, cleaned);
+        const applied = runCommand('parameters.set', { parameters: { customMaterials: nextCustom } });
+        if (!applied.ok) return applied;
+        return { ok: true, result: state.parameters.customMaterials ?? {} };
+      }
+      case 'materials.custom.clear': {
+        if (data.slot === undefined) {
+          const applied = runCommand('parameters.set', { parameters: { customMaterials: undefined } });
+          if (!applied.ok) return applied;
+          return { ok: true, result: {} };
+        }
+        if (!isCustomMaterialSlot(data.slot)) {
+          return { ok: false, errors: [{ code: 'materials.slot.invalid', message: 'Slot de material inválido.' }] };
+        }
+        const nextCustom = clearCustomMaterialSlot(state.parameters.customMaterials, data.slot);
+        const applied = runCommand('parameters.set', { parameters: { customMaterials: nextCustom } });
+        if (!applied.ok) return applied;
+        return { ok: true, result: state.parameters.customMaterials ?? {} };
+      }
       case 'chalet.set': {
         if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'chalet.invalid', message: 'Opções inválidas.' }] };
         return runCommand('parameters.set', { parameters: { chalet: normalizeChalet({ ...state.parameters.chalet, ...data.options }) } });
@@ -227,10 +310,22 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
       }
       case 'scene.validate':
         return { ok: true, result: validateGeometryGroup(building.buildingGroup) };
+      case 'export.diagnose': {
+        const includeObj = data.includeObj !== false;
+        const report = diagnoseModel(building.buildingGroup, {
+          presetName: state.activePreset,
+          includeObjMetrics: includeObj,
+        });
+        return { ok: true, result: report };
+      }
       case 'export.recipe':
         return { ok: true, result: serializeRecipeDocument(state.parameters, state.shader, { name: state.documentName, basePreset: state.activePreset, seed: state.seed }) };
       case 'export.obj':
         return { ok: true, result: serializeWavefrontObject(building.buildingGroup, state.activePreset, new Date('2026-01-01T00:00:00Z')) };
+      case 'viewport.screenshot': {
+        const format = data.format === 'jpeg' ? 'jpeg' : 'png';
+        return { ok: true, result: { supported: false, reason: 'headless', format } };
+      }
       case 'schema.list':
         return { ok: true, result: familySchemas };
       case 'family.control.set': {

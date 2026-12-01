@@ -8,7 +8,7 @@ export type InheritableWeatheringLevel = 'inherit' | WeatheringLevel;
 
 export interface ArchitectureOptions {
   annexSide: AnnexSide;
-  annexUse: 'garage' | 'outbuilding' | 'secondary';
+  annexUse: 'garage' | 'outbuilding' | 'secondary' | 'sunroom' | 'carport';
   garageDoor: 'slatted' | 'tilt' | 'raised' | 'open';
   hasAnnexTerrace: boolean;
   cantilever: 'none' | 'short' | 'deep';
@@ -27,8 +27,16 @@ export interface ArchitectureOptions {
   floorWallTextures: Readonly<Partial<Record<number, BuildingParameters['wallTexture']>>>;
   hasBayWindows: boolean;
   hasCornerWindows: boolean;
-  shutters: 'none' | 'open' | 'closed';
-  balconyDoors: 'none' | 'closed' | 'open';
+  shutters: 'none' | 'open' | 'ajar' | 'closed';
+  shutterStyle: 'louvered' | 'paneled' | 'bifold';
+  blinds: 'none' | 'open' | 'half' | 'closed';
+  blindsStyle: 'roller' | 'venetian';
+  windowOpenState: 'closed' | 'ajar' | 'open';
+  entranceOpenState: 'closed' | 'ajar' | 'open';
+  balconyDoors: 'none' | 'closed' | 'ajar' | 'open';
+  hasWindowMoldings: boolean;
+  hasWallLanterns: boolean;
+  hasBalconyPlanters: boolean;
   hasDormers: boolean;
   pergola: 'none' | 'terrace' | 'yard';
   hasWaterTank: boolean;
@@ -68,7 +76,15 @@ const architectureDefaults: Readonly<ArchitectureOptions> = {
   hasBayWindows: false,
   hasCornerWindows: false,
   shutters: 'none',
+  shutterStyle: 'louvered',
+  blinds: 'none',
+  blindsStyle: 'roller',
+  windowOpenState: 'closed',
+  entranceOpenState: 'closed',
   balconyDoors: 'closed',
+  hasWindowMoldings: false,
+  hasWallLanterns: false,
+  hasBalconyPlanters: false,
   hasDormers: false,
   pergola: 'none',
   hasWaterTank: false,

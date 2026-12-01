@@ -13,6 +13,7 @@ interface ToolbarActions {
   randomize: () => void;
   loadFile: (file: File) => Promise<void>;
   validateProject: () => void;
+  openDiagnostics: () => void;
   exportFile: (format: ExportFormat) => void | Promise<void>;
 }
 
@@ -31,6 +32,7 @@ export function bindToolbar(actions: ToolbarActions) {
     ['btn-cam-reset', actions.resetCamera],
     ['btn-reset-params', actions.resetParameters],
     ['btn-randomize', actions.randomize],
+    ['btn-capture-png', () => { void actions.exportFile('png'); }],
   ] as const;
   for (const [identifier, action] of buttons) elementById(identifier).addEventListener('click', action);
 
@@ -40,7 +42,7 @@ export function bindToolbar(actions: ToolbarActions) {
       refresh();
     });
   }
-  bindFileMenu(actions.loadFile, actions.validateProject, actions.exportFile);
+  bindFileMenu(actions.loadFile, actions.validateProject, actions.openDiagnostics, actions.exportFile);
 
   function refresh() {
     const viewport = actions.getViewport();
@@ -57,15 +59,20 @@ export function bindToolbar(actions: ToolbarActions) {
 function bindFileMenu(
   loadFile: ToolbarActions['loadFile'],
   validateProject: ToolbarActions['validateProject'],
+  openDiagnostics: ToolbarActions['openDiagnostics'],
   exportFile: ToolbarActions['exportFile'],
 ) {
   const trigger = requireElement('#btn-export', HTMLButtonElement);
   const loadButton = requireElement('#btn-load-project', HTMLButtonElement);
   const fileInput = requireElement('#project-file-input', HTMLInputElement);
   const close = bindActionPopover(trigger, elementById('export-options'));
-  const formats = ['project', 'json', 'glb', 'obj', 'html'] as const satisfies readonly ExportFormat[];
+  const formats = ['png', 'project', 'json', 'glb', 'obj', 'html'] as const satisfies readonly ExportFormat[];
   let isBusy = false;
 
+  elementById('btn-open-diagnostics').addEventListener('click', () => {
+    close(true);
+    openDiagnostics();
+  });
   loadButton.addEventListener('click', () => {
     close(true);
     fileInput.value = '';

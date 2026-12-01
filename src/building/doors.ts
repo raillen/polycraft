@@ -1,4 +1,6 @@
 import * as Three from 'three';
+import { attachArticulation } from './articulation';
+import type { ArticulationState } from './articulation';
 import { createBeveledBox } from './geometry';
 import type { BuildingContext } from './parts';
 import { entranceHingeDepth, getEntranceDimensions, getEntranceProfile, hasCurvedEntrance } from './entrance-layout';
@@ -11,6 +13,7 @@ interface EntranceSurroundings {
   hasPorch: boolean;
   hasGroundDeck: boolean;
   angles?: readonly number[];
+  openState?: ArticulationState;
 }
 
 export function buildDoor(context: BuildingContext, doorCenterX: number, baseY: number, frontZ: number, surroundings: EntranceSurroundings) {
@@ -18,6 +21,7 @@ export function buildDoor(context: BuildingContext, doorCenterX: number, baseY: 
   const dimensions = getEntranceDimensions(parameters);
   const { width: doorWidth } = dimensions;
   const doorGroup = new Three.Group();
+  doorGroup.name = 'MainEntranceDoor';
   doorGroup.position.set(doorCenterX, baseY, frontZ);
   buildingGroup.add(doorGroup);
 
@@ -25,12 +29,90 @@ export function buildDoor(context: BuildingContext, doorCenterX: number, baseY: 
   else buildDoorFrame(context, doorGroup, dimensions, surroundings.angles === undefined);
   const drawLeaf = doorBuilders[parameters.doorType];
   const movingDimensions = { ...dimensions, height: dimensions.height - 0.11 };
-  if (!surroundings.angles) drawLeaf(context, doorGroup, dimensions);
-  else if (parameters.doorType === 'double') {
+  const resolvedState: ArticulationState = surroundings.openState
+    ?? (surroundings.angles ? 'open' : 'closed');
+  if (!surroundings.angles) {
+    drawLeaf(context, doorGroup, dimensions);
+    attachArticulation(doorGroup, {
+      id: 'entrance-door',
+      element: 'door',
+      kind: 'hinge',
+      axis: 'y',
+      state: 'closed',
+      openness: 0,
+      minValue: 0,
+      maxValue: Math.PI / 2,
+      currentValue: 0,
+      pivotLabel: parameters.doorType,
+    });
+  } else if (parameters.doorType === 'double' || parameters.doorType === 'french') {
     for (const [index, side] of [-1, 1].entries()) {
-      buildDoubleDoor(context, pivotDoorLeaf(doorGroup, side * doorWidth / 2, surroundings.angles[index] ?? 0), movingDimensions, side);
+      const angle = surroundings.angles[index] ?? 0;
+      const { hinge, leaf } = createPivotedDoorLeaf(doorGroup, side * doorWidth / 2, angle, `DoorLeafPivot_${side < 0 ? 'L' : 'R'}`);
+      attachArticulation(hinge, {
+        id: `entrance-door-${side < 0 ? 'left' : 'right'}`,
+        element: 'door',
+        kind: 'hinge',
+        axis: 'y',
+        state: resolvedState,
+        openness: Math.min(1, Math.abs(angle) / (Math.PI / 2)),
+        minValue: 0,
+        maxValue: Math.PI / 2,
+        currentValue: angle,
+        pivotLabel: parameters.doorType,
+      });
+      if (parameters.doorType === 'french') buildFrenchDoor(context, leaf, movingDimensions, side);
+      else buildDoubleDoor(context, leaf, movingDimensions, side);
     }
-  } else drawLeaf(context, pivotDoorLeaf(doorGroup, -doorWidth / 2, surroundings.angles[0] ?? 0), movingDimensions);
+  } else if (parameters.doorType === 'dutch') {
+    const angle = surroundings.angles[0] ?? 0;
+    const upperAngle = angle;
+    const lowerAngle = resolvedState === 'ajar' ? 0 : angle * 0.72;
+    const lowerPivot = createPivotedDoorLeaf(doorGroup, -doorWidth / 2, lowerAngle, 'DutchDoorLowerPivot');
+    const upperPivot = createPivotedDoorLeaf(doorGroup, -doorWidth / 2, upperAngle, 'DutchDoorUpperPivot');
+    attachArticulation(lowerPivot.hinge, {
+      id: 'entrance-door-dutch-lower',
+      element: 'door',
+      kind: 'hinge',
+      axis: 'y',
+      state: lowerAngle === 0 ? 'closed' : resolvedState,
+      openness: Math.min(1, Math.abs(lowerAngle) / (Math.PI / 2)),
+      minValue: 0,
+      maxValue: Math.PI / 2,
+      currentValue: lowerAngle,
+      pivotLabel: 'dutch-lower',
+    });
+    attachArticulation(upperPivot.hinge, {
+      id: 'entrance-door-dutch-upper',
+      element: 'door',
+      kind: 'hinge',
+      axis: 'y',
+      state: resolvedState,
+      openness: Math.min(1, Math.abs(upperAngle) / (Math.PI / 2)),
+      minValue: 0,
+      maxValue: Math.PI / 2,
+      currentValue: upperAngle,
+      pivotLabel: 'dutch-upper',
+    });
+    buildDutchDoorHalf(context, lowerPivot.leaf, movingDimensions, 'lower');
+    buildDutchDoorHalf(context, upperPivot.leaf, movingDimensions, 'upper');
+  } else {
+    const angle = surroundings.angles[0] ?? 0;
+    const { hinge, leaf } = createPivotedDoorLeaf(doorGroup, -doorWidth / 2, angle, 'DoorLeafPivot');
+    attachArticulation(hinge, {
+      id: 'entrance-door',
+      element: 'door',
+      kind: 'hinge',
+      axis: 'y',
+      state: resolvedState,
+      openness: Math.min(1, Math.abs(angle) / (Math.PI / 2)),
+      minValue: 0,
+      maxValue: Math.PI / 2,
+      currentValue: angle,
+      pivotLabel: parameters.doorType,
+    });
+    drawLeaf(context, leaf, movingDimensions);
+  }
   if (parameters.hasArchitecturalDetails) buildDoorSconces(context, doorGroup, dimensions);
   if (parameters.hasAwning && !surroundings.hasPorch) buildDoorAwning(context, doorGroup, dimensions, surroundings.awningCeiling);
   if (parameters.hasSteps && !surroundings.hasPorch && baseY > 0.12) {
@@ -46,17 +128,22 @@ const doorBuilders = {
   commercial: buildCommercialDoor,
   arch: buildArchedDoor,
   pointed: buildArchedDoor,
+  french: buildFrenchDoor,
+  paneled: buildPaneledDoor,
+  dutch: buildDutchDoor,
+  industrial: buildIndustrialDoor,
 };
 
-function pivotDoorLeaf(parent: Three.Group, hingeX: number, angle: number) {
+function createPivotedDoorLeaf(parent: Three.Group, hingeX: number, angle: number, name: string) {
   const hinge = new Three.Group();
+  hinge.name = name;
   hinge.position.set(hingeX, 0.085, entranceHingeDepth);
   hinge.rotation.y = angle;
   parent.add(hinge);
   const leaf = new Three.Group();
   leaf.position.set(-hingeX, 0, -entranceHingeDepth);
   hinge.add(leaf);
-  return leaf;
+  return { hinge, leaf };
 }
 
 function buildArchedDoorFrame(context: BuildingContext, doorGroup: Three.Group, { width, height, frameThickness }: DoorDimensions) {
@@ -127,6 +214,132 @@ function buildDoubleDoor(context: BuildingContext, doorGroup: Three.Group, { wid
 
     addPart(doorGroup, new Three.CylinderGeometry(0.018, 0.018, 0.28, 8), materials.metal, [side * 0.09, doorHeight * 0.45, 0.14], [0, 0, 0], 'DoorHandle', false);
   });
+}
+
+function buildFrenchDoor(context: BuildingContext, doorGroup: Three.Group, { width: doorWidth, height: doorHeight }: DoorDimensions, onlySide?: number) {
+  const { addPart, materials } = context;
+  const leafWidth = doorWidth / 2 - 0.018;
+  (onlySide === undefined ? [-1, 1] : [onlySide]).forEach((side) => {
+    const localX = side * (leafWidth / 2 + 0.014);
+    const kickHeight = doorHeight * 0.24;
+    const glassHeight = doorHeight - kickHeight - 0.11;
+    const glassCenterY = kickHeight + glassHeight / 2;
+
+    addPart(doorGroup, createBeveledBox(leafWidth, kickHeight, 0.075, 0.01), materials.door, [localX, kickHeight / 2, 0.065], [0, 0, 0], 'FrenchDoorKick', true, 1.0);
+    addPart(doorGroup, createBeveledBox(leafWidth, 0.11, 0.075, 0.01), materials.door, [localX, doorHeight - 0.055, 0.065], [0, 0, 0], 'FrenchDoorTopRail', false);
+    addPart(doorGroup, createBeveledBox(0.085, doorHeight, 0.075, 0.01), materials.door, [localX - leafWidth / 2 + 0.042, doorHeight / 2, 0.065], [0, 0, 0], 'FrenchDoorStileL', false);
+    addPart(doorGroup, createBeveledBox(0.085, doorHeight, 0.075, 0.01), materials.door, [localX + leafWidth / 2 - 0.042, doorHeight / 2, 0.065], [0, 0, 0], 'FrenchDoorStileR', false);
+
+    const glassWidth = Math.max(0.12, leafWidth - 0.16);
+    addPart(doorGroup, new Three.BoxGeometry(glassWidth, glassHeight, 0.022), materials.glass, [localX, glassCenterY, 0.08], [0, 0, 0], 'FrenchDoorGlass', false);
+
+    // Classic French muntin grid (2x4 panes per leaf)
+    addPart(doorGroup, new Three.BoxGeometry(0.028, glassHeight, 0.042), materials.doorFrame, [localX, glassCenterY, 0.082], [0, 0, 0], 'FrenchDoorMuntinV', false);
+    for (let row = 1; row <= 3; row++) {
+      const muntinY = kickHeight + (glassHeight * row) / 4;
+      addPart(doorGroup, new Three.BoxGeometry(glassWidth, 0.028, 0.042), materials.doorFrame, [localX, muntinY, 0.082], [0, 0, 0], `FrenchDoorMuntinH_${row}`, false);
+    }
+
+    addPart(doorGroup, createBeveledBox(0.032, 0.18, 0.03, 0.006), materials.metal, [side * 0.075, doorHeight * 0.47, 0.115], [0, 0, 0], 'FrenchDoorEscutcheon', false);
+    addPart(doorGroup, new Three.CylinderGeometry(0.014, 0.014, 0.12, 8), materials.metal, [side * 0.11, doorHeight * 0.47, 0.14], [0, 0, Math.PI / 2], 'FrenchDoorLever', false);
+  });
+}
+
+function buildPaneledDoor(context: BuildingContext, doorGroup: Three.Group, { width: doorWidth, height: doorHeight }: DoorDimensions) {
+  const { addPart, materials } = context;
+  addPart(doorGroup, createBeveledBox(doorWidth, doorHeight, 0.085, 0.012), materials.door, [0, doorHeight / 2, 0.062], [0, 0, 0], 'PaneledDoorSlab', true, 0.95);
+  const panelWidth = doorWidth * 0.34;
+  const rows = [
+    { y: doorHeight * 0.22, h: doorHeight * 0.26 },
+    { y: doorHeight * 0.56, h: doorHeight * 0.26 },
+    { y: doorHeight * 0.84, h: doorHeight * 0.14 },
+  ];
+  for (const [rowIndex, row] of rows.entries()) {
+    for (const side of [-1, 1]) {
+      const panelX = side * (doorWidth * 0.22);
+      addPart(doorGroup, createBeveledBox(panelWidth, row.h, 0.028, 0.008), materials.woodAccent,
+        [panelX, row.y, 0.104], [0, 0, 0], `DoorRaisedPanel_${rowIndex}_${side < 0 ? 'L' : 'R'}`, false);
+    }
+  }
+  // Transom top glass strip
+  addPart(doorGroup, createBeveledBox(doorWidth * 0.82, 0.03, 0.035, 0.006), materials.doorFrame,
+    [0, doorHeight * 0.95, 0.105], [0, 0, 0], 'PaneledDoorTrim', false);
+  // Brass kickplate & lever handle
+  addPart(doorGroup, new Three.BoxGeometry(doorWidth * 0.88, 0.14, 0.015), materials.metal,
+    [0, 0.09, 0.105], [0, 0, 0], 'DoorKickplate', false);
+  addPart(doorGroup, new Three.CylinderGeometry(0.034, 0.034, 0.025, 12), materials.metal,
+    [doorWidth * 0.37, doorHeight * 0.46, 0.112], [Math.PI / 2, 0, 0], 'DoorRosette', false);
+  addPart(doorGroup, new Three.CylinderGeometry(0.015, 0.015, 0.13, 8), materials.metal,
+    [doorWidth * 0.32, doorHeight * 0.46, 0.145], [0, 0, Math.PI / 2], 'DoorLever', false);
+}
+
+function buildDutchDoor(context: BuildingContext, doorGroup: Three.Group, dimensions: DoorDimensions) {
+  buildDutchDoorHalf(context, doorGroup, dimensions, 'lower');
+  buildDutchDoorHalf(context, doorGroup, dimensions, 'upper');
+}
+
+function buildDutchDoorHalf(
+  context: BuildingContext,
+  doorGroup: Three.Group,
+  { width: doorWidth, height: doorHeight }: DoorDimensions,
+  half: 'lower' | 'upper',
+) {
+  const { addPart, materials } = context;
+  const splitY = doorHeight * 0.49;
+  if (half === 'lower') {
+    const lowerHeight = splitY - 0.015;
+    addPart(doorGroup, createBeveledBox(doorWidth, lowerHeight, 0.082, 0.012), materials.door,
+      [0, lowerHeight / 2, 0.062], [0, 0, 0], 'DutchDoorLowerSlab', true, 0.95);
+    addPart(doorGroup, createBeveledBox(doorWidth + 0.03, 0.055, 0.135, 0.01), materials.woodAccent,
+      [0, lowerHeight - 0.02, 0.088], [0, 0, 0], 'DutchDoorShelf', false);
+    addPart(doorGroup, createBeveledBox(doorWidth * 0.72, lowerHeight * 0.56, 0.025, 0.008), materials.woodAccent,
+      [0, lowerHeight * 0.44, 0.104], [0, 0, 0], 'DutchDoorLowerPanel', false);
+    addPart(doorGroup, new Three.CylinderGeometry(0.026, 0.026, 0.04, 10), materials.metal,
+      [doorWidth * 0.35, lowerHeight * 0.74, 0.118], [Math.PI / 2, 0, 0], 'DutchDoorLowerKnob', false);
+    return;
+  }
+
+  const upperHeight = doorHeight - splitY - 0.015;
+  const upperCenterY = splitY + 0.015 + upperHeight / 2;
+  addPart(doorGroup, createBeveledBox(doorWidth, upperHeight, 0.082, 0.012), materials.door,
+    [0, upperCenterY, 0.062], [0, 0, 0], 'DutchDoorUpperSlab', true, 0.95);
+  const windowW = doorWidth * 0.66;
+  const windowH = upperHeight * 0.62;
+  addPart(doorGroup, new Three.BoxGeometry(windowW, windowH, 0.025), materials.glass,
+    [0, upperCenterY + 0.02, 0.1], [0, 0, 0], 'DutchDoorUpperGlass', false);
+  addPart(doorGroup, new Three.BoxGeometry(0.028, windowH, 0.038), materials.doorFrame,
+    [0, upperCenterY + 0.02, 0.106], [0, 0, 0], 'DutchDoorUpperCrossV', false);
+  addPart(doorGroup, new Three.BoxGeometry(windowW, 0.028, 0.038), materials.doorFrame,
+    [0, upperCenterY + 0.02, 0.106], [0, 0, 0], 'DutchDoorUpperCrossH', false);
+  addPart(doorGroup, new Three.CylinderGeometry(0.022, 0.022, 0.04, 10), materials.metal,
+    [doorWidth * 0.35, splitY + 0.12, 0.118], [Math.PI / 2, 0, 0], 'DutchDoorUpperLatch', false);
+}
+
+function buildIndustrialDoor(context: BuildingContext, doorGroup: Three.Group, { width: doorWidth, height: doorHeight }: DoorDimensions) {
+  const { addPart, materials } = context;
+  addPart(doorGroup, createBeveledBox(doorWidth, doorHeight, 0.075, 0.008), materials.darkMetal,
+    [0, doorHeight / 2, 0.06], [0, 0, 0], 'IndustrialDoorLeaf', true, 0.95);
+  const glassW = doorWidth * 0.72;
+  const glassH = doorHeight * 0.52;
+  const glassY = doorHeight * 0.64;
+  addPart(doorGroup, new Three.BoxGeometry(glassW, glassH, 0.025), materials.glass,
+    [0, glassY, 0.095], [0, 0, 0], 'IndustrialDoorGlass', false);
+  // Steel loft mullions
+  for (const offset of [-0.18, 0.18]) {
+    addPart(doorGroup, new Three.BoxGeometry(0.026, glassH, 0.04), materials.darkMetal,
+      [doorWidth * offset, glassY, 0.1], [0, 0, 0], 'IndustrialDoorMullionV', false);
+  }
+  for (const ratio of [-0.18, 0.18]) {
+    addPart(doorGroup, new Three.BoxGeometry(glassW, 0.026, 0.04), materials.darkMetal,
+      [0, glassY + glassH * ratio, 0.1], [0, 0, 0], 'IndustrialDoorMullionH', false);
+  }
+  // Ribbed steel lower kick panel + long bar pull
+  for (let rib = 0; rib < 4; rib++) {
+    addPart(doorGroup, new Three.BoxGeometry(doorWidth * 0.84, 0.024, 0.022), materials.metal,
+      [0, 0.12 + rib * 0.11, 0.1], [0, 0, 0], `IndustrialDoorRib_${rib}`, false);
+  }
+  addPart(doorGroup, new Three.CylinderGeometry(0.02, 0.02, doorHeight * 0.34, 8), materials.metal,
+    [doorWidth * 0.36, doorHeight * 0.45, 0.145], [0, 0, 0], 'IndustrialDoorPull', false);
 }
 
 function buildCartoonDoor(context: BuildingContext, doorGroup: Three.Group, { width: doorWidth, height: doorHeight }: DoorDimensions) {

@@ -94,7 +94,9 @@ const architectureSections = {
     choice('annexUse', 'Tipo de anexo', [
       { value: 'garage', label: 'Garagem', icon: 'garage' },
       { value: 'outbuilding', label: 'Edícula', icon: 'house' },
-      { value: 'secondary', label: 'Volume secundário', icon: 'cube' },
+      { value: 'secondary', label: 'Secundário', icon: 'cube' },
+      { value: 'sunroom', label: 'Jardim inverno', icon: 'sun' },
+      { value: 'carport', label: 'Garagem aberta', icon: 'car' },
     ], { availableWhen: hasAnnex, hideWhenUnavailable: true }),
     choice('garageDoor', 'Portão da garagem', [
       { value: 'slatted', label: 'Ripado', icon: 'barcode' },
@@ -127,6 +129,7 @@ const architectureSections = {
   'architecture-facade': [
     toggle('hasCommercialGroundFloor', 'Térreo comercial', 'storefront'),
     toggle('hasDetailedFacade', 'Vãos reais na fachada', 'frame-corners'),
+    toggle('hasWallLanterns', 'Arandelas externas', 'lamp'),
   ],
   'appearance-wall-materials': [
     choice('groundWallTexture', 'Material do térreo', textures),
@@ -135,13 +138,35 @@ const architectureSections = {
   'architecture-opening-features': [
     toggle('hasBayWindows', 'Janelas salientes', 'intersect'),
     toggle('hasCornerWindows', 'Janelas de canto', 'corners-out'),
+    toggle('hasWindowMoldings', 'Molduras superiores', 'crown-simple'),
   ],
   'architecture-openings': [
-    choice('shutters', 'Venezianas externas', [
-      { value: 'none', label: 'Sem venezianas', icon: 'prohibit' },
+    choice('windowOpenState', 'Condição das janelas', [
+      { value: 'closed', label: 'Fechadas', icon: 'square' },
+      { value: 'ajar', label: 'Entreabertas', icon: 'columns' },
       { value: 'open', label: 'Abertas', icon: 'arrows-out-line-horizontal' },
+    ]),
+    choice('shutters', 'Venezianas externas', [
+      { value: 'none', label: 'Sem', icon: 'prohibit' },
+      { value: 'open', label: 'Abertas', icon: 'arrows-out-line-horizontal' },
+      { value: 'ajar', label: 'Entreabertas', icon: 'columns' },
       { value: 'closed', label: 'Fechadas', icon: 'barcode' },
     ]),
+    choice('shutterStyle', 'Estilo das venezianas', [
+      { value: 'louvered', label: 'Palhetas', icon: 'barcode' },
+      { value: 'paneled', label: 'Almofada', icon: 'squares-four' },
+      { value: 'bifold', label: 'Sanfonada', icon: 'columns' },
+    ], { availableWhen: (_parameters, options) => options.shutters !== 'none', hideWhenUnavailable: true }),
+    choice('blinds', 'Persianas internas', [
+      { value: 'none', label: 'Sem', icon: 'prohibit' },
+      { value: 'open', label: 'Recolhidas', icon: 'arrow-line-up' },
+      { value: 'half', label: 'Meia altura', icon: 'rows' },
+      { value: 'closed', label: 'Fechadas', icon: 'arrow-line-down' },
+    ]),
+    choice('blindsStyle', 'Modelo das persianas', [
+      { value: 'roller', label: 'Rolô', icon: 'scroll' },
+      { value: 'venetian', label: 'Horizontal', icon: 'rows' },
+    ], { availableWhen: (_parameters, options) => options.blinds !== 'none', hideWhenUnavailable: true }),
   ],
   'geometry-balcony-access': [
     choice('railingJoin', 'União do corrimão', [
@@ -151,12 +176,21 @@ const architectureSections = {
     choice('balconyDoors', 'Portas de correr para as sacadas', [
       { value: 'none', label: 'Sem porta', icon: 'prohibit' },
       { value: 'closed', label: 'Fechada', icon: 'door' },
+      { value: 'ajar', label: 'Entreaberta', icon: 'columns' },
       { value: 'open', label: 'Aberta', icon: 'door-open' },
     ], { availableWhen: hasBalcony, hideWhenUnavailable: true }),
   ],
+  'geometry-balcony-features': [
+    toggle('hasBalconyPlanters', 'Floreiras na sacada', 'plant', { availableWhen: hasBalcony, hideWhenUnavailable: true }),
+  ],
   'geometry-entrance-access': [
-    choice('entranceSwing', 'Abertura da porta', [
+    choice('entranceOpenState', 'Condição da porta', [
       { value: 'closed', label: 'Fechada', icon: 'door' },
+      { value: 'ajar', label: 'Entreaberta', icon: 'columns' },
+      { value: 'open', label: 'Aberta', icon: 'door-open' },
+    ]),
+    choice('entranceSwing', 'Sentido da abertura', [
+      { value: 'closed', label: 'Padrão', icon: 'door' },
       { value: 'inward', label: 'Para dentro', icon: 'arrow-line-down' },
       { value: 'outward', label: 'Para fora', icon: 'door-open' },
     ]),

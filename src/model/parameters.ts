@@ -2,6 +2,7 @@ import type { ArchitectureOptions } from './architecture';
 import type { BarnParameters } from './barn';
 import type { CafeParameters } from './cafe';
 import type { ChaletParameters } from './chalet';
+import type { CustomMaterialOverrides } from './custom-materials';
 import type { FacadeWindowOverrides } from './facade-window-options';
 import type { HiveParameters } from './hive';
 import type { MushroomHouseParameters } from './mushroom-house';
@@ -9,11 +10,11 @@ import type { FacadeSide, WindowLayout } from './window-layout';
 
 export const optionValues = {
   roofType: ['flat', 'gable', 'gambrel', 'hip', 'shed', 'chamferedHip', 'hipL', 'hipT', 'hipU', 'aFrame'],
-  windowType: ['modern', 'panoramic', 'grid', 'arch', 'round'],
+  windowType: ['modern', 'panoramic', 'grid', 'arch', 'round', 'casement', 'sash', 'industrial'],
   balconyType: ['none', 'front', 'side', 'wrap'],
-  railingType: ['glass', 'solid', 'bars'],
+  railingType: ['glass', 'solid', 'bars', 'wood', 'ornate', 'cable'],
   wallTexture: ['stucco', 'brick', 'concrete', 'wood', 'stone'],
-  doorType: ['modern', 'double', 'cartoon', 'commercial', 'arch', 'pointed'],
+  doorType: ['modern', 'double', 'cartoon', 'commercial', 'arch', 'pointed', 'french', 'paneled', 'dutch', 'industrial'],
   doorPosition: ['left', 'center', 'right'],
 } as const;
 
@@ -65,6 +66,7 @@ export interface BuildingParameters {
   glassOpacity: number;
   colors: AssetColors;
   seed?: number;
+  customMaterials?: CustomMaterialOverrides;
   architecture?: Partial<ArchitectureOptions>;
   mushroom?: MushroomHouseParameters;
   chalet?: ChaletParameters;

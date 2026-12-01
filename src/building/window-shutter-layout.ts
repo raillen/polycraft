@@ -72,7 +72,7 @@ export function fitFloorShutters(
         vertical: { minimum: mount.centerY - mount.height / 2, maximum: mount.centerY + mount.height / 2 } });
       const blockers = [...queryFixed(region).filter(obstacle => !('assembly' in obstacle) || obstacle.assembly !== assembly), ...neighbourLeaves]
         .map(({ source, volume }) => ({ source, volume: toWall(side, volume) }));
-      const result = resolveShutterMotion(mount, mode === 'open', blockers);
+      const result = resolveShutterMotion(mount, mode === 'none' ? 'closed' : mode, blockers);
       angles[mount.side < 0 ? 0 : 1] = result.angle;
       leaf.occupied = result.angle === null ? [] : getShutterVolumes(mount, result.angle).map(volume => toFloor(side, volume));
       if (result.blockedPose) adjustments.push({

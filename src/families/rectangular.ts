@@ -15,7 +15,7 @@ import { buildDoor } from '../building/doors';
 import { needsClearEntrance, planEntranceMotion } from '../building/entrance-layout';
 import { planGarageMotion } from '../building/garage-motion';
 import type { GarageMotion } from '../building/garage-motion';
-import { buildDownspouts, buildFacadeLouvers, getLouverAdjustment, getLouverSpan, resolveFacadeLouvers } from '../building/facade';
+import { buildDownspouts, buildFacadeLouvers, buildWallLanterns, getLouverAdjustment, getLouverSpan, resolveFacadeLouvers } from '../building/facade';
 import { reserveAnnexFacade } from '../building/facade-clearances';
 import { createPerimeterSlab, getRoomFootprint } from '../building/floor-surfaces';
 import { createBeveledBox } from '../building/geometry';
@@ -176,8 +176,20 @@ function buildFloor(
   const entrance = hasEntrance ? planEntranceMotion(parameters, architecture, doorCenterX, openings, reservations) : undefined;
   if (hasEntrance) {
     const awningCeiling = getEntranceAwningCeiling(parameters, floorAbove, doorCenterX);
-    buildDoor(context, doorCenterX, baseY, depth / 2, { awningCeiling, hasPorch: architecture.hasPorch, hasGroundDeck, angles: entrance?.angles });
+    const openState = architecture.entranceOpenState !== 'closed'
+      ? architecture.entranceOpenState
+      : architecture.entranceSwing !== 'closed'
+        ? 'open'
+        : 'closed';
+    buildDoor(context, doorCenterX, baseY, depth / 2, {
+      awningCeiling,
+      hasPorch: architecture.hasPorch,
+      hasGroundDeck,
+      angles: entrance?.angles,
+      openState,
+    });
   }
+  if (architecture.hasWallLanterns) buildWallLanterns(context, floor);
   if (balconyWings.length) buildBalcony(context, floor, balconyWings, openings, stair);
   else if (hasGroundDeck) buildGroundDeck(context, getGroundDeckWidth(parameters, doorCenterX));
   buildFloorWindows(context, floor, windows, architecture);

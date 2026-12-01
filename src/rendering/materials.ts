@@ -12,6 +12,9 @@ import { configureRealisticMaterial } from './realistic-material';
 import { createGradientMap } from './gradient-map';
 import { createMatcapTexture } from './matcap';
 import { configureTriplanarMaterial } from './triplanar-material';
+import type { CustomMaterialOverride, CustomMaterialSlot } from '../model/custom-materials';
+import { createCustomSlotTextures } from './custom-materials';
+import type { LoadedCustomTextures } from './custom-materials';
 import { createWeatheredSurfaceMaps } from './weathering-maps';
 import { requireDrawingContext } from './drawing-context';
 import type { WeatheredSurfaceMaps } from './weathering-maps';
@@ -35,6 +38,7 @@ export function createMaterialSet(settings: MaterialSettings) {
   const artisticProfile = getArtisticProfileSettings(settings.parameters.architecture?.artisticProfile);
   const weatheringMapCache = new Map<string, WeatheredSurfaceMaps>();
   const monochromeTextureCache = new Map<Three.Texture, Three.Texture>();
+  const customSlotTextureCache = new Map<CustomMaterialSlot, LoadedCustomTextures>();
   let gradientMap = createGradientMap(settings.shader.celBands);
   const matcapTexture = createMatcapTexture();
   ownedTextures.push(gradientMap, matcapTexture);
@@ -50,37 +54,67 @@ export function createMaterialSet(settings: MaterialSettings) {
     : null;
   if (outlineMaterial) materials.push(outlineMaterial);
 
+  function getCustomSlotOverride(slot: CustomMaterialSlot | undefined): {
+    override?: CustomMaterialOverride;
+    textures?: LoadedCustomTextures;
+  } {
+    if (!slot) return {};
+    const override = settings.parameters.customMaterials?.[slot];
+    if (!override) return {};
+    let loaded = customSlotTextureCache.get(slot);
+    if (!loaded && (override.mapDataUrl || override.normalDataUrl || override.roughnessDataUrl)) {
+      loaded = createCustomSlotTextures(override, ownedTextures);
+      customSlotTextureCache.set(slot, loaded);
+    }
+    return { override, textures: loaded };
+  }
+
   const createMaterial: CreateMaterial = (colorValue, options = {}) => {
-    const color = new Three.Color(colorValue);
-    const textureKey = options.textureKey ?? 'none';
+    const { override: customOverride, textures: customTextures } = getCustomSlotOverride(options.slot);
+    const effectiveOptions: MaterialOptions = customOverride
+      ? {
+          ...options,
+          roughness: customOverride.roughness ?? options.roughness,
+          metalness: customOverride.metalness ?? options.metalness,
+        }
+      : options;
+    const color = new Three.Color(customOverride?.color ?? colorValue);
+    const textureKey = effectiveOptions.textureKey ?? 'none';
     const sourceTexture = settings.textures[textureKey];
-    const textureStrength = textureKey === 'none' ? 0
-      : Three.MathUtils.clamp(settings.parameters.textureStrength + artisticProfile.textureStrengthDelta, 0, 1);
+    const hasCustomAlbedo = customTextures?.map !== undefined;
+    const textureStrength = textureKey === 'none' && !hasCustomAlbedo ? 0
+      : hasCustomAlbedo
+        ? 1
+        : Three.MathUtils.clamp(settings.parameters.textureStrength + artisticProfile.textureStrengthDelta, 0, 1);
     const usesTexture = textureStrength > 0.02;
     const isStandard = settings.shader.mode === 'standard';
     const isRealistic = settings.shader.mode === 'realisticLowPoly';
     const isTriplanar = settings.shader.mode === 'triplanar';
     const isMatcap = settings.shader.mode === 'matcapStudio';
     const isPbr = isStandard || isRealistic || isTriplanar;
-    const realisticTexture = (isRealistic || isTriplanar) && textureKey !== 'none'
+    const realisticTexture = (isRealistic || isTriplanar) && textureKey !== 'none' && !hasCustomAlbedo
       ? settings.realisticTextures?.[textureKey]
       : undefined;
     const hasRealisticTexture = realisticTexture !== undefined && usesTexture;
     const monochromeMap = artisticProfile.saturation === 0 && usesTexture
-      ? getMonochromeTexture(hasRealisticTexture ? realisticTexture.map : sourceTexture.map)
+      ? getMonochromeTexture(customTextures?.map ?? (hasRealisticTexture ? realisticTexture.map : sourceTexture.map))
       : undefined;
-    const texture = monochromeMap ? { ...sourceTexture, map: monochromeMap } : sourceTexture;
+    const texture = monochromeMap
+      ? { ...sourceTexture, map: monochromeMap }
+      : customTextures?.map
+        ? { ...sourceTexture, map: customTextures.map }
+        : sourceTexture;
     const effectiveRealisticTexture = monochromeMap && realisticTexture
       ? { ...realisticTexture, map: monochromeMap }
       : realisticTexture;
-    const usesRealisticTexture = effectiveRealisticTexture !== undefined && usesTexture;
+    const usesRealisticTexture = effectiveRealisticTexture !== undefined && usesTexture && !hasCustomAlbedo;
     const usesStandardTexture = isPbr && !usesRealisticTexture;
-    const proceduralMaps = options.facadeWear && usesStandardTexture && usesTexture && options.hasSurfaceMaps
+    const proceduralMaps = effectiveOptions.facadeWear && usesStandardTexture && usesTexture && effectiveOptions.hasSurfaceMaps
       ? texture.getSurfaceMaps() : undefined;
-    const baked = options.facadeWear ? bakeFacadeWear(options.facadeWear, {
+    const baked = effectiveOptions.facadeWear ? bakeFacadeWear(effectiveOptions.facadeWear, {
       color: usesRealisticTexture ? effectiveRealisticTexture.map : usesStandardTexture && !usesTexture ? undefined : texture.map,
-      normal: usesRealisticTexture ? effectiveRealisticTexture.normal : proceduralMaps?.normalMap,
-      roughness: usesRealisticTexture ? effectiveRealisticTexture.orm : proceduralMaps?.roughnessMetalnessMap,
+      normal: customTextures?.normalMap ?? (usesRealisticTexture ? effectiveRealisticTexture.normal : proceduralMaps?.normalMap),
+      roughness: customTextures?.roughnessMap ?? (usesRealisticTexture ? effectiveRealisticTexture.orm : proceduralMaps?.roughnessMetalnessMap),
       colorOpacity: usesRealisticTexture || usesStandardTexture ? 1 : textureStrength,
       neutralColor: isPbr ? '#ffffff' : '#ececec',
     }) : undefined;
@@ -92,30 +126,30 @@ export function createMaterialSet(settings: MaterialSettings) {
     let material: Three.Material;
 
     if (isMatcap) {
-      material = options.isGlass
-        ? createReflectiveGlass(color, options.opacity ?? 1, settings)
-        : createMatcapMaterial(color, options, texture, textureStrength, settings, baked, matcapTexture);
+      material = effectiveOptions.isGlass
+        ? createReflectiveGlass(color, effectiveOptions.opacity ?? 1, settings)
+        : createMatcapMaterial(color, effectiveOptions, texture, textureStrength, settings, baked, matcapTexture);
     } else if (isPbr) {
-      if (options.isGlass) {
-        material = createReflectiveGlass(color, options.opacity ?? 1, settings);
-      } else if (isTriplanar) {
-        material = createTriplanarMaterial(color, options, texture, effectiveRealisticTexture, textureStrength, settings, baked);
+      if (effectiveOptions.isGlass) {
+        material = createReflectiveGlass(color, effectiveOptions.opacity ?? 1, settings);
+      } else if (isTriplanar && !hasCustomAlbedo) {
+        material = createTriplanarMaterial(color, effectiveOptions, texture, effectiveRealisticTexture, textureStrength, settings, baked);
       } else if (usesRealisticTexture) {
-        const baseMaterial = createStandardMaterial(color, options, texture, 0, settings);
+        const baseMaterial = createStandardMaterial(color, effectiveOptions, texture, 0, settings);
         const surfaceTextures = baked ? {
           ...effectiveRealisticTexture,
           map: baked.map,
           normal: baked.normalMap ?? effectiveRealisticTexture.normal,
           orm: baked.roughnessMetalnessMap ?? effectiveRealisticTexture.orm,
         } : effectiveRealisticTexture;
-        material = configureRealisticMaterial(baseMaterial, surfaceTextures, textureStrength, options.bumpScale ?? 0.04);
+        material = configureRealisticMaterial(baseMaterial, surfaceTextures, textureStrength, effectiveOptions.bumpScale ?? 0.04);
       } else {
-        material = createStandardMaterial(color, options, texture, textureStrength, settings, baked);
+        material = createStandardMaterial(color, effectiveOptions, texture, textureStrength, settings, baked, customOverride, customTextures);
       }
     } else {
-      const uniforms = createShaderUniforms(color, baked?.map ?? texture.map, baked ? 1 : textureStrength, options, screenResolution, gradientMap);
+      const uniforms = createShaderUniforms(color, baked?.map ?? texture.map, baked ? 1 : textureStrength, effectiveOptions, screenResolution, gradientMap);
       shaderUniforms.push(uniforms);
-      material = createCustomMaterial(settings, options, uniforms);
+      material = createCustomMaterial(settings, effectiveOptions, uniforms);
     }
     if (options.weathering) {
       material.vertexColors = true;
@@ -328,6 +362,8 @@ function createStandardMaterial(
   textureStrength: number,
   settings: MaterialSettings,
   baked?: ReturnType<typeof bakeFacadeWear>,
+  customOverride?: CustomMaterialOverride,
+  customTextures?: LoadedCustomTextures,
 ) {
   const { environment, viewport } = settings;
   const { opacity = 1, emissive = 0, side = Three.FrontSide, bumpScale = 0.04,
@@ -336,26 +372,34 @@ function createStandardMaterial(
     roughness, metalness, settings.parameters.architecture?.artisticProfile,
   );
   const usesTexture = textureStrength > 0.02;
-  const surfaceMaps = baked ?? (usesTexture && options.hasSurfaceMaps ? texture.getSurfaceMaps() : undefined);
-  const roughnessMap = surfaceMaps?.roughnessMetalnessMap ?? null;
+  const hasCustomAlbedo = customTextures?.map !== undefined;
+  const surfaceMaps = baked ?? (usesTexture && options.hasSurfaceMaps && !hasCustomAlbedo ? texture.getSurfaceMaps() : undefined);
+  const normalMap = customTextures?.normalMap ?? surfaceMaps?.normalMap ?? null;
+  const roughnessMap = customTextures?.roughnessMap ?? surfaceMaps?.roughnessMetalnessMap ?? null;
+  const normalStrength = customOverride?.normalScale ?? Math.max(0.35, textureStrength * 0.92);
+  const useAoFromSurfaceMaps = Boolean(surfaceMaps?.roughnessMetalnessMap && !customTextures?.roughnessMap);
 
   return new Three.MeshStandardMaterial({
-    color: usesTexture ? color.clone().lerp(new Three.Color(0xffffff), 0.05) : color,
+    color: hasCustomAlbedo
+      ? (customOverride?.color ? color : new Three.Color(0xffffff))
+      : usesTexture ? color.clone().lerp(new Three.Color(0xffffff), 0.04) : color,
     map: baked?.map ?? (usesTexture ? texture.map : null),
-    bumpMap: usesTexture && !surfaceMaps ? texture.bump : null,
+    bumpMap: usesTexture && !normalMap && !hasCustomAlbedo ? texture.bump : null,
     bumpScale: usesTexture ? bumpScale * textureStrength : 0,
-    normalMap: surfaceMaps?.normalMap ?? null,
-    ...(surfaceMaps?.normalMap && { normalScale: new Three.Vector2().setScalar(textureStrength) }),
+    normalMap,
+    ...(normalMap && { normalScale: new Three.Vector2().setScalar(normalStrength) }),
     roughnessMap,
-    metalnessMap: roughnessMap,
-    roughness: roughnessMap ? 1 : finishedRoughness,
+    metalnessMap: useAoFromSurfaceMaps ? roughnessMap : null,
+    aoMap: useAoFromSurfaceMaps ? roughnessMap : null,
+    aoMapIntensity: useAoFromSurfaceMaps ? 0.55 : 0,
+    roughness: customOverride?.roughness !== undefined ? customOverride.roughness : (roughnessMap ? Math.min(1, finishedRoughness + 0.14) : finishedRoughness),
     metalness: finishedMetalness,
     flatShading,
     transparent: opacity < 1,
     opacity,
     side,
     envMap: environment,
-    envMapIntensity: finishedMetalness > 0.3 ? 1.15 : 0.42,
+    envMapIntensity: finishedMetalness > 0.3 ? 1.25 : 0.52,
     wireframe: viewport.wireframe,
     emissive: emissive > 0 ? color.clone() : new Three.Color(0x000000),
     emissiveIntensity: emissive * 1.15,

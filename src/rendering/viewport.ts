@@ -58,8 +58,24 @@ export function createViewport(
 
   const cameraControls = createCameraControls(camera, canvas);
   const clock = new Three.Clock();
+  const softwareRenderer = isSoftwareRenderer(renderer);
+  let lastRenderTimestamp = 0;
   let animationFrameId = 0;
   let disposed = false;
+
+  function renderCurrentView(deltaSeconds: number) {
+    const shader = currentBuilding?.shader;
+    const activePostprocessing = postprocessing;
+    const usePostprocessing = activePostprocessing && shader?.ambientOcclusion
+      && Boolean(shaderDefinitions[shader.mode].supportsSsao) && !viewport.wireframe;
+    if (usePostprocessing) activePostprocessing.render(deltaSeconds);
+    else renderer.render(scene, camera);
+  }
+
+  function captureScreenshot(mimeType: 'image/png' | 'image/jpeg' = 'image/png', quality = 0.94) {
+    renderCurrentView(0);
+    return canvas.toDataURL(mimeType, quality);
+  }
 
   function rebuild(parameters: BuildingParameters, shader: ShaderSettings, nextViewport: ViewportSettings) {
     const themeChanged = viewport.isNight !== nextViewport.isNight;
@@ -224,9 +240,13 @@ export function createViewport(
     postprocessing?.resize(width, height);
   }
 
-  function renderFrame() {
+  function renderFrame(timestamp = 0) {
     if (disposed) return;
     animationFrameId = requestAnimationFrame(renderFrame);
+    if (softwareRenderer && timestamp > 0 && timestamp - lastRenderTimestamp < 48) {
+      return;
+    }
+    lastRenderTimestamp = timestamp;
     const deltaSeconds = Math.min(clock.getDelta(), 0.1);
     cameraControls.update(deltaSeconds, viewport.autoRotate);
 
@@ -234,18 +254,15 @@ export function createViewport(
       currentBuilding.materials.updateAnimationTime(clock.elapsedTime);
       animateSmoke(currentBuilding.geometry.smokePuffs, clock.elapsedTime, deltaSeconds);
     }
-    const shader = currentBuilding?.shader;
-    const activePostprocessing = postprocessing;
-    const usePostprocessing = activePostprocessing && shader?.ambientOcclusion
-      && Boolean(shaderDefinitions[shader.mode].supportsSsao) && !viewport.wireframe;
-    if (usePostprocessing) activePostprocessing.render(deltaSeconds);
-    else renderer.render(scene, camera);
+    renderCurrentView(deltaSeconds);
   }
 
   applyRenderQuality();
   window.addEventListener('resize', resize);
   return {
     cameraControls, rebuild, updateShader, setAmbientOcclusion, setRenderQuality, createExportAsset, applyViewportSettings, renderFrame,
+    captureScreenshot,
+    getCurrentBuildingGroup: () => currentBuilding?.geometry.buildingGroup,
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -276,6 +293,19 @@ export function createViewport(
     selectDiagnostic: (index: number | undefined) => diagnosticOverlay?.select(index),
     pickDiagnostic,
   };
+}
+
+function isSoftwareRenderer(renderer: Three.WebGLRenderer): boolean {
+  try {
+    const gl = renderer.getContext();
+    const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+    const rendererString = String(
+      debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+    );
+    return /SwiftShader|llvmpipe|Software|Mesa OffScreen/i.test(rendererString);
+  } catch {
+    return false;
+  }
 }
 
 function createVisibilityTest(building: Three.Group, camera: Three.Camera) {

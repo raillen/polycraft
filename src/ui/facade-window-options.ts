@@ -6,7 +6,7 @@ import { elementById, requireElement } from './elements';
 import { facadeOptions } from './facade-options';
 import { createOptionIcon } from './option-icons';
 
-const shutterChoices = { none: 'Sem venezianas', open: 'Abertas', closed: 'Fechadas' };
+const shutterChoices = { none: 'Sem venezianas', open: 'Abertas', ajar: 'Entreabertas', closed: 'Fechadas' };
 const placementChoices = { on: 'Instalar', off: 'Remover' };
 const lightChoices = { on: 'Ligada', off: 'Desligada' };
 
@@ -59,7 +59,7 @@ export function bindFacadeWindowOptions(read: () => BuildingParameters, write: (
   appendChoices(glow, lightChoices);
   shutters.addEventListener('change', () => {
     const { value } = shutters;
-    if (value === 'none' || value === 'open' || value === 'closed' || value === '') {
+    if (value === 'none' || value === 'open' || value === 'ajar' || value === 'closed' || value === '') {
       update('shutters', value || undefined);
     }
   });

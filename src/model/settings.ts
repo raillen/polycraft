@@ -1,5 +1,5 @@
 export const shaderModes = [
-  'standard', 'realisticLowPoly', 'toon', 'comic', 'clay', 'blueprint', 'holo',
+  'standard', 'realisticLowPoly', 'retroPs1', 'toon', 'comic', 'clay', 'blueprint', 'holo',
   'matcapStudio', 'xray', 'sketch', 'dither', 'triplanar',
 ] as const;
 export type ShaderMode = (typeof shaderModes)[number];

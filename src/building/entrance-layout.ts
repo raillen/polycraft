@@ -43,26 +43,37 @@ export function hasCurvedEntrance(type: BuildingParameters['doorType']) {
 }
 
 export function needsClearEntrance(parameters: BuildingParameters, architecture: ArchitectureOptions) {
-  return hasCurvedEntrance(parameters.doorType) || architecture.entranceSwing !== 'closed';
+  return (
+    hasCurvedEntrance(parameters.doorType) ||
+    architecture.entranceSwing !== 'closed' ||
+    architecture.entranceOpenState !== 'closed'
+  );
 }
 
 export function planEntranceMotion(
   parameters: BuildingParameters, architecture: ArchitectureOptions, center: number,
   openings: WallOpenings, reservations: WallReservations,
 ): { angles?: readonly number[]; adjustments: EntranceAdjustment[] } {
-  if (architecture.entranceSwing === 'closed') return { adjustments: [] };
+  const effectiveSwing = architecture.entranceSwing !== 'closed'
+    ? architecture.entranceSwing
+    : architecture.entranceOpenState !== 'closed'
+      ? 'outward'
+      : 'closed';
+  if (effectiveSwing === 'closed') return { adjustments: [] };
+  const openRatio = architecture.entranceOpenState === 'ajar' ? 0.42 : 1;
   const { width, height } = getEntranceDimensions(parameters);
   const vertical = { minimum: 0.085, maximum: height - 0.025 };
   const obstacles = getEntranceObstacles(parameters, architecture, center, openings, reservations);
-  const direction = architecture.entranceSwing === 'inward' ? 1 : -1;
-  const leafSides = parameters.doorType === 'double' ? [-1, 1] : [-1];
+  const direction = effectiveSwing === 'inward' ? 1 : -1;
+  const isDoubleLeaf = parameters.doorType === 'double' || parameters.doorType === 'french';
+  const leafSides = isDoubleLeaf ? [-1, 1] : [-1];
   const leafWidth = width / leafSides.length;
   const adjustments: EntranceAdjustment[] = [];
   const angles = leafSides.map(side => {
     const hingeX = center + side * width / 2;
     const radius = leafWidth + 0.12;
     const sweep = { centerX: hingeX, centerZ: entranceHingeDepth, halfWidth: radius, halfDepth: radius, rotationY: 0, vertical };
-    const result = resolveRotatingVolumes(direction * -side * Math.PI / 2, sweep, angle => {
+    const result = resolveRotatingVolumes(direction * -side * (Math.PI / 2) * openRatio, sweep, angle => {
       const reach = -side * leafWidth / 2;
       return [{ centerX: hingeX + reach * Math.cos(angle), centerZ: entranceHingeDepth - reach * Math.sin(angle),
         halfWidth: leafWidth / 2, halfDepth: 0.105, rotationY: angle, vertical }];

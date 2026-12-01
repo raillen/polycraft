@@ -29,24 +29,32 @@ export function deriveSurfaceMaps(
 
   for (let row = 0; row < height; row++) {
     for (let column = 0; column < width; column++) {
-      const center = sample(column, row);
-      const left = sample(column - 1, row);
-      const right = sample(column + 1, row);
+      const topLeft = sample(column - 1, row - 1);
       const top = sample(column, row - 1);
+      const topRight = sample(column + 1, row - 1);
+      const left = sample(column - 1, row);
+      const center = sample(column, row);
+      const right = sample(column + 1, row);
+      const bottomLeft = sample(column - 1, row + 1);
       const bottom = sample(column, row + 1);
+      const bottomRight = sample(column + 1, row + 1);
+
       const offset = (row * width + column) * 4;
-      const normalX = -(right - left) * reliefStrength * 2;
+      const sobelX = (topRight + 2 * right + bottomRight) - (topLeft + 2 * left + bottomLeft);
+      const sobelY = (bottomLeft + 2 * bottom + bottomRight) - (topLeft + 2 * top + topRight);
+      const normalX = -sobelX * reliefStrength * 0.65;
       // OpenGL +Y convention: canvas rows increase downward.
-      const normalY = (bottom - top) * reliefStrength * 2;
+      const normalY = sobelY * reliefStrength * 0.65;
       const inverseLength = 1 / Math.hypot(normalX, normalY, 1);
       normal[offset] = encode(normalX * inverseLength * 0.5 + 0.5);
       normal[offset + 1] = encode(normalY * inverseLength * 0.5 + 0.5);
       normal[offset + 2] = encode(inverseLength * 0.5 + 0.5);
       normal[offset + 3] = 255;
 
-      const cavity = Math.max(0, (left + right + top + bottom) * 0.25 - center);
+      const neighborhood = (topLeft + top + topRight + left + right + bottomLeft + bottom + bottomRight) * 0.125;
+      const cavity = Math.max(0, neighborhood - center);
       // Packed ORM: red = ambient occlusion, green = roughness, blue = metalness.
-      orm[offset] = encode(1 - cavity * reliefStrength * 0.8);
+      orm[offset] = encode(1 - cavity * reliefStrength * 0.85);
       orm[offset + 1] = encode(roughness + (0.5 - center) * 0.12 * reliefStrength);
       orm[offset + 2] = encode(metalness);
       orm[offset + 3] = 255;

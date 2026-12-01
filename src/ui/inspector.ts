@@ -10,6 +10,7 @@ import { bindBarnControls } from './barn-controls';
 import { bindCafeControls } from './cafe-controls';
 import { bindChaletControls } from './chalet-controls';
 import { bindBalconySides } from './balcony-sides';
+import { bindCustomMaterials } from './custom-materials';
 import { elementById } from './elements';
 import { bindFacadeWindowOptions } from './facade-window-options';
 import { bindHiveControls } from './hive-controls';
@@ -115,6 +116,11 @@ export function bindInspector(actions: InspectorActions) {
   const options = inspector.querySelectorAll<HTMLElement>('[data-pill-group]');
   const colors = inspector.querySelectorAll<HTMLInputElement>('input[data-color]');
   const refreshPalettes = bindPalettes(actions, refresh);
+  const refreshCustomMaterials = bindCustomMaterials({
+    getParameters: () => actions.getState().parameters,
+    setParameters: parameterActions.setParameters,
+    showToast: actions.showToast,
+  });
 
   function refresh() {
     const state = actions.getState();
@@ -133,6 +139,7 @@ export function bindInspector(actions: InspectorActions) {
     syncOptions(options, state.parameters);
     syncColors(colors, state.parameters.colors);
     refreshPalettes(state.parameters.colors);
+    refreshCustomMaterials();
   }
 
   for (const group of options) bindOptionGroup(group, parameterActions);

@@ -1,7 +1,8 @@
 import * as Three from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
 import { createPlacedGroup, placeBox } from './architectural-parts';
-
+import { attachArticulation } from './articulation';
+import type { ArticulationState } from './articulation';
 import { createFacadeWall } from './facade-wall';
 import { getEntranceProfile, hasCurvedEntrance } from './entrance-layout';
 import { planFacadeWear } from './facade-wear';
@@ -105,11 +106,16 @@ function decorateOpening(context: BuildingContext, opening: WallOpening, side: W
     case 'corner': buildCornerWindow(feature, width, height, side); break;
     case 'balcony': {
       const jamb = architecture.hasDetailedFacade ? createPlacedGroup(feature, [0, 0, -0.075]) : feature;
-      buildSlidingAccess(jamb, width, height, architecture.balconyDoors === 'open', 'Balcony');
+      const state: ArticulationState = architecture.balconyDoors === 'open'
+        ? 'open'
+        : architecture.balconyDoors === 'ajar'
+          ? 'ajar'
+          : 'closed';
+      buildSlidingAccess(jamb, width, height, state, 'Balcony');
       break;
     }
     case 'stairs': buildClearAccess(feature, width, height, 'Stair', opening.stairDoor); break;
-    case 'annex-terrace': buildSlidingAccess(feature, width, height, true, 'AnnexTerrace'); break;
+    case 'annex-terrace': buildSlidingAccess(feature, width, height, 'open', 'AnnexTerrace'); break;
   }
 }
 
@@ -123,6 +129,19 @@ function buildClearAccess(context: BuildingContext, width: number, height: numbe
 
   if (!pose) return;
   const leaf = createPlacedGroup(context, [pose.hingeX, 0.02, -0.05], pose.angle);
+  leaf.buildingGroup.name = `${name}DoorPivot`;
+  attachArticulation(leaf.buildingGroup, {
+    id: `${name.toLowerCase()}-door`,
+    element: 'door',
+    kind: 'hinge',
+    axis: 'y',
+    state: Math.abs(pose.angle) <= 0.05 ? 'closed' : Math.abs(pose.angle) < 0.8 ? 'ajar' : 'open',
+    openness: Math.min(1, Math.abs(pose.angle) / (Math.PI / 2)),
+    minValue: 0,
+    maxValue: Math.PI / 2,
+    currentValue: pose.angle,
+    pivotLabel: 'clear-access',
+  });
   if (pose.side === 1) leaf.buildingGroup.scale.x = -1;
   const leafWidth = width - 0.115;
   const leafHeight = height - 0.08;
@@ -137,23 +156,50 @@ function buildClearAccess(context: BuildingContext, width: number, height: numbe
   placeBox(leaf, `${name}DoorHandle`, metal, [0.065, 0.12, 0.042], [leafWidth - 0.09, height * 0.49, -0.036]);
 }
 
-function buildSlidingAccess(context: BuildingContext, width: number, height: number, isOpen: boolean, name: string) {
+function buildSlidingAccess(context: BuildingContext, width: number, height: number, state: ArticulationState, name: string) {
   const { doorFrame, glass, metal } = context.materials;
   const panelWidth = width / 2 - 0.08;
   const panelHeight = height - 0.13;
+  const slideRatio = state === 'open' ? 1 : state === 'ajar' ? 0.45 : 0;
+  const maxTravel = width / 2;
+
   for (const side of [-1, 1]) {
     placeBox(context, `${name}DoorJamb`, doorFrame, [0.07, height, 0.14], [side * (width / 2 - 0.035), height / 2, 0.015]);
     placeBox(context, `${name}DoorTrack`, metal, [width, 0.055, 0.14], [0, side < 0 ? 0.03 : height - 0.03, 0.03]);
-    const center = isOpen ? -width / 4 : side * width / 4;
+    const center = side < 0 ? -width / 4 : width / 4 - maxTravel * slideRatio;
     const track = side < 0 ? 0.035 : 0.085;
-    placeBox(context, `${name}SlidingGlass`, glass, [panelWidth, panelHeight, 0.025],
-      [center, height / 2, track]);
-    for (const edge of [-1, 1]) {
-      placeBox(context, `${name}SlidingStile`, doorFrame, [0.032, panelHeight, 0.046], [center + edge * panelWidth / 2, height / 2, track]);
+    if (side > 0) {
+      const slidingPanel = createPlacedGroup(context, [center, 0, 0]);
+      slidingPanel.buildingGroup.name = `${name}SlidingLeaf`;
+      attachArticulation(slidingPanel.buildingGroup, {
+        id: `${name.toLowerCase()}-sliding-door`,
+        element: 'balconyDoor',
+        kind: 'slide',
+        axis: 'x',
+        state,
+        openness: slideRatio,
+        minValue: 0,
+        maxValue: maxTravel,
+        currentValue: maxTravel * slideRatio,
+        pivotLabel: 'sliding',
+      });
+      placeBox(slidingPanel, `${name}SlidingGlass`, glass, [panelWidth, panelHeight, 0.025],
+        [0, height / 2, track]);
+      for (const edge of [-1, 1]) {
+        placeBox(slidingPanel, `${name}SlidingStile`, doorFrame, [0.032, panelHeight, 0.046], [edge * panelWidth / 2, height / 2, track]);
+      }
+      placeBox(slidingPanel, `${name}DoorHandle`, metal, [0.032, 0.19, 0.05],
+        [panelWidth * 0.37, height * 0.52, track + 0.03]);
+    } else {
+      placeBox(context, `${name}SlidingGlass`, glass, [panelWidth, panelHeight, 0.025],
+        [center, height / 2, track]);
+      for (const edge of [-1, 1]) {
+        placeBox(context, `${name}SlidingStile`, doorFrame, [0.032, panelHeight, 0.046], [center + edge * panelWidth / 2, height / 2, track]);
+      }
+      const handleOffset = state === 'open' ? -0.04 : 0.03;
+      placeBox(context, `${name}DoorHandle`, metal, [0.032, 0.19, 0.05],
+        [center + panelWidth * 0.37, height * 0.52, track + handleOffset]);
     }
-    const handleOffset = isOpen && side < 0 ? -0.04 : 0.03;
-    placeBox(context, `${name}DoorHandle`, metal, [0.032, 0.19, 0.05],
-      [center + panelWidth * 0.37, height * 0.52, track + handleOffset]);
   }
 }
 
@@ -207,7 +253,7 @@ function buildStorefront(context: BuildingContext, width: number, height: number
   for (let index = 0; index < panelCount; index++) {
     const center = -width / 2 + panelWidth * (index + 0.5);
     if (index === Math.floor(panelCount / 2)) {
-      buildSlidingAccess(createPlacedGroup(context, [center, 0, 0]), panelWidth, height, false, 'Shop');
+      buildSlidingAccess(createPlacedGroup(context, [center, 0, 0]), panelWidth, height, 'closed', 'Shop');
     } else {
       placeBox(context, 'ShopDisplayGlass', glass, [panelWidth - 0.05, height - 0.14, 0.035], [center, height / 2, 0.024]);
       placeBox(context, 'ShopDisplayMullion', windowFrame, [0.045, height, 0.1], [center - panelWidth / 2, height / 2, 0]);

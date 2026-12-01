@@ -32,6 +32,7 @@ import { createToast, showBuildingStatistics, showFacadeAdjustments } from './ui
 import type { ShowToast } from './ui/feedback';
 import { bindInspector } from './ui/inspector';
 import { bindDiagnosticInspector } from './ui/diagnostic-inspector';
+import { bindDiagnosticsModal } from './ui/diagnostics-modal';
 import { bindSeedControls } from './ui/seed-controls';
 import { bindShaderControls } from './ui/shader-controls';
 import { bindToolbar } from './ui/toolbar';
@@ -242,6 +243,34 @@ async function startStudio(showToast: ShowToast) {
     showProjectFeedback('Validação da cena', 'Foram encontrados problemas na configuração ou na geometria.', messages);
   }
 
+  async function exportFile(format: Parameters<typeof exportStudioFile>[0]) {
+    const model = presetCatalog[state.activePreset].name;
+    const title = state.isVariation ? `Variação de ${model}` : model;
+    try {
+      await exportStudioFile(format, {
+        state, title, building, createAsset: viewport.createExportAsset,
+        capturePng: () => viewport.captureScreenshot('image/png'),
+        camera: viewport.cameraControls.getPose(), aspect: canvas.clientWidth / Math.max(1, canvas.clientHeight),
+      });
+      const message = format === 'html'
+        ? 'Apresentação HTML salva.'
+        : format === 'png'
+          ? 'Print PNG da viewport salvo.'
+          : `Arquivo ${format.toUpperCase()} salvo.`;
+      showToast(message);
+    } catch (error) {
+      console.error(error);
+      showToast(`Falha ao exportar ${format.toUpperCase()}.`, true);
+    }
+  }
+
+  const diagnosticsModal = bindDiagnosticsModal({
+    getState: () => state,
+    getBuilding: () => building,
+    createAsset: viewport.createExportAsset,
+    exportFile,
+  });
+
   const refreshToolbar = bindToolbar({
     getViewport: () => state.viewport,
     toggleViewport,
@@ -267,20 +296,8 @@ async function startStudio(showToast: ShowToast) {
     },
     loadFile,
     validateProject,
-    async exportFile(format) {
-      const model = presetCatalog[state.activePreset].name;
-      const title = state.isVariation ? `Variação de ${model}` : model;
-      try {
-        await exportStudioFile(format, {
-          state, title, building, createAsset: viewport.createExportAsset,
-          camera: viewport.cameraControls.getPose(), aspect: canvas.clientWidth / Math.max(1, canvas.clientHeight),
-        });
-        showToast(format === 'html' ? 'Apresentação HTML salva.' : `Arquivo ${format.toUpperCase()} salvo.`);
-      } catch (error) {
-        console.error(error);
-        showToast(`Falha ao exportar ${format.toUpperCase()}.`, true);
-      }
-    },
+    openDiagnostics: diagnosticsModal.open,
+    exportFile,
   });
 
   refreshSeedControls = bindSeedControls({

@@ -195,8 +195,13 @@ function sampleArchitecture(
     floorWallTextures,
     hasBayWindows: chance(0.29),
     hasCornerWindows: chance(0.28),
-    shutters: choose(['none', 'none', 'none', 'open', 'closed']),
-    balconyDoors: floors > 1 && (balconyType !== 'none' || topSetback) ? choose(['none', 'closed', 'open']) : 'none',
+    shutters: choose(['none', 'none', 'none', 'open', 'ajar', 'closed']),
+    shutterStyle: choose(['louvered', 'paneled', 'bifold']),
+    blinds: choose(['none', 'none', 'open', 'half', 'closed']),
+    blindsStyle: choose(['roller', 'venetian']),
+    windowOpenState: choose(['closed', 'closed', 'ajar', 'open']),
+    entranceOpenState: choose(['closed', 'closed', 'ajar', 'open']),
+    balconyDoors: floors > 1 && (balconyType !== 'none' || topSetback) ? choose(['none', 'closed', 'ajar', 'open']) : 'none',
     hasDormers: roofType !== 'flat' && roofType !== 'shed' && chance(0.42),
     pergola: choose(['none', 'none', ...(canHaveRoofPergola ? ['terrace'] as const : []), ...(showBase ? ['yard'] as const : [])]),
     hasWaterTank: chance(0.30),
@@ -212,6 +217,9 @@ function sampleArchitecture(
     stairLayout: floors > 1 ? choose(['straight', 'corner', 'switchback', 'spiral', 'cantilever']) : 'straight',
     entranceSwing: choose(['closed', 'inward', 'outward']),
     railingJoin: choose(['standard', 'mitered']),
+    hasWindowMoldings: chance(0.28),
+    hasWallLanterns: chance(0.32),
+    hasBalconyPlanters: floors > 1 && balconyType !== 'none' && chance(0.3),
   };
 }
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0-alpha.25 — 30/11/2026
+
+- **Auditoria e expansão modular de Casas e Prédios:** corrigidos Z-fighting nos cantos da parede externa do anexo, sobreposição de guarda-corpos em cantos de terraço e largura degenerada em painéis de vidro estreitos; adicionados novos modelos de portas (`french`, `paneled`, `dutch`, `industrial`), janelas (`casement`, `sash`, `industrial`), venezianas (`louvered`, `paneled`, `bifold` + estado `ajar`), persianas internas (`roller`, `venetian`), guarda-corpos (`wood`, `ornate`, `cable`), anexos (`sunroom`, `carport`), molduras superiores, arandelas externas e floreiras na sacada.
+- **Condições articuladas prontas para animação (inspirado no PropCraft):** portas, janelas, venezianas, persianas, portas de sacada e portões de garagem agora recebem hierarquias de pivô limpas e metadados estruturados em `userData.articulation`, controláveis pela UI e pelos comandos `articulation.list` e `articulation.set`.
+- **Estilo visual Retro PS1 (`retroPs1`):** novo shader estilizado com snapping de vértices em clip space, quantização UV 64×64, dithering Bayer 4×4 e redução de cor RGB555 15-bit, integrável por receita e comando `shader.set`.
+- **Novo motor procedural de texturas/materiais PBR + texturas próprias:** todas as 12 superfícies arquitetônicas foram reescritas com ruído fBM periódico, normais Sobel 3×3 e AO de cavidade; novo painel **Materiais e texturas próprias** permite ajustar cor, rugosidade, metalicidade, escala UV, força do relevo e carregar imagens Albedo/Normal/Roughness por superfície, com suporte nos comandos `materials.custom.*` e no GLB.
+- **Diagnóstico GLB/OBJ e captura PNG da viewport:** novo inspetor `src/core/export-diagnostics.ts` (`export.diagnose` + modal **Arquivo → Diagnóstico**) verifica triângulos, malhas, tamanho real GLB/OBJ, vértices inválidos, triângulos degenerados, UVs, normais zeradas, arestas abertas/não-manifold, peças flutuando e articulações; botão de câmera no topo do visor e opção **Arquivo → PNG** salvam prints diretos da viewport.
+- **UI/UX, acessibilidade e mobile:** adicionados `type="button"` e `aria-label` nos controles do visor, ícones reequilibrados e mantidos visíveis em mobile, grades/menus compactados para reduzir rolagem excessiva e popovers/modais ajustados para telas estreitas (`390×844`).
+
 ## 0.2.0-alpha.24 — 30/11/2026
 
 - **Interiores mobiliados** (`hasFurniture`): cada célula ganha móveis low-poly apoiados no piso e recortados dentro do hexágono, por cômodo determinístico — estar (sofá + mesa de centro + planta) na entrada, quarto (cama + colchão + travesseiro + cabeceira), jantar (mesa + pernas + bancos) ou escritório (mesa + cadeira) nas demais.

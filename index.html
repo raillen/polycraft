@@ -157,37 +157,42 @@
           </div>
         </div>
 
+        <!-- Viewport PNG Screenshot Capture -->
+        <button id="btn-capture-png" type="button" aria-label="Capturar print PNG da viewport" title="Capturar print PNG" class="studio-button studio-icon-button">
+          <i class="ph-bold ph-camera text-lg" aria-hidden="true"></i>
+        </button>
+
         <!-- Day / Night Toggle -->
         <button id="btn-day-night" type="button" aria-label="Alternar dia e noite" title="Alternar dia e noite" class="studio-button studio-icon-button">
-          <i id="icon-day-night" class="ph-bold ph-sun text-amber-500 text-lg"></i>
+          <i id="icon-day-night" class="ph-bold ph-sun text-amber-500 text-lg" aria-hidden="true"></i>
         </button>
       </div>
 
       <!-- Bottom-Left HUD: PTZ Controls & Viewport Tools -->
       <div class="viewport-navigation">
         <div class="viewport-navigation-group">
-          <button id="btn-zoom-in" title="Aproximar (Zoom In)" class="studio-icon-button">
-            <i class="ph-bold ph-magnifying-glass-plus text-base"></i>
+          <button id="btn-zoom-in" type="button" aria-label="Aproximar câmera" title="Aproximar (Zoom In)" class="studio-icon-button">
+            <i class="ph-bold ph-magnifying-glass-plus" aria-hidden="true"></i>
           </button>
-          <button id="btn-zoom-out" title="Afastar (Zoom Out)" class="studio-icon-button">
-            <i class="ph-bold ph-magnifying-glass-minus text-base"></i>
-          </button>
-          <div class="toolbar-divider" aria-hidden="true"></div>
-          <button id="btn-cam-reset" title="Resetar Câmera (PTZ)" class="studio-icon-button">
-            <i class="ph-bold ph-arrows-in-cardinal text-base"></i>
-          </button>
-          <button id="btn-auto-rotate" title="Rotação Automática" class="studio-icon-button">
-            <i class="ph-bold ph-arrows-clockwise text-base"></i>
+          <button id="btn-zoom-out" type="button" aria-label="Afastar câmera" title="Afastar (Zoom Out)" class="studio-icon-button">
+            <i class="ph-bold ph-magnifying-glass-minus" aria-hidden="true"></i>
           </button>
           <div class="toolbar-divider" aria-hidden="true"></div>
-          <button id="btn-toggle-grid" title="Mostrar/Ocultar Grade" class="studio-icon-button">
-            <i class="ph-bold ph-grid-four text-base"></i>
+          <button id="btn-cam-reset" type="button" aria-label="Resetar posição da câmera" title="Resetar Câmera (PTZ)" class="studio-icon-button">
+            <i class="ph-bold ph-arrows-in-cardinal" aria-hidden="true"></i>
           </button>
-          <button id="btn-toggle-wire" title="Wireframe" class="studio-icon-button">
-            <i class="ph-bold ph-polygon text-base"></i>
+          <button id="btn-auto-rotate" type="button" aria-label="Alternar rotação automática" title="Rotação Automática" class="studio-icon-button">
+            <i class="ph-bold ph-arrows-clockwise" aria-hidden="true"></i>
+          </button>
+          <div class="toolbar-divider" aria-hidden="true"></div>
+          <button id="btn-toggle-grid" type="button" aria-label="Mostrar ou ocultar grade" title="Mostrar/Ocultar Grade" class="studio-icon-button">
+            <i class="ph-bold ph-grid-four" aria-hidden="true"></i>
+          </button>
+          <button id="btn-toggle-wire" type="button" aria-label="Alternar modo aramado (wireframe)" title="Wireframe" class="studio-icon-button">
+            <i class="ph-bold ph-polygon" aria-hidden="true"></i>
           </button>
           <button id="btn-toggle-diagnostics" type="button" aria-label="Ver encaixes" aria-pressed="false" aria-controls="diagnostics-legend" title="Ver encaixes" class="studio-icon-button">
-            <i class="ph-bold ph-selection text-base" aria-hidden="true"></i>
+            <i class="ph-bold ph-selection" aria-hidden="true"></i>
           </button>
         </div>
 
@@ -208,6 +213,8 @@
             <i class="ph-bold ph-caret-down export-caret" aria-hidden="true"></i>
           </button>
           <div id="export-options" class="studio-popover export-popover" role="group" aria-label="Arquivo e exportação" hidden>
+            <button id="btn-open-diagnostics" type="button"><strong>Diagnóstico</strong><span>Inspecionar erros de GLB e OBJ</span></button>
+            <button id="btn-export-png" type="button"><strong>PNG</strong><span>Print atual da viewport 3D</span></button>
             <button id="btn-load-project" type="button"><strong>Carregar JSON</strong><span>Receita ou projeto salvo localmente</span></button>
             <button id="btn-validate-project" type="button"><strong>Validar cena</strong><span>Parâmetros e geometria atual</span></button>
             <button id="btn-export-project" type="button"><strong>Projeto JSON</strong><span>Cena, câmera e materiais</span></button>
@@ -442,6 +449,9 @@
                 <button data-value="grid" class="inspector-option" type="button" aria-pressed="false">Grade</button>
                 <button data-value="arch" class="inspector-option" type="button" aria-pressed="false">Em arco</button>
                 <button data-value="round" class="inspector-option" type="button" aria-pressed="false">Redonda</button>
+                <button data-value="casement" class="inspector-option" type="button" aria-pressed="false">Folha dupla</button>
+                <button data-value="sash" class="inspector-option" type="button" aria-pressed="false">Guilhotina</button>
+                <button data-value="industrial" class="inspector-option" type="button" aria-pressed="false">Industrial</button>
               </div>
             </div>
 
@@ -557,8 +567,12 @@
                   <button data-value="double" class="inspector-option" type="button" aria-pressed="false">Dupla</button>
                   <button data-value="cartoon" class="inspector-option" type="button" aria-pressed="false">Cartoon</button>
                   <button data-value="commercial" class="inspector-option" type="button" aria-pressed="false">Comercial</button>
-                <button data-value="arch" class="inspector-option" type="button" aria-pressed="false">Arqueada</button>
-                <button data-value="pointed" class="inspector-option" type="button" aria-pressed="false">Arco ogival</button>
+                  <button data-value="arch" class="inspector-option" type="button" aria-pressed="false">Arqueada</button>
+                  <button data-value="pointed" class="inspector-option" type="button" aria-pressed="false">Arco ogival</button>
+                  <button data-value="french" class="inspector-option" type="button" aria-pressed="false">Francesa</button>
+                  <button data-value="paneled" class="inspector-option" type="button" aria-pressed="false">Almofadada</button>
+                  <button data-value="dutch" class="inspector-option" type="button" aria-pressed="false">Holandesa</button>
+                  <button data-value="industrial" class="inspector-option" type="button" aria-pressed="false">Industrial</button>
                 </div>
               </div>
               <div class="architecture-inputs" id="geometry-entrance-access"></div>
@@ -640,6 +654,9 @@
                 <button data-value="glass" class="inspector-option" type="button" aria-pressed="false">Vidro</button>
                 <button data-value="bars" class="inspector-option" type="button" aria-pressed="false">Grades</button>
                 <button data-value="solid" class="inspector-option" type="button" aria-pressed="false">Mureta</button>
+                <button data-value="wood" class="inspector-option" type="button" aria-pressed="false">Madeira</button>
+                <button data-value="ornate" class="inspector-option" type="button" aria-pressed="false">Ornamentado</button>
+                <button data-value="cable" class="inspector-option" type="button" aria-pressed="false">Cabos</button>
               </div>
             </div>
 
@@ -652,6 +669,7 @@
               <p id="error-balconyDepth" class="parameter-error" role="status"></p>
             </div>
             <div class="architecture-inputs option-subgroup" id="geometry-balcony-access"></div>
+            <div class="feature-grid" id="geometry-balcony-features"></div>
           </div>
         </details>
       </section>
@@ -828,6 +846,19 @@
         </details>
         <details class="inspector-section" name="inspector-appearance-section">
           <summary>
+            <span class="section-icon"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i></span>
+            <span class="section-heading">
+              <span class="section-title">Materiais e texturas próprias</span>
+              <span class="section-description">Importar imagens PBR (Albedo, Normal, Roughness)</span>
+            </span>
+            <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+          </summary>
+          <div class="section-fields">
+            <div id="custom-materials-host"></div>
+          </div>
+        </details>
+        <details class="inspector-section" name="inspector-appearance-section">
+          <summary>
             <span class="section-icon"><i class="ph-bold ph-palette" aria-hidden="true"></i></span>
             <span class="section-title">Paleta e vidro</span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
@@ -953,6 +984,43 @@
       <p id="project-feedback-summary" class="mt-1 text-sm text-slate-600"></p>
       <ul id="project-feedback-list" class="mt-4 max-h-72 space-y-2 overflow-auto text-sm text-slate-700"></ul>
       <button id="btn-project-feedback-close" type="button" class="mt-5 min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">Fechar</button>
+    </div>
+  </dialog>
+
+  <dialog id="diagnostics-modal" class="diagnostics-dialog" aria-labelledby="diagnostics-modal-title">
+    <div class="diagnostics-panel">
+      <header class="about-header">
+        <div>
+          <p class="about-eyebrow">Inspetor de Exportação</p>
+          <h2 id="diagnostics-modal-title">Diagnóstico GLB / OBJ</h2>
+          <p class="about-version">Verificação de malha, topologia, UVs, peças soltas e articulações.</p>
+        </div>
+        <button id="btn-diagnostics-close" type="button" class="about-close" aria-label="Fechar diagnóstico">
+          <i class="ph-bold ph-x" aria-hidden="true"></i>
+        </button>
+      </header>
+      <div class="diagnostics-body">
+        <div id="diagnostics-status" class="diag-status-banner" data-status="ok"></div>
+        <div id="diagnostics-metrics" class="diag-metrics-grid"></div>
+        <section class="diag-section">
+          <h3>Resultados da análise</h3>
+          <div id="diagnostics-findings" class="diag-findings-list"></div>
+        </section>
+        <section id="diagnostics-articulations-section" class="diag-section" hidden>
+          <h3>Elementos articulados (prontos para animação)</h3>
+          <div id="diagnostics-articulations" class="diag-articulations-grid"></div>
+        </section>
+      </div>
+      <footer class="diagnostics-footer">
+        <button id="btn-diagnostics-recheck" type="button" class="studio-button">
+          <i class="ph-bold ph-arrows-clockwise" aria-hidden="true"></i>
+          <span>Reanalisar</span>
+        </button>
+        <div class="diagnostics-footer-exports">
+          <button id="btn-diagnostics-export-obj" type="button" class="studio-button">Exportar OBJ</button>
+          <button id="btn-diagnostics-export-glb" type="button" class="studio-button studio-button-primary">Exportar GLB</button>
+        </div>
+      </footer>
     </div>
   </dialog>
 

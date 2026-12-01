@@ -11,6 +11,9 @@ export const railingCaps = {
   solid: { extension: 0.05, height: 0.075, depth: 0.19, elevation: 0.025 },
   glass: { extension: 0.04, height: 0.055, depth: 0.075, elevation: 0 },
   bars: { extension: 0.04, height: 0.055, depth: 0.07, elevation: 0 },
+  wood: { extension: 0.05, height: 0.065, depth: 0.1, elevation: 0.01 },
+  ornate: { extension: 0.04, height: 0.06, depth: 0.08, elevation: 0.005 },
+  cable: { extension: 0.04, height: 0.05, depth: 0.068, elevation: 0 },
 } as const satisfies Record<BuildingParameters['railingType'],
   { extension: number; height: number; depth: number; elevation: number }>;
 

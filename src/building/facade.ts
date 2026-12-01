@@ -84,3 +84,23 @@ function buildDownspoutSection(context: BuildingContext, bottom: number, top: nu
       [0.04, clampY, 0], [0, 0, 0], 'PipeClamp', false);
   }
 }
+
+export function buildWallLanterns(context: BuildingContext, floor: FloorPlacement) {
+  const { buildingGroup, materials, addPart, parameters: { floorHeight } } = context;
+  const { width, depth, baseY, index } = floor;
+  const mountY = baseY + Math.min(floorHeight * 0.72, floorHeight - 0.45);
+  const edgeOffset = Math.max(0.45, width / 2 - 0.34);
+  const frontZ = depth / 2 + 0.06;
+
+  for (const side of [-1, 1] as const) {
+    const x = side * edgeOffset;
+    addPart(buildingGroup, createBeveledBox(0.08, 0.18, 0.04, 0.008), materials.darkMetal,
+      [x, mountY, frontZ], [0, 0, 0], `WallLanternPlate_${index}_${side < 0 ? 'L' : 'R'}`, false);
+    addPart(buildingGroup, new Three.BoxGeometry(0.03, 0.03, 0.12), materials.darkMetal,
+      [x, mountY + 0.05, frontZ + 0.06], [0, 0, 0], `WallLanternArm_${index}`, false);
+    addPart(buildingGroup, createBeveledBox(0.13, 0.2, 0.13, 0.015), materials.darkMetal,
+      [x, mountY - 0.04, frontZ + 0.12], [0, 0, 0], `WallLanternCage_${index}`, false);
+    addPart(buildingGroup, new Three.BoxGeometry(0.085, 0.13, 0.085), materials.warmBulb,
+      [x, mountY - 0.04, frontZ + 0.12], [0, 0, 0], `WallLanternBulb_${index}`, false);
+  }
+}
