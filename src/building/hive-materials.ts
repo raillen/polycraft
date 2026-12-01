@@ -14,6 +14,7 @@ export interface HiveMaterials {
   slat: Three.Material;
   louver: Three.Material;
   plant: Three.Material;
+  flower: Three.Material;
   door: Three.Material;
   foundation: Three.Material;
 }
@@ -40,6 +41,7 @@ export function createHiveMaterials(
     slat: wood,
     louver: createMaterial(colors.accent, { textureKey: 'wood', roughness: 0.72 }),
     plant: createMaterial('#5d8a4a', { textureKey: 'foliage', roughness: 0.9 }),
+    flower: createMaterial('#c2547a', { roughness: 0.8 }),
     door: context.materials.door,
     foundation: createMaterial(colors.accent, { textureKey: 'concrete', roughness: 0.85, bumpScale: 0.03 }),
   };

@@ -188,6 +188,83 @@ test('casa-colmeia: porta de correr, varanda, recuo, escada e ligações respond
   assert.ok(spiral.some(name => name.startsWith('HiveStairPole_')), 'pólo da escada espiral');
 });
 
+test('casa-colmeia: fechamento lateral e terraços verdes respondem aos controles', () => {
+  const names = (overrides: Partial<HiveParameters>) => {
+    let result: string[] = [];
+    withHive(hiveParameters(overrides), group => { result = assetNames(group); });
+    return result;
+  };
+  const ventilated = names({ sideStyle: 'ventilated', hasGreenRoof: true });
+  assert.ok(ventilated.some(name => name.startsWith('HiveSideSlat_')), 'ripado lateral real');
+  assert.ok(ventilated.some(name => name.startsWith('HiveGreenRoof_')), 'terraço verde');
+  assert.ok(ventilated.some(name => name.startsWith('HiveRoofPlant_')), 'plantas do terraço');
+
+  const opaque = names({ sideStyle: 'opaque', hasGreenRoof: false });
+  assert.ok(!opaque.some(name => name.startsWith('HiveSideSlat_')), 'opaque sem ripas');
+  assert.ok(!opaque.some(name => name.startsWith('HiveGreenRoof_')), 'hasGreenRoof=false sem terraço');
+
+  const windowed = names({ sideStyle: 'window' });
+  assert.ok(windowed.some(name => name.startsWith('HiveSideWindow_')), 'lateral com janela');
+});
+
+test('casa-colmeia: interiores mobiliados por cômodo e toggle', () => {
+  const names = (overrides: Partial<HiveParameters>) => {
+    let result: string[] = [];
+    withHive(hiveParameters(overrides), group => { result = assetNames(group); });
+    return result;
+  };
+  const furnished = names({ hasFurniture: true });
+  assert.ok(furnished.some(name => name.includes('_Sofa')), 'estar na entrada');
+  assert.ok(furnished.some(name => name.includes('_Bed')), 'quarto nos níveis acima');
+  assert.ok(furnished.some(name => name.includes('_Table')) || furnished.some(name => name.includes('_Desk')), 'jantar/escritório');
+  const bare = names({ hasFurniture: false });
+  assert.ok(!bare.some(name => name.startsWith('HiveFurniture_')), 'hasFurniture=false remove móveis');
+});
+
+test('casa-colmeia: varanda por nível/estilo, vegetação, escada externa e mezanino opcional', () => {
+  const names = (overrides: Partial<HiveParameters>) => {
+    let result: string[] = [];
+    withHive(hiveParameters(overrides), group => { result = assetNames(group); });
+    return result;
+  };
+  const base = names({ varandaDepth: 1.5 });
+  assert.ok(base.some(name => name.startsWith('HiveVaranda_')), 'varanda');
+  assert.ok(base.some(name => name.startsWith('HiveVine_')), 'rameiras');
+  assert.ok(base.some(name => name.startsWith('HiveVarandaPot_')), 'vasos');
+
+  const upper = names({ varandaDepth: 1.5, varandaLevel: 'upper' });
+  assert.ok(upper.some(name => name.startsWith('HiveVaranda_')), 'varanda no mezanino');
+
+  const balcony = names({ varandaDepth: 1.5, varandaStyle: 'balcony' });
+  assert.ok(balcony.some(name => name.startsWith('HiveVarandaBaluster_')), 'gradil da sacada');
+  const terrace = names({ varandaDepth: 1.5, varandaStyle: 'terrace' });
+  assert.ok(terrace.some(name => name.startsWith('HiveVarandaGreen_')), 'terraço verde');
+  const pergola = names({ varandaDepth: 1.5, varandaStyle: 'pergola' });
+  assert.ok(pergola.some(name => name.startsWith('HivePergolaSlat_')), 'pergolado');
+
+  const external = names({ varandaDepth: 1.5, hasExternalStair: true });
+  assert.ok(external.some(name => name.startsWith('HiveExternalStair_')), 'escada externa');
+
+  const single = names({ hasMezanino: false });
+  assert.ok(!single.some(name => name.startsWith('HiveMezanino')), 'sem tábua divisória');
+  assert.ok(!single.some(name => name.startsWith('HiveStair_')), 'sem escada interna em 1 andar');
+
+  const noPlants = names({ varandaDepth: 1.5, hasVarandaPlants: false });
+  assert.ok(!noPlants.some(name => name.startsWith('HiveVine_')), 'hasVarandaPlants=false remove rameiras');
+});
+
+test('casa-colmeia: achatar e alongar o hexágono escalam o grupo', () => {
+  const material = new Three.MeshBasicMaterial();
+  const { buildingGroup, smokeGroup } = generateBuilding(hiveParameters({ hexSquash: 0.7, hexStretch: 1.4 }), false, () => material);
+  try {
+    assert.ok(Math.abs(buildingGroup.scale.y - 0.7) < 1e-6, `squash: ${buildingGroup.scale.y}`);
+    assert.ok(Math.abs(buildingGroup.scale.x - 1.4) < 1e-6, `stretch: ${buildingGroup.scale.x}`);
+  } finally {
+    disposeBuildingGeometry(buildingGroup, smokeGroup);
+    material.dispose();
+  }
+});
+
 test('casa-colmeia: faces coplanares deslocadas (anti-flicker)', () => {
   withHive(hiveParameters(), group => {
     group.updateMatrixWorld(true);

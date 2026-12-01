@@ -37,7 +37,10 @@ A receita aninhada `hive` vive dentro do envelope legado; o contrato está em `s
 | `glassRecess` (recuo do vidro / varanda, m) | 0–1.2 | 0.15 |
 | `varandaDepth` (extensão de deck, m) | 0–2.5 | 0 |
 | `stairType` | none / straight / spiral | straight |
+| `sideStyle` (fechamento lateral) | opaque / ventilated / window | ventilated |
 | `hasConnectors` (junções + passagens) | booleano | true |
+| `hasGreenRoof` (terraços verdes) | booleano | true |
+| `hasFurniture` (interiores mobiliados) | booleano | true |
 | `hasMullions` / `hasFloors` | booleano | true |
 | `detail` | compact / standard / high | standard |
 | `seed` | 0–999999 | 42 |
@@ -55,6 +58,9 @@ Por célula:
 - **Varanda frontal**: `glassRecess` recua o painel dentro do aro e cria um deck lip (`HivePorch_*`); `varandaDepth` projeta um deck com guarda-corpo e postes (`HiveVaranda*`) à frente da entrada.
 - **Escada + mezanino** (prancha 06): `stairType` reta ou espiral (`HiveStair_*`, pólo `HiveStairPole_*`) liga o piso ao mezanino (`HiveMezanino*`) na entrada.
 - **Ligações coerentes** (prancha 01): `hasConnectors` adiciona placas de junção (`HiveJoint_*`) nas arestas compartilhadas e recorta passagens de circulação na casca compartilhada.
+- **Fechamento lateral** (prancha 04): `sideStyle` = `ventilated` (ripado real `HiveSideSlat_*` sobre painel interno recuado), `window` (faixa de janela `HiveSideWindow_*`) ou `opaque` (painel sólido).
+- **Terraços verdes**: `hasGreenRoof` cobre as faces de topo sem vizinho acima com camada verde + plantas (`HiveGreenRoof_*`, `HiveRoofPlant_*`), como nas fotos com green roof.
+- **Interiores mobiliados**: `hasFurniture` adiciona móveis low-poly por cômodo (`HiveFurniture_*`): estar na entrada (sofá, mesa de centro, planta), quarto (cama, colchão, travesseiro, cabeceira), jantar (mesa, bancos) ou escritório (mesa, cadeira), determinados por posição/seed e apoiados no piso.
 - Ripas, brises, caixilhos e piso são recortados pelas funções `hiveHalfHeightAt`/`hiveHalfWidthAt` para não vazar das bordas do hexágono.
 
 ### Anti-flicker (faces coplanares)
@@ -79,4 +85,4 @@ Verificação WebGL: `scripts/verify-hive-browser.ts` (catálogo, regeneração 
 
 ## Limitações
 
-Interiores mobiliados além do piso, ocupação reduzida/terraços verdes abundantes como nas referências, e animação de componentes ficam para entregas futuras. Não há simulação física nem terreno de cenário nesta entrega.
+Animação de componentes, ocupação reduzida/terraços verdes ainda mais densos e circulação vertical entre células (escada interna hoje liga piso→mezanino da mesma célula) ficam para entregas futuras. Não há simulação física nem terreno de cenário nesta entrega.

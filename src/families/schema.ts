@@ -6,6 +6,7 @@ export interface NumberControl {
   kind: 'number';
   id: string;
   label: string;
+  group?: string;
   min: number;
   max: number;
   step: number;
@@ -17,6 +18,7 @@ export interface SelectControl {
   kind: 'select';
   id: string;
   label: string;
+  group?: string;
   options: readonly { value: string; label: string }[];
   read(parameters: BuildingParameters): string;
   write(parameters: BuildingParameters, value: string): BuildingParameters;
@@ -26,6 +28,7 @@ export interface ToggleControl {
   kind: 'toggle';
   id: string;
   label: string;
+  group?: string;
   read(parameters: BuildingParameters): boolean;
   write(parameters: BuildingParameters, value: boolean): BuildingParameters;
 }

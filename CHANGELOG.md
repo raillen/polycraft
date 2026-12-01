@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0-alpha.24 — 30/11/2026
+
+- **Interiores mobiliados** (`hasFurniture`): cada célula ganha móveis low-poly apoiados no piso e recortados dentro do hexágono, por cômodo determinístico — estar (sofá + mesa de centro + planta) na entrada, quarto (cama + colchão + travesseiro + cabeceira), jantar (mesa + pernas + bancos) ou escritório (mesa + cadeira) nas demais.
+- Controle por schema + `hive.set`; receita validada; teste headless prova os cômodos e o toggle. Suíte 197/197 e build verdes; captura em `verification/hive/hive-clustered-standard.png`.
+- Com isto, todas as pendências listadas da ficha O06 no ROADMAP foram concluídas.
+
+## 0.2.0-alpha.23 — 30/11/2026
+
+- **Ripado lateral real** (prancha 04, laterais): `sideStyle` = `ventilated` (ripas de madeira ao longo da profundidade sobre painel interno recuado), `window` (faixa de janela alta) ou `opaque` (fechamento sólido). Substitui a lateral lisa por ripado coerente com as fotos.
+- **Terraços verdes** (`hasGreenRoof`): as faces de topo sem vizinho acima ganham camada verde + plantas low-poly, aproximando da referência com green roof abundante.
+- Controles por schema + `hive.set`; receita validada (`sideStyle`, `hasGreenRoof`); testes headless para ripado/janela/terraço e toggles. Suíte 196/196 e build verdes; captura em `verification/hive/hive-clustered-standard.png`.
+
 ## 0.2.0-alpha.22 — 30/11/2026
 
 - **Feedback de carregamento na viewport.** Ao trocar de modelo, gerar variação aleatória, aplicar seed, carregar arquivo ou restaurar parâmetros, a viewport ganha um overlay com desfoque (`backdrop-filter: blur(6px)`), spinner e o nome da operação ("Gerando Celeiro…", "Aplicando a semente 12345…").

@@ -1,12 +1,12 @@
 import { normalizeBarn } from '../model/barn';
 import { normalizeCafe } from '../model/cafe';
 import { chaletVariants, normalizeChalet } from '../model/chalet';
-import { hiveDefaults, hiveRanges, hiveStairLabels, hiveVariantLabels, hiveWallMaterialLabels, normalizeHive } from '../model/hive';
-import type { HiveDetail, HiveStair, HiveVariant, HiveWallMaterial } from '../model/hive';
+import { hiveDefaults, hiveRanges, hiveSideStyleLabels, hiveStairLabels, hiveVariantLabels, hiveVarandaLevelLabels, hiveVarandaStyleLabels, hiveWallMaterialLabels, normalizeHive } from '../model/hive';
+import type { HiveDetail, HiveSideStyle, HiveStair, HiveVariant, HiveVarandaLevel, HiveVarandaStyle, HiveWallMaterial } from '../model/hive';
 import { capAsymmetryRange, mushroomDefaults, mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
 import { capFinishes } from '../model/mushroom-palettes';
 import type { BuildingParameters } from '../model/parameters';
-import type { FamilySchema } from './schema';
+import type { FamilyControl, FamilySchema } from './schema';
 
 const variantNames: Record<string, string> = { alpine: 'Alpino', aFrame: 'A-frame', refuge: 'Refúgio' };
 
@@ -50,7 +50,7 @@ const mushroomNumericLabels: Record<string, string> = {
 
 export const mushroomSchema: FamilySchema = {
   id: 'mushroomHouse',
-  controls: [
+  controls: ([
     ...Object.entries(mushroomRanges).map(([key, range]) => ({
       kind: 'number' as const,
       id: `mushroom-${key}`,
@@ -129,8 +129,16 @@ export const mushroomSchema: FamilySchema = {
         mushroom: normalizeMushroom({ ...mushroomDefaults, ...parameters.mushroom,[key]: value }),
       }),
     })),
-  ],
+  ] as FamilyControl[]).map(control => ({ ...control, group: mushroomGroupFor(control.id) })),
 };
+
+// Agrupa os controles do cogumelo em seções recolhíveis (usabilidade).
+function mushroomGroupFor(id: string): string {
+  if (['mushroom-capFinish', 'mushroom-capSpots', 'mushroom-spotDensity', 'mushroom-gillCount'].includes(id)) return 'Superfície e manchas';
+  if (['mushroom-windowCount', 'mushroom-lanterns', 'mushroom-chimney'].includes(id)) return 'Vãos e decoração';
+  if (id === 'mushroom-seed') return 'Semente';
+  return 'Forma e contorções';
+}
 export const cafeSchema: FamilySchema = {
   id: 'cafe',
   controls: [
@@ -192,7 +200,8 @@ const hiveNumericLabels: Record<string, string> = {
   cellRadius: 'Raio da célula (m)', cellCount: 'Quantidade de células', cellDepth: 'Profundidade da célula (m)',
   rimThickness: 'Espessura do aro (m)', wallThickness: 'Espessura da casca (m)',
   glassRatio: 'Proporção de vidro', gardenRatio: 'Proporção de jardim',
-  glassRecess: 'Recuo do vidro / varanda (m)', varandaDepth: 'Extensão da varanda (m)', seed: 'Semente',
+  glassRecess: 'Recuo do vidro / varanda (m)', varandaDepth: 'Extensão da varanda (m)',
+  hexSquash: 'Achatar hexágono (vertical ×)', hexStretch: 'Alongar hexágono (horizontal ×)', seed: 'Semente',
 };
 
 const hiveDetailLabels: Record<HiveDetail, string> = {
@@ -205,8 +214,16 @@ const hiveToggleLabels = {
   hasMullions: 'Caixilhos no vidro',
   hasFloors: 'Piso interno',
   hasConnectors: 'Ligações entre células',
+  hasGreenRoof: 'Terraços verdes',
+  hasFurniture: 'Interiores mobiliados',
+  hasVarandaPlants: 'Rameiras / flores / vasos',
+  hasExternalStair: 'Escada externa',
+  hasMezanino: 'Mezanino (2 andares)',
 } as const;
+const hiveVarandaLevelOptions = Object.entries(hiveVarandaLevelLabels).map(([value, label]) => ({ value, label: label as string }));
+const hiveVarandaStyleOptions = Object.entries(hiveVarandaStyleLabels).map(([value, label]) => ({ value, label: label as string }));
 const hiveStairOptions = Object.entries(hiveStairLabels).map(([value, label]) => ({ value, label: label as string }));
+const hiveSideStyleOptions = Object.entries(hiveSideStyleLabels).map(([value, label]) => ({ value, label: label as string }));
 
 // Guardas de enum contra os rótulos do contrato: o write só aplica valores
 // declarados antes de normalizar, como nos demais schemas de família.
@@ -226,9 +243,13 @@ function isHiveStair(value: string): value is HiveStair {
   return Object.hasOwn(hiveStairLabels, value);
 }
 
+function isHiveSideStyle(value: string): value is HiveSideStyle {
+  return Object.hasOwn(hiveSideStyleLabels, value);
+}
+
 export const hiveSchema: FamilySchema = {
   id: 'hiveHouse',
-  controls: [
+  controls: ([
     {
       kind: 'select',
       id: 'hive-variant',
@@ -286,7 +307,40 @@ export const hiveSchema: FamilySchema = {
         hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, stairType: isHiveStair(value) ? value : 'straight' }),
       }),
     },
-    ...(['hasMullions', 'hasFloors', 'hasConnectors'] as const).map(key => ({
+    {
+      kind: 'select',
+      id: 'hive-sideStyle',
+      label: 'Fechamento lateral',
+      options: hiveSideStyleOptions,
+      read: parameters => normalizeHive({ ...hiveDefaults, ...parameters.hive }).sideStyle,
+      write: (parameters, value) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, sideStyle: isHiveSideStyle(value) ? value : 'ventilated' }),
+      }),
+    },
+    {
+      kind: 'select',
+      id: 'hive-varandaLevel',
+      label: 'Nível da varanda',
+      options: hiveVarandaLevelOptions,
+      read: parameters => normalizeHive({ ...hiveDefaults, ...parameters.hive }).varandaLevel,
+      write: (parameters, value) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, varandaLevel: isHiveVarandaLevel(value) ? value : 'ground' }),
+      }),
+    },
+    {
+      kind: 'select',
+      id: 'hive-varandaStyle',
+      label: 'Estilo da varanda',
+      options: hiveVarandaStyleOptions,
+      read: parameters => normalizeHive({ ...hiveDefaults, ...parameters.hive }).varandaStyle,
+      write: (parameters, value) => ({
+        ...parameters,
+        hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, varandaStyle: isHiveVarandaStyle(value) ? value : 'deck' }),
+      }),
+    },
+    ...(['hasMullions', 'hasFloors', 'hasConnectors', 'hasGreenRoof', 'hasFurniture', 'hasVarandaPlants', 'hasExternalStair', 'hasMezanino'] as const).map(key => ({
       kind: 'toggle' as const,
       id: `hive-${key}`,
       label: hiveToggleLabels[key],
@@ -296,5 +350,22 @@ export const hiveSchema: FamilySchema = {
         hive: normalizeHive({ ...hiveDefaults, ...parameters.hive, [key]: value }),
       }),
     })),
-  ],
+  ] as FamilyControl[]).map(control => ({ ...control, group: hiveGroupFor(control.id) })),
 };
+
+// Agrupa os controles da colmeia em seções recolhíveis (usabilidade).
+function hiveGroupFor(id: string): string {
+  if (['hive-variant', 'hive-cellRadius', 'hive-cellCount', 'hive-cellDepth', 'hive-hexSquash', 'hive-hexStretch', 'hive-rimThickness', 'hive-wallThickness', 'hive-wallMaterial'].includes(id)) return 'Forma do hexágono';
+  if (['hive-glassRatio', 'hive-gardenRatio', 'hive-sideStyle', 'hive-hasMullions', 'hive-hasGreenRoof'].includes(id)) return 'Fachadas e vegetação';
+  if (['hive-glassRecess', 'hive-varandaDepth', 'hive-varandaLevel', 'hive-varandaStyle', 'hive-hasVarandaPlants', 'hive-hasExternalStair'].includes(id)) return 'Varanda e acesso';
+  if (['hive-hasFloors', 'hive-hasMezanino', 'hive-stairType', 'hive-hasFurniture', 'hive-hasConnectors'].includes(id)) return 'Interior e ligações';
+  return 'Detalhe e semente';
+}
+
+function isHiveVarandaLevel(value: string): value is HiveVarandaLevel {
+  return Object.hasOwn(hiveVarandaLevelLabels, value);
+}
+
+function isHiveVarandaStyle(value: string): value is HiveVarandaStyle {
+  return Object.hasOwn(hiveVarandaStyleLabels, value);
+}

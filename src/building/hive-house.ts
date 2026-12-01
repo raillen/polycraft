@@ -76,6 +76,23 @@ function addShellAndRim(kit: BuildKit, set: Map<string, AxialCell>, frame: CellF
       }
       addBox(kit, frame.group, materials.rim, parameters.cellRadius * 0.6, 0.3, 0.34,
         [edgeX, edgeY, parameters.cellDepth / 2], rotationZ, `HiveJoint_${suffix}_F${face}`);
+    } else if (parameters.sideStyle === 'ventilated') {
+      // Ripado lateral real: ripas ao longo da profundidade, espaçadas na tangente,
+      // sobre um painel interno recuado (não fica totalmente aberto).
+      addBox(kit, frame.group, materials.wall, parameters.cellRadius, parameters.wallThickness * 0.5, parameters.cellDepth,
+        [edgeX - normal.x * parameters.wallThickness, edgeY - normal.y * parameters.wallThickness, parameters.cellDepth / 2], rotationZ, `${shellName}_Inner`);
+      const count = kit.detail.slatCount;
+      const slot = parameters.cellRadius / count;
+      for (let index = 0; index < count; index++) {
+        const offset = -parameters.cellRadius / 2 + slot * (index + 0.5);
+        addBox(kit, frame.group, materials.slat, slot * 0.55, parameters.wallThickness, parameters.cellDepth,
+          [edgeX + tangent.x * offset, edgeY + tangent.y * offset, parameters.cellDepth / 2], rotationZ, `HiveSideSlat_${suffix}_F${face}_${index}`);
+      }
+    } else if (parameters.sideStyle === 'window') {
+      addBox(kit, frame.group, materials.wall, parameters.cellRadius, parameters.wallThickness, parameters.cellDepth,
+        [edgeX, edgeY, parameters.cellDepth / 2], rotationZ, shellName);
+      addBox(kit, frame.group, materials.glass, parameters.cellRadius * 0.7, parameters.wallThickness + 0.04, parameters.cellDepth * 0.35,
+        [edgeX + tangent.x * parameters.cellRadius * 0.18, edgeY + tangent.y * parameters.cellRadius * 0.18, parameters.cellDepth / 2], rotationZ, `HiveSideWindow_${suffix}_F${face}`);
     } else {
       addBox(kit, frame.group, materials.wall, parameters.cellRadius, parameters.wallThickness, parameters.cellDepth,
         [edgeX, edgeY, parameters.cellDepth / 2], rotationZ, shellName);
@@ -83,6 +100,20 @@ function addShellAndRim(kit: BuildKit, set: Map<string, AxialCell>, frame: CellF
     const rimCenter = inradius - parameters.rimThickness / 2;
     addBox(kit, frame.group, materials.rim, parameters.cellRadius + parameters.rimThickness, parameters.rimThickness, rimDepth,
       [cx + normal.x * rimCenter, cy + normal.y * rimCenter, parameters.cellDepth - rimDepth / 2 + 0.03], rotationZ, `HiveRim_${suffix}_F${face}`);
+    // Terraço verde nas faces de topo sem vizinho acima (fotos com green roof).
+    if (!isShared && parameters.hasGreenRoof && normal.y > 0.3) {
+      const greenOffset = parameters.wallThickness / 2 + 0.08;
+      addBox(kit, frame.group, materials.plant, parameters.cellRadius * 0.9, 0.12, parameters.cellDepth * 0.9,
+        [edgeX + normal.x * greenOffset, edgeY + normal.y * greenOffset, parameters.cellDepth / 2], rotationZ, `HiveGreenRoof_${suffix}_F${face}`);
+      const random = createHiveRandom(parameters.seed + cell.q * 13 + cell.r * 7 + face);
+      for (let index = 0; index < kit.detail.plantCount; index++) {
+        const along = (random() - 0.5) * parameters.cellRadius * 0.8;
+        const size = 0.18 + random() * 0.22;
+        kit.context.addPart(frame.group, kit.geometry.plant(size), materials.plant,
+          [edgeX + normal.x * (greenOffset + 0.1) + tangent.x * along, edgeY + normal.y * (greenOffset + 0.1) + tangent.y * along, parameters.cellDepth * (0.2 + random() * 0.6)],
+          [0, 0, 0], `HiveRoofPlant_${suffix}_F${face}_${index}`, false, null);
+      }
+    }
   }
   kit.context.addPart(frame.group, kit.geometry.hexPane(parameters.cellRadius, parameters.wallThickness), materials.wall,
     [cx, cy, parameters.wallThickness / 2 + 0.02], [0, 0, 0], `HiveBack_${suffix}`, false, null);
@@ -175,32 +206,78 @@ function addFloor(kit: BuildKit, frame: CellFrame, floorY: number) {
   addBox(kit, frame.group, kit.materials.floor, width, 0.1, kit.parameters.cellDepth * 0.9, [frame.cx, floorY, kit.parameters.cellDepth / 2], 0, `HiveFloor_${frame.suffix}`);
 }
 
-// Extensão da varanda (deck + guarda-corpo) à frente da célula de entrada.
-function addVaranda(kit: BuildKit, frame: CellFrame, floorY: number) {
-  const { parameters, materials } = kit;
+// Varanda frontal em dois níveis (térreo ou mezanino) e quatro estilos
+// (deck, sacada com gradil, terraço verde, pergolado), com vegetação opcional
+// (rameiras pendentes, flores, vasos) e escada externa de acesso.
+function addVaranda(kit: BuildKit, frame: CellFrame, floorY: number, mezY: number) {
+  const { parameters, materials, geometry, context } = kit;
   const depth = parameters.varandaDepth;
   if (depth <= 0.05) return;
+  const levelY = parameters.varandaLevel === 'upper' ? mezY : floorY;
+  const style = parameters.varandaStyle;
   const width = 2 * hiveHalfWidthAt(parameters.cellRadius, -hiveInradius(parameters.cellRadius) * 0.4) * 0.95;
   const frontZ = parameters.cellDepth + depth;
-  addBox(kit, frame.group, materials.floor, width, 0.12, depth, [frame.cx, floorY - 0.02, parameters.cellDepth + depth / 2], 0, `HiveVaranda_${frame.suffix}`);
-  addBox(kit, frame.group, materials.rim, width, 0.06, 0.06, [frame.cx, floorY + 0.9, frontZ], 0, `HiveVarandaRailFront_${frame.suffix}`);
+  const railMat = style === 'balcony' ? materials.mullion : materials.rim;
+  const railH = style === 'balcony' ? 1.0 : 0.9;
+  addBox(kit, frame.group, materials.floor, width, 0.12, depth, [frame.cx, levelY - 0.02, parameters.cellDepth + depth / 2], 0, `HiveVaranda_${frame.suffix}`);
+  if (style === 'terrace') {
+    addBox(kit, frame.group, materials.plant, width * 0.9, 0.1, depth * 0.9, [frame.cx, levelY + 0.06, parameters.cellDepth + depth / 2], 0, `HiveVarandaGreen_${frame.suffix}`);
+  }
+  addBox(kit, frame.group, railMat, width, 0.06, 0.06, [frame.cx, levelY + railH, frontZ], 0, `HiveVarandaRailFront_${frame.suffix}`);
   for (const sign of [-1, 1]) {
-    addBox(kit, frame.group, materials.rim, 0.06, 0.06, depth, [frame.cx + sign * width / 2, floorY + 0.9, parameters.cellDepth + depth / 2], 0, `HiveVarandaRailSide_${frame.suffix}_${sign}`);
+    addBox(kit, frame.group, railMat, 0.06, 0.06, depth, [frame.cx + sign * width / 2, levelY + railH, parameters.cellDepth + depth / 2], 0, `HiveVarandaRailSide_${frame.suffix}_${sign}`);
     for (const fraction of [0, 0.5, 1]) {
-      addBox(kit, frame.group, materials.rim, 0.06, 0.9, 0.06, [frame.cx + sign * width / 2, floorY + 0.45, parameters.cellDepth + depth * fraction], 0, `HiveVarandaPost_${frame.suffix}_${sign}_${fraction}`);
+      addBox(kit, frame.group, railMat, 0.06, railH, 0.06, [frame.cx + sign * width / 2, levelY + railH / 2, parameters.cellDepth + depth * fraction], 0, `HiveVarandaPost_${frame.suffix}_${sign}_${fraction}`);
     }
   }
   for (const fraction of [0, 0.5, 1]) {
-    addBox(kit, frame.group, materials.rim, 0.06, 0.9, 0.06, [frame.cx + (fraction - 0.5) * width, floorY + 0.45, frontZ], 0, `HiveVarandaPostF_${frame.suffix}_${fraction}`);
+    addBox(kit, frame.group, railMat, 0.06, railH, 0.06, [frame.cx + (fraction - 0.5) * width, levelY + railH / 2, frontZ], 0, `HiveVarandaPostF_${frame.suffix}_${fraction}`);
+  }
+  if (style === 'balcony') {
+    for (let index = 0; index < 7; index++) {
+      addBox(kit, frame.group, materials.mullion, 0.04, railH, 0.04, [frame.cx + (index / 6 - 0.5) * width * 0.9, levelY + railH / 2, frontZ], 0, `HiveVarandaBaluster_${frame.suffix}_${index}`);
+    }
+  }
+  if (style === 'pergola') {
+    const postH = 2.2;
+    for (const sign of [-1, 1]) {
+      addBox(kit, frame.group, materials.rim, 0.08, postH, 0.08, [frame.cx + sign * width / 2, levelY + postH / 2, frontZ], 0, `HivePergolaPost_${frame.suffix}_${sign}`);
+    }
+    addBox(kit, frame.group, materials.rim, width, 0.08, 0.08, [frame.cx, levelY + postH, frontZ], 0, `HivePergolaBeamF_${frame.suffix}`);
+    addBox(kit, frame.group, materials.rim, width, 0.08, 0.08, [frame.cx, levelY + postH, parameters.cellDepth], 0, `HivePergolaBeamB_${frame.suffix}`);
+    for (let index = 0; index < 5; index++) {
+      addBox(kit, frame.group, materials.rim, 0.06, 0.06, depth, [frame.cx + (index / 4 - 0.5) * width * 0.9, levelY + postH + 0.06, parameters.cellDepth + depth / 2], 0, `HivePergolaSlat_${frame.suffix}_${index}`);
+    }
+  }
+  if (parameters.hasVarandaPlants) {
+    const random = createHiveRandom(parameters.seed + frame.cell.q * 11 + frame.cell.r * 5);
+    for (let index = 0; index < 4; index++) {
+      const x = frame.cx + (random() - 0.5) * width * 0.85;
+      addBox(kit, frame.group, materials.plant, 0.08, 0.5 + random() * 0.4, 0.05, [x, levelY + railH - 0.3, frontZ + 0.04], 0, `HiveVine_${frame.suffix}_${index}`);
+      context.addPart(frame.group, geometry.plant(0.14 + random() * 0.1), materials.flower, [x, levelY + railH - 0.55, frontZ + 0.06], [0, 0, 0], `HiveVineFlower_${frame.suffix}_${index}`, false, null);
+    }
+    for (let index = 0; index < 3; index++) {
+      const x = frame.cx + (index / 2 - 0.5) * width * 0.7;
+      addBox(kit, frame.group, materials.rim, 0.3, 0.3, 0.3, [x, levelY + 0.15, parameters.cellDepth + depth * 0.5], 0, `HiveVarandaPot_${frame.suffix}_${index}`);
+      context.addPart(frame.group, geometry.plant(0.24), materials.plant, [x, levelY + 0.45, parameters.cellDepth + depth * 0.5], [0, 0, 0], `HiveVarandaPlant_${frame.suffix}_${index}`, false, null);
+    }
+  }
+  if (parameters.hasExternalStair) {
+    const steps = Math.max(3, Math.ceil(levelY / 0.18));
+    const rise = levelY / steps;
+    for (let index = 0; index < steps; index++) {
+      addBox(kit, frame.group, materials.floor, width * 0.5, 0.08, 0.3,
+        [frame.cx, (index + 1) * rise, frontZ + (steps - index) * 0.3], 0, `HiveExternalStair_${frame.suffix}_${index}`);
+    }
   }
 }
 
 // Escada interna + mezanino na célula de entrada (prancha 06).
-function addStairAndMezanino(kit: BuildKit, frame: CellFrame, floorY: number) {
+function addStairAndMezanino(kit: BuildKit, frame: CellFrame, floorY: number, mezY: number) {
   const { parameters, materials } = kit;
-  if (parameters.stairType === 'none') return;
+  // Hexágono de 1 andar: sem a tábua divisória (mezanino) nem escada interna.
+  if (!parameters.hasMezanino || parameters.stairType === 'none') return;
   const inradius = hiveInradius(parameters.cellRadius);
-  const mezY = floorY + inradius * 0.9;
   const width = 2 * hiveHalfWidthAt(parameters.cellRadius, -inradius * 0.4) * 0.95;
   addBox(kit, frame.group, materials.floor, width * 0.5, 0.1, parameters.cellDepth * 0.45,
     [frame.cx - width * 0.22, mezY, parameters.cellDepth * 0.3], 0, `HiveMezanino_${frame.suffix}`);
@@ -221,6 +298,41 @@ function addStairAndMezanino(kit: BuildKit, frame: CellFrame, floorY: number) {
   }
   if (parameters.stairType === 'spiral') {
     addBox(kit, frame.group, materials.rim, 0.1, mezY - floorY, 0.1, [frame.cx + width * 0.2, (mezY + floorY) / 2, parameters.cellDepth * 0.5], 0, `HiveStairPole_${frame.suffix}`);
+  }
+}
+
+type HiveRoom = 'living' | 'bedroom' | 'dining' | 'office';
+
+// Interiores mobiliados low-poly por célula, apoiados no piso e recortados
+// dentro do hexágono. O papel do cômodo deriva da posição/seed (estar na
+// entrada, quartos acima, jantar/escritório nos demais).
+function addFurniture(kit: BuildKit, frame: CellFrame, floorY: number, room: HiveRoom) {
+  const { materials, geometry, context } = kit;
+  const { cx, suffix } = frame;
+  const dz = kit.parameters.cellDepth;
+  const baseY = floorY + 0.05;
+  const name = (item: string) => `HiveFurniture_${suffix}_${item}`;
+  if (room === 'living') {
+    addBox(kit, frame.group, materials.louver, 1.5, 0.4, 0.7, [cx - 0.3, baseY + 0.2, dz * 0.35], 0, name('Sofa'));
+    addBox(kit, frame.group, materials.louver, 1.5, 0.45, 0.15, [cx - 0.3, baseY + 0.55, dz * 0.35 - 0.32], 0, name('SofaBack'));
+    addBox(kit, frame.group, materials.floor, 0.8, 0.32, 0.5, [cx + 0.6, baseY + 0.16, dz * 0.6], 0, name('CoffeeTable'));
+    context.addPart(frame.group, geometry.plant(0.3), materials.plant, [cx + 0.9, baseY + 0.3, dz * 0.3], [0, 0, 0], name('Plant'), false, null);
+  } else if (room === 'bedroom') {
+    addBox(kit, frame.group, materials.floor, 1.3, 0.3, 1.8, [cx, baseY + 0.15, dz * 0.45], 0, name('Bed'));
+    addBox(kit, frame.group, materials.louver, 1.2, 0.14, 1.7, [cx, baseY + 0.37, dz * 0.45], 0, name('Mattress'));
+    addBox(kit, frame.group, materials.wall, 0.5, 0.12, 0.35, [cx, baseY + 0.5, dz * 0.45 - 0.65], 0, name('Pillow'));
+    addBox(kit, frame.group, materials.floor, 1.3, 0.5, 0.1, [cx, baseY + 0.4, dz * 0.45 - 0.9], 0, name('Headboard'));
+  } else if (room === 'dining') {
+    addBox(kit, frame.group, materials.floor, 1.1, 0.07, 0.75, [cx, baseY + 0.72, dz * 0.5], 0, name('Table'));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      addBox(kit, frame.group, materials.floor, 0.07, 0.7, 0.07, [cx + sx * 0.48, baseY + 0.35, dz * 0.5 + sz * 0.3], 0, name(`TableLeg${sx}${sz}`));
+    }
+    for (const sx of [-1, 1]) addBox(kit, frame.group, materials.louver, 0.35, 0.45, 0.35, [cx + sx * 0.85, baseY + 0.22, dz * 0.5], 0, name(`Stool${sx}`));
+  } else {
+    addBox(kit, frame.group, materials.floor, 1.2, 0.06, 0.6, [cx, baseY + 0.72, dz * 0.4], 0, name('Desk'));
+    for (const sx of [-1, 1]) addBox(kit, frame.group, materials.floor, 0.06, 0.7, 0.5, [cx + sx * 0.55, baseY + 0.35, dz * 0.4], 0, name(`DeskLeg${sx}`));
+    addBox(kit, frame.group, materials.louver, 0.45, 0.45, 0.45, [cx, baseY + 0.22, dz * 0.65], 0, name('Chair'));
+    addBox(kit, frame.group, materials.louver, 0.45, 0.5, 0.08, [cx, baseY + 0.6, dz * 0.65 + 0.2], 0, name('ChairBack'));
   }
 }
 
@@ -257,9 +369,18 @@ export function buildHiveHouse(context: BuildingContext, input: HiveParameters, 
     addShellAndRim(kit, set, frame);
     addFacade(kit, frame, facades.get(cellKey(cell)) ?? 'solid', isEntry, floorY);
     if (parameters.hasFloors) addFloor(kit, frame, floorY);
+    if (parameters.hasFurniture) {
+      const rooms: readonly HiveRoom[] = ['bedroom', 'dining', 'office'];
+      const room: HiveRoom = isEntry ? 'living' : rooms[Math.abs(cell.q * 3 + cell.r * 5) % 3]!;
+      addFurniture(kit, frame, floorY, room);
+    }
     if (isEntry) {
-      addVaranda(kit, frame, floorY);
-      addStairAndMezanino(kit, frame, floorY);
+      const mezY = floorY + hiveInradius(parameters.cellRadius) * 0.9;
+      addVaranda(kit, frame, floorY, mezY);
+      addStairAndMezanino(kit, frame, floorY, mezY);
     }
   }
+  // Achatar (vertical) e alongar (horizontal) o hexágono sem quebrar o favo:
+  // escala não-uniforme do grupo inteiro mantém o encaixe entre células.
+  context.buildingGroup.scale.set(parameters.hexStretch, parameters.hexSquash, 1);
 }

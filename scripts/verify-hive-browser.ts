@@ -121,6 +121,20 @@ try {
     await setNumber(page, 'hive-varandaDepth', '0');
     await setNumber(page, 'hive-glassRecess', '0.15');
 
+    // Grupos de UI (usabilidade) + estilo de varanda + escada externa + achatar.
+    const groupCount = await page.locator('#inspector-geometry .family-group').count();
+    assert.ok(groupCount >= 3, `seções de controles agrupadas: ${groupCount}`);
+    await setNumber(page, 'hive-varandaDepth', '1.5');
+    await page.locator('#hive-varandaStyle').selectOption('pergola');
+    await page.locator('#hive-hasExternalStair').check();
+    await setNumber(page, 'hive-hexSquash', '0.85');
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: destination + '/hive-varanda-style.png', timeout: 45000 }).catch(error => console.log('SHOT skipped:', String(error).split('\n')[0]));
+    await page.locator('#hive-varandaStyle').selectOption('deck');
+    await page.locator('#hive-hasExternalStair').uncheck();
+    await setNumber(page, 'hive-hexSquash', '1');
+    await setNumber(page, 'hive-varandaDepth', '0');
+
     // Modo noturno.
     await page.locator('#btn-day-night').click();
     await page.waitForTimeout(600);

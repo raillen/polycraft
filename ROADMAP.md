@@ -602,8 +602,8 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 - [x] **Encaixes e colisões:** células conectadas por placas de junção e passagens; recortes dentro do hexágono; sem faces coplanares (flicker).
 - [x] **Circulação:** escada reta/espiral + mezanino na entrada; guarda-corpo de varanda.
 - [x] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
-- [ ] **Interiores mobiliados além do piso/mezanino.**
-- [ ] **Ripado lateral real e terraços verdes abundantes como nas referências.**
+- [x] **Ripado lateral real e terraços verdes** (`sideStyle`, `hasGreenRoof`) como nas referências.
+- [x] **Interiores mobiliados** (`hasFurniture`): estar/quarto/jantar/escritório por célula.
 
 #### O07 · Pavilhão de casca fluida
 

@@ -4,7 +4,7 @@ import { isPresetName } from './presets';
 import type { PresetName } from './presets';
 import { renderQualities, shaderModes } from './settings';
 import { isChaletVariant } from './chalet';
-import { hiveDetailSettings, hiveRanges, hiveStairLabels, hiveVariantLabels, hiveWallMaterialLabels } from './hive';
+import { hiveDetailSettings, hiveRanges, hiveSideStyleLabels, hiveStairLabels, hiveVariantLabels, hiveVarandaLevelLabels, hiveVarandaStyleLabels, hiveWallMaterialLabels } from './hive';
 import { capAsymmetryRange, mushroomRanges } from './mushroom-house';
 import { capFinishes } from './mushroom-palettes';
 import { isValidSignText, signPlacements, signStyles } from './signs';
@@ -470,6 +470,9 @@ const hiveVariants = Object.keys(hiveVariantLabels);
 const hiveWallMaterials = Object.keys(hiveWallMaterialLabels);
 const hiveDetails = Object.keys(hiveDetailSettings);
 const hiveStairs = Object.keys(hiveStairLabels);
+const hiveSideStyles = Object.keys(hiveSideStyleLabels);
+const hiveVarandaLevels = Object.keys(hiveVarandaLevelLabels);
+const hiveVarandaStyles = Object.keys(hiveVarandaStyleLabels);
 
 function isChoice(value: unknown, choices: readonly string[]): boolean {
   return typeof value === 'string' && choices.includes(value);
@@ -484,7 +487,7 @@ function validateHive(value: unknown, errors: ValidationMessage[]) {
     return;
   }
   const allowed = new Set<string>([
-    ...Object.keys(hiveRanges), 'variant', 'wallMaterial', 'hasMullions', 'hasFloors', 'hasConnectors', 'stairType', 'detail',
+    ...Object.keys(hiveRanges), 'variant', 'wallMaterial', 'hasMullions', 'hasFloors', 'hasConnectors', 'hasGreenRoof', 'hasFurniture', 'hasVarandaPlants', 'hasExternalStair', 'hasMezanino', 'stairType', 'sideStyle', 'varandaLevel', 'varandaStyle', 'detail',
   ]);
   for (const key of Object.keys(value)) {
     if (!allowed.has(key)) errors.push(message('params.hive.unknown', `params.hive.${key}`, 'Campo da casa-colmeia desconhecido.'));
@@ -506,7 +509,16 @@ function validateHive(value: unknown, errors: ValidationMessage[]) {
   if (value.stairType !== undefined && !isChoice(value.stairType, hiveStairs)) {
     errors.push(message('params.hive.stairType', 'params.hive.stairType', 'Tipo de escada inválido.'));
   }
-  for (const key of ['hasMullions', 'hasFloors', 'hasConnectors'] as const) {
+  if (value.sideStyle !== undefined && !isChoice(value.sideStyle, hiveSideStyles)) {
+    errors.push(message('params.hive.sideStyle', 'params.hive.sideStyle', 'Estilo de lateral inválido.'));
+  }
+  if (value.varandaLevel !== undefined && !isChoice(value.varandaLevel, hiveVarandaLevels)) {
+    errors.push(message('params.hive.varandaLevel', 'params.hive.varandaLevel', 'Nível de varanda inválido.'));
+  }
+  if (value.varandaStyle !== undefined && !isChoice(value.varandaStyle, hiveVarandaStyles)) {
+    errors.push(message('params.hive.varandaStyle', 'params.hive.varandaStyle', 'Estilo de varanda inválido.'));
+  }
+  for (const key of ['hasMullions', 'hasFloors', 'hasConnectors', 'hasGreenRoof', 'hasFurniture', 'hasVarandaPlants', 'hasExternalStair', 'hasMezanino'] as const) {
     if (value[key] !== undefined && typeof value[key] !== 'boolean') {
       errors.push(message('params.hive.boolean', `params.hive.${key}`, 'Valor booleano esperado.'));
     }

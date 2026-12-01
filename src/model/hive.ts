@@ -11,6 +11,9 @@ export type HiveDetail = 'compact' | 'standard' | 'high';
 export type HiveWallMaterial = 'wood' | 'ceramic';
 export type HiveFacade = 'glass' | 'slats' | 'louvers' | 'garden' | 'solid';
 export type HiveStair = 'none' | 'straight' | 'spiral';
+export type HiveSideStyle = 'opaque' | 'ventilated' | 'window';
+export type HiveVarandaLevel = 'ground' | 'upper';
+export type HiveVarandaStyle = 'deck' | 'balcony' | 'terrace' | 'pergola';
 
 export interface HiveParameters {
   variant: HiveVariant;
@@ -24,8 +27,18 @@ export interface HiveParameters {
   gardenRatio: number;
   glassRecess: number;
   varandaDepth: number;
+  varandaLevel: HiveVarandaLevel;
+  varandaStyle: HiveVarandaStyle;
+  hasVarandaPlants: boolean;
+  hasExternalStair: boolean;
+  hasMezanino: boolean;
+  hexSquash: number;
+  hexStretch: number;
   stairType: HiveStair;
+  sideStyle: HiveSideStyle;
   hasConnectors: boolean;
+  hasGreenRoof: boolean;
+  hasFurniture: boolean;
   hasMullions: boolean;
   hasFloors: boolean;
   detail?: HiveDetail;
@@ -52,12 +65,28 @@ export const hiveDefaults: Readonly<HiveParameters> = {
   gardenRatio: 0.25,
   glassRecess: 0.15,
   varandaDepth: 0,
+  varandaLevel: 'ground',
+  varandaStyle: 'deck',
+  hasVarandaPlants: true,
+  hasExternalStair: false,
+  hasMezanino: true,
+  hexSquash: 1,
+  hexStretch: 1,
   stairType: 'straight',
+  sideStyle: 'ventilated',
   hasConnectors: true,
+  hasGreenRoof: true,
+  hasFurniture: true,
   hasMullions: true,
   hasFloors: true,
   detail: 'standard',
   seed: 42,
+};
+
+export const hiveSideStyleLabels: Record<HiveSideStyle, string> = {
+  opaque: 'Lateral opaca',
+  ventilated: 'Lateral ripada',
+  window: 'Lateral com janela',
 };
 
 export const hiveRanges = {
@@ -70,8 +99,22 @@ export const hiveRanges = {
   gardenRatio: { min: 0, max: 1, step: 0.05 },
   glassRecess: { min: 0, max: 1.2, step: 0.05 },
   varandaDepth: { min: 0, max: 2.5, step: 0.1 },
+  hexSquash: { min: 0.6, max: 1.4, step: 0.05 },
+  hexStretch: { min: 0.8, max: 1.6, step: 0.05 },
   seed: { min: 0, max: 999999, step: 1 },
 } as const;
+
+export const hiveVarandaLevelLabels: Record<HiveVarandaLevel, string> = {
+  ground: 'Térreo (borda do hexágono)',
+  upper: 'Mezanino (tábua divisória)',
+};
+
+export const hiveVarandaStyleLabels: Record<HiveVarandaStyle, string> = {
+  deck: 'Deck de madeira',
+  balcony: 'Sacada com gradil',
+  terrace: 'Terraço verde',
+  pergola: 'Deck com pergolado',
+};
 
 export const hiveStairLabels: Record<HiveStair, string> = {
   none: 'Sem escada',
@@ -119,8 +162,18 @@ export function normalizeHive(value: Partial<HiveParameters> | undefined): HiveP
     gardenRatio: number('gardenRatio'),
     glassRecess: number('glassRecess'),
     varandaDepth: number('varandaDepth'),
+    varandaLevel: value?.varandaLevel === 'upper' ? 'upper' : 'ground',
+    varandaStyle: value?.varandaStyle === 'balcony' || value?.varandaStyle === 'terrace' || value?.varandaStyle === 'pergola' ? value.varandaStyle : 'deck',
+    hasVarandaPlants: value?.hasVarandaPlants ?? hiveDefaults.hasVarandaPlants,
+    hasExternalStair: value?.hasExternalStair ?? hiveDefaults.hasExternalStair,
+    hasMezanino: value?.hasMezanino ?? hiveDefaults.hasMezanino,
+    hexSquash: number('hexSquash'),
+    hexStretch: number('hexStretch'),
     stairType: value?.stairType === 'none' || value?.stairType === 'spiral' ? value.stairType : 'straight',
+    sideStyle: value?.sideStyle === 'opaque' || value?.sideStyle === 'window' ? value.sideStyle : 'ventilated',
     hasConnectors: value?.hasConnectors ?? hiveDefaults.hasConnectors,
+    hasGreenRoof: value?.hasGreenRoof ?? hiveDefaults.hasGreenRoof,
+    hasFurniture: value?.hasFurniture ?? hiveDefaults.hasFurniture,
     hasMullions: value?.hasMullions ?? hiveDefaults.hasMullions,
     hasFloors: value?.hasFloors ?? hiveDefaults.hasFloors,
     detail: detail === 'compact' || detail === 'high' ? detail : 'standard',
@@ -147,8 +200,18 @@ export function randomizeHive(parameters: HiveParameters, random: () => number):
     gardenRatio: sample('gardenRatio'),
     glassRecess: sample('glassRecess'),
     varandaDepth: random() > 0.5 ? sample('varandaDepth') : 0,
+    varandaLevel: random() > 0.5 ? 'upper' : 'ground',
+    varandaStyle: (['deck', 'balcony', 'terrace', 'pergola'] as const)[Math.min(3, Math.floor(random() * 4))] ?? 'deck',
+    hasVarandaPlants: random() > 0.2,
+    hasExternalStair: random() > 0.5,
+    hasMezanino: random() > 0.25,
+    hexSquash: sample('hexSquash'),
+    hexStretch: sample('hexStretch'),
     stairType: (['none', 'straight', 'spiral'] as const)[Math.min(2, Math.floor(random() * 3))] ?? 'straight',
+    sideStyle: (['opaque', 'ventilated', 'window'] as const)[Math.min(2, Math.floor(random() * 3))] ?? 'ventilated',
     hasConnectors: random() > 0.15,
+    hasGreenRoof: random() > 0.2,
+    hasFurniture: random() > 0.15,
     hasMullions: random() > 0.2,
     hasFloors: random() > 0.15,
     seed: sample('seed'),
