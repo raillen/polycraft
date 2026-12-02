@@ -1,3 +1,4 @@
+import { syncParametersForRoofType } from '../model/architecture';
 import { optionValues } from '../model/parameters';
 import type { AssetColors, BuildingParameters } from '../model/parameters';
 import { palettes } from '../model/presets';
@@ -58,7 +59,10 @@ export function bindInspector(actions: InspectorActions) {
     getParameters: () => actions.getState().parameters,
     setParameters(parameters) {
       const changed = actions.setParameters(parameters);
-      refreshAvailability(actions.getState().parameters);
+      const current = actions.getState().parameters;
+      refreshAvailability(current);
+      syncOptions(options, current);
+      for (const refreshControl of controls) refreshControl?.();
       return changed;
     },
   });
@@ -104,10 +108,12 @@ export function bindInspector(actions: InspectorActions) {
     ...actions,
     setParameters(parameters) {
       const changed = actions.setParameters(parameters);
+      const current = actions.getState().parameters;
       refreshArchitecture();
       refreshFacadeAccessories();
       refreshBalconies();
-      refreshAvailability(actions.getState().parameters);
+      refreshAvailability(current);
+      for (const refreshControl of controls) refreshControl?.();
       return changed;
     },
   };
@@ -183,7 +189,10 @@ function bindOptionGroup(group: HTMLElement, actions: InspectorActions) {
     button.addEventListener('click', () => {
       const { parameters } = actions.getState();
       if (parameters[parameterName] === value) return;
-      if (actions.setParameters({ ...parameters, [parameterName]: value })) syncOptions([group], actions.getState().parameters);
+      const nextParameters = parameterName === 'roofType'
+        ? syncParametersForRoofType(parameters, value as BuildingParameters['roofType'])
+        : { ...parameters, [parameterName]: value };
+      if (actions.setParameters(nextParameters)) syncOptions([group], actions.getState().parameters);
     });
   }
 }
@@ -248,7 +257,12 @@ function syncOptions(groups: Iterable<HTMLElement>, parameters: BuildingParamete
 
 function syncColors(pickers: Iterable<HTMLInputElement>, colors: AssetColors) {
   for (const picker of pickers) {
-    if (isColor(colors, picker.dataset.color)) picker.value = colors[picker.dataset.color];
+    const key = picker.dataset.color;
+    if (!isColor(colors, key)) continue;
+    const value = colors[key];
+    picker.value = value;
+    const readout = picker.closest('.parameter-color')?.querySelector<HTMLElement>('[data-color-hex]');
+    if (readout) readout.textContent = value.toUpperCase();
   }
 }
 

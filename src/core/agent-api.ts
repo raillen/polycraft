@@ -8,6 +8,8 @@ import { validateGeometryGroup } from './validation';
 import { serializeWavefrontObject } from '../export/serialize';
 import { barnSchema, cafeSchema, chaletSchema, hiveSchema, mushroomSchema } from '../families/schemas';
 import type { FamilySchema } from '../families/schema';
+import { syncParametersForFoundationShape, syncParametersForRoofType } from '../model/architecture';
+import type { FoundationShape } from '../model/architecture';
 import { normalizeChalet } from '../model/chalet';
 import {
   clearCustomMaterialSlot,
@@ -39,7 +41,7 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'state.get', description: 'Retorna o estado atual da sessão.', input: '{}' },
   { id: 'preset.load', description: 'Carrega um preset pelo nome.', input: '{ preset: string }' },
   { id: 'parameters.set', description: 'Aplica parâmetros tipados e valida a receita.', input: '{ parameters: Partial<BuildingParameters> }' },
-  { id: 'architecture.set', description: 'Aplica opções de arquitetura.', input: '{ options: object }' },
+  { id: 'architecture.set', description: 'Aplica opções de arquitetura (inclui foundationShape: rectangle | lShape | tShape | uShape).', input: '{ options: object }' },
   { id: 'shader.set', description: 'Aplica estilo visual e parâmetros de shader (inclui retroPs1).', input: '{ shader: Partial<ShaderSettings> }' },
   { id: 'articulation.list', description: 'Lista todos os elementos articulados prontos para animação (portas, janelas, venezianas, persianas).', input: '{}' },
   { id: 'articulation.set', description: 'Define o estado de abertura/fechamento de um elemento articulado.', input: '{ element: string, state: string }' },
@@ -165,7 +167,15 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
       }
       case 'parameters.set': {
         if (!isRecord(data.parameters)) return { ok: false, errors: [{ code: 'parameters.invalid', message: 'Parâmetros inválidos.' }] };
-        const merged = { ...state.parameters, ...data.parameters } as BuildingParameters;
+        let merged = { ...state.parameters, ...data.parameters } as BuildingParameters;
+        const incomingRoof = data.parameters.roofType;
+        const explicitArchitecture = isRecord(data.parameters.architecture) ? data.parameters.architecture : undefined;
+        if (
+          (incomingRoof === 'hipL' || incomingRoof === 'hipT' || incomingRoof === 'hipU')
+          && explicitArchitecture?.foundationShape === undefined
+        ) {
+          merged = syncParametersForRoofType(merged, incomingRoof);
+        }
         const parsed = parseStudioDocument(serializeRecipeDocument(merged, state.shader));
         if (!parsed.ok) return { ok: false, errors: parsed.errors.map(error => ({ code: error.code, message: error.message })) };
         commit({ ...state, parameters: parsed.data.params });
@@ -173,6 +183,19 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
       }
       case 'architecture.set': {
         if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'architecture.invalid', message: 'Opções inválidas.' }] };
+        const shapeOption = data.options.foundationShape;
+        const isKnownShape = shapeOption === 'rectangle' || shapeOption === 'lShape' || shapeOption === 'tShape' || shapeOption === 'uShape';
+        if (isKnownShape) {
+          const synced = syncParametersForFoundationShape(state.parameters, shapeOption as FoundationShape);
+          const nextArchitecture = { ...synced.architecture, ...data.options };
+          return runCommand('parameters.set', {
+            parameters: {
+              roofType: synced.roofType,
+              roofHeight: synced.roofHeight,
+              architecture: nextArchitecture,
+            },
+          });
+        }
         return runCommand('parameters.set', { parameters: { architecture: { ...state.parameters.architecture, ...data.options } } });
       }
       case 'shader.set': {

@@ -18,6 +18,12 @@ import type { LoadedCustomTextures } from './custom-materials';
 import { createWeatheredSurfaceMaps } from './weathering-maps';
 import { requireDrawingContext } from './drawing-context';
 import type { WeatheredSurfaceMaps } from './weathering-maps';
+import {
+  createPs1QuantizedTexture,
+  createPs1ShaderMaterial,
+  createPs1SharedUniforms,
+  syncPs1SharedUniforms,
+} from './ps1-material';
 
 interface MaterialSettings {
   parameters: BuildingParameters;
@@ -38,7 +44,11 @@ export function createMaterialSet(settings: MaterialSettings) {
   const artisticProfile = getArtisticProfileSettings(settings.parameters.architecture?.artisticProfile);
   const weatheringMapCache = new Map<string, WeatheredSurfaceMaps>();
   const monochromeTextureCache = new Map<Three.Texture, Three.Texture>();
+  const ps1TextureCache = new Map<Three.Texture, Three.Texture>();
   const customSlotTextureCache = new Map<CustomMaterialSlot, LoadedCustomTextures>();
+  const ps1SharedUniforms = createPs1SharedUniforms();
+  let ps1FogNear = 24.0;
+  let ps1FogFar = 68.0;
   let gradientMap = createGradientMap(settings.shader.celBands);
   const matcapTexture = createMatcapTexture();
   ownedTextures.push(gradientMap, matcapTexture);
@@ -91,6 +101,7 @@ export function createMaterialSet(settings: MaterialSettings) {
     const isRealistic = settings.shader.mode === 'realisticLowPoly';
     const isTriplanar = settings.shader.mode === 'triplanar';
     const isMatcap = settings.shader.mode === 'matcapStudio';
+    const isRetroPs1 = settings.shader.mode === 'retroPs1';
     const isPbr = isStandard || isRealistic || isTriplanar;
     const realisticTexture = (isRealistic || isTriplanar) && textureKey !== 'none' && !hasCustomAlbedo
       ? settings.realisticTextures?.[textureKey]
@@ -129,6 +140,17 @@ export function createMaterialSet(settings: MaterialSettings) {
       material = effectiveOptions.isGlass
         ? createReflectiveGlass(color, effectiveOptions.opacity ?? 1, settings)
         : createMatcapMaterial(color, effectiveOptions, texture, textureStrength, settings, baked, matcapTexture);
+    } else if (isRetroPs1) {
+      const ps1Map = getPs1Texture(baked?.map ?? texture.map);
+      material = createPs1ShaderMaterial(
+        color,
+        ps1Map,
+        baked ? 1 : textureStrength,
+        effectiveOptions,
+        ps1SharedUniforms,
+        settings.viewport.wireframe,
+        settings.precision,
+      );
     } else if (isPbr) {
       if (effectiveOptions.isGlass) {
         material = createReflectiveGlass(color, effectiveOptions.opacity ?? 1, settings);
@@ -266,9 +288,18 @@ export function createMaterialSet(settings: MaterialSettings) {
     return texture;
   }
 
+  function getPs1Texture(source: Three.Texture): Three.Texture {
+    const cached = ps1TextureCache.get(source);
+    if (cached) return cached;
+    const quantized = createPs1QuantizedTexture(source);
+    ps1TextureCache.set(source, quantized);
+    ownedTextures.push(quantized);
+    return quantized;
+  }
+
   function updateUniforms(shader: ShaderSettings, isNight: boolean) {
+    const sunDirection = getSunDirection(shader.sunAngle, isNight);
     if (shaderUniforms.length > 0) {
-      const sunDirection = getSunDirection(shader.sunAngle, isNight);
       for (const uniforms of shaderUniforms) {
         uniforms.sunDirection.value.copy(sunDirection);
         uniforms.ambientLightColor.value.setHex(isNight ? 0x283556 : 0x8899b4);
@@ -279,6 +310,13 @@ export function createMaterialSet(settings: MaterialSettings) {
         uniforms.nightEnabled.value = isNight ? 1 : 0;
       }
     }
+    syncPs1SharedUniforms(ps1SharedUniforms, {
+      fogColor: new Three.Color(isNight ? 0x131d33 : 0xedf2f8),
+      fogNear: ps1FogNear,
+      fogFar: ps1FogFar,
+      isLight: !isNight,
+      sunDirection,
+    });
     if (gradientMap.image.width !== shader.celBands) {
       ownedTextures.splice(ownedTextures.indexOf(gradientMap), 1);
       gradientMap.dispose();
@@ -288,6 +326,13 @@ export function createMaterialSet(settings: MaterialSettings) {
     }
     outlineUniforms.outlineWidth.value = shader.outlineWidth;
     outlineColor.setHex(shader.mode === 'blueprint' ? 0xe0f2fe : shader.mode === 'sketch' ? 0x3f3a32 : 0x1e293b);
+  }
+
+  function setPs1FogRange(near: number, far: number) {
+    ps1FogNear = near;
+    ps1FogFar = far;
+    ps1SharedUniforms.uFogNear.value = near;
+    ps1SharedUniforms.uFogFar.value = far;
   }
 
   function updateAnimationTime(elapsedSeconds: number) {
@@ -304,6 +349,7 @@ export function createMaterialSet(settings: MaterialSettings) {
     outlineMaterial,
     updateUniforms,
     updateAnimationTime,
+    setPs1FogRange,
     setResolution(width: number, height: number) { screenResolution.set(Math.max(1, width), Math.max(1, height)); },
     dispose,
   };

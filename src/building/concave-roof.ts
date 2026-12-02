@@ -3,13 +3,17 @@ import type { Coordinates } from './geometry';
 import type { SampleRoofSurface } from './roof-surface';
 
 export type ConcaveRoofType = 'hipL' | 'hipT' | 'hipU';
-type Point = readonly [number, number];
+export type OrthogonalRoofPoint = readonly [number, number];
+type Point = OrthogonalRoofPoint;
 type Plane = readonly [number, number, number];
 type RoofPatch = { polygon: Point[]; plane: Plane };
 const epsilon = 1e-8;
 
 export function createConcaveHipRoof(type: ConcaveRoofType, width: number, depth: number, height: number, overhang: number) {
-  const outline = getConcaveRoofOutline(type, width, depth, overhang);
+  return createConcaveHipRoofFromOutline(getConcaveRoofOutline(type, width, depth, overhang), height);
+}
+
+export function createConcaveHipRoofFromOutline(outline: readonly Point[], height: number) {
   const cells = getRoofCells(outline);
   const edges = outline.map((start, index) => getDistancePlanes(start, outline[(index + 1) % outline.length]!));
   const patches = cells.flatMap(polygon => partitionSlopes(polygon, edges));

@@ -1,4 +1,5 @@
 import type { ShaderMode } from '../model/settings';
+import { PS1_FRAGMENT_SHADER, PS1_VERTEX_SHADER } from './ps1-material';
 
 const stylizedOutput = `
 vec4 encodeSurface(vec4 color) {
@@ -213,114 +214,14 @@ void main() {
   },
   retroPs1: {
     name: 'Retro PS1',
-    subtitle: 'Snap + Dither + 15-bit',
+    subtitle: '240p + Affine + RGB555',
     icon: 'ph-game-controller',
     usesOutline: false,
     lightingModel: 'stylized',
     receivesShadows: false,
-    description: 'Estilo retrô PlayStation 1 inspirado no PropCraft: vertex snapping, textura pixelada, Bayer 4×4 e quantização RGB555.',
-    vertexSource: `
-// PropCraft-inspired Retro PS1 Vertex Shader (Clip-Space Vertex Snapping)
-varying vec3 varyingNormal;
-varying vec3 varyingWorldPosition;
-varying vec3 varyingViewDirection;
-varying vec2 varyingTextureCoordinates;
-varying vec3 varyingVertexColor;
-
-void main() {
-  varyingTextureCoordinates = uv;
-  #ifdef USE_COLOR
-    varyingVertexColor = color;
-  #else
-    varyingVertexColor = vec3(1.0);
-  #endif
-  vec4 worldPosition = modelMatrix * vec4(position, 1.0);
-  vec4 viewPosition = modelViewMatrix * vec4(position, 1.0);
-  varyingWorldPosition = worldPosition.xyz;
-  varyingNormal = normalize(normalMatrix * normal);
-  varyingViewDirection = normalize(-viewPosition.xyz);
-
-  vec4 clipPosition = projectionMatrix * viewPosition;
-  vec2 snapGrid = vec2(180.0, 135.0);
-  float safeW = max(abs(clipPosition.w), 0.0001);
-  vec2 snappedNdc = floor((clipPosition.xy / safeW) * snapGrid + 0.5) / snapGrid;
-  clipPosition.xy = snappedNdc * safeW;
-  gl_Position = clipPosition;
-}
-`,
-    fragmentSource: `
-${stylizedOutput}
-// PropCraft-inspired Retro PS1 Fragment Shader (Nearest Texels + Bayer 4x4 + 15-bit RGB555)
-uniform vec3 materialColor;
-uniform vec2 screenResolution;
-uniform sampler2D surfaceTexture;
-uniform float surfaceTextureStrength;
-uniform vec3 sunDirection;
-uniform vec3 ambientLightColor;
-uniform vec3 rimLightColor;
-uniform float rimLightStrength;
-uniform float emissiveStrength;
-uniform float materialOpacity;
-uniform float glassEnabled;
-uniform float nightEnabled;
-
-varying vec3 varyingNormal;
-varying vec3 varyingWorldPosition;
-varying vec3 varyingViewDirection;
-varying vec2 varyingTextureCoordinates;
-varying vec3 varyingVertexColor;
-
-float ps1Bayer2(vec2 coord) {
-  vec2 p = floor(coord);
-  return fract(p.x * 0.5 + p.y * p.y * 0.75);
-}
-
-float ps1Bayer4(vec2 coord) {
-  return ps1Bayer2(coord * 0.5) * 0.25 + ps1Bayer2(coord);
-}
-
-void main() {
-  vec3 surfaceNormal = normalize(varyingNormal);
-  vec3 lightDirection = normalize((viewMatrix * vec4(sunDirection, 0.0)).xyz);
-  vec3 viewDirection = normalize(varyingViewDirection);
-
-  // Crisp low-res nearest-neighbor texture sampling (64x64 PS1 texel feel)
-  vec2 snappedUv = (floor(varyingTextureCoordinates * 64.0) + 0.5) / 64.0;
-  vec3 textureColor = texture2D(surfaceTexture, snappedUv).rgb;
-  vec3 albedo = materialColor * mix(vec3(1.0), textureColor * 1.06, surfaceTextureStrength) * varyingVertexColor;
-
-  if (glassEnabled > 0.5) {
-    float fresnel = pow(1.0 - max(dot(surfaceNormal, viewDirection), 0.0), 2.0);
-    vec3 skyTint = mix(vec3(0.68, 0.84, 0.96), vec3(0.16, 0.24, 0.42), nightEnabled);
-    vec3 glassColor = mix(albedo * 0.72, skyTint, 0.35 + fresnel * 0.55);
-    vec2 lowResFrag = floor(gl_FragCoord.xy * 0.5);
-    float dither = (ps1Bayer4(lowResFrag) - 0.5) / 16.0;
-    glassColor = floor(clamp(glassColor + dither, 0.0, 1.0) * 31.0 + 0.5) / 31.0;
-    encodeSurface(vec4(glassColor, clamp(materialOpacity + fresnel * 0.3, 0.22, 0.88)));
-    return;
-  }
-
-  // Retro Gouraud-like diffuse + hemisphere bounce + warm/cool tint
-  float diffuse = max(dot(surfaceNormal, lightDirection), 0.0);
-  vec3 viewUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-  float hemi = dot(surfaceNormal, viewUp) * 0.5 + 0.5;
-  vec3 shadowTone = mix(ambientLightColor * 0.58, ambientLightColor * 0.92, hemi);
-  vec3 sunTone = mix(vec3(1.06, 1.02, 0.95), vec3(0.72, 0.84, 1.04), nightEnabled);
-  vec3 lighting = mix(shadowTone, sunTone, clamp(diffuse * 0.85 + 0.15, 0.0, 1.0));
-
-  float groundAo = smoothstep(-0.2, 1.5, varyingWorldPosition.y) * 0.16 + 0.84;
-  float fresnel = pow(1.0 - max(dot(surfaceNormal, viewDirection), 0.0), 3.0);
-  vec3 color = albedo * lighting * groundAo + rimLightColor * fresnel * rimLightStrength * 0.28;
-  color = mix(color, albedo * 1.4 + vec3(0.2, 0.15, 0.05), emissiveStrength);
-
-  // Ordered Bayer 4x4 dithering at 2x2 retro pixel grid + 15-bit RGB555 color depth (31 steps)
-  vec2 retroPixel = floor(gl_FragCoord.xy * 0.5);
-  float ditherOffset = (ps1Bayer4(retroPixel) - 0.5) / 15.0;
-  color = floor(clamp(color + ditherOffset, 0.0, 1.0) * 31.0 + 0.5) / 31.0;
-
-  encodeSurface(vec4(color, materialOpacity));
-}
-`
+    description: 'Pipeline fiel ao Sony PlayStation 1 (idêntico ao PropCraft): framebuffer ~240p pixelated, vertex snapping GTE, textura afim 64×64 Nearest, sombreamento Gouraud por vértice, névoa depth-cueing, dither 4×4 nocash e quantização 15-bit RGB555.',
+    vertexSource: PS1_VERTEX_SHADER,
+    fragmentSource: PS1_FRAGMENT_SHADER,
   },
   comic: {
     name: 'Comic Ink',
@@ -507,7 +408,7 @@ void main() {
   holo: {
     name: 'Holograma',
     subtitle: 'Scanlines + Fresnel',
-    icon: 'ph-scanLine',
+    icon: 'ph-scan',
     usesOutline: false,
     lightingModel: 'stylized',
     receivesShadows: false,
@@ -658,7 +559,7 @@ void main() {
   dither: {
     name: 'Pixel / Dither',
     subtitle: 'Paleta + Bayer 4×4',
-    icon: 'ph-pixel',
+    icon: 'ph-checkerboard',
     usesOutline: false,
     lightingModel: 'stylized',
     receivesShadows: false,

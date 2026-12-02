@@ -288,6 +288,14 @@ test('normais usam diferenças periódicas nas bordas', () => {
 });
 
 import { organicSurfaceKeys, createOrganicSurfacePixels, sampleOrganicSurface } from '../src/rendering/organic-surface-data';
+import {
+  PS1_CHANNEL_MAX_LEVEL,
+  PS1_DITHER_MATRIX_4X4,
+  getPs1DitherOffset,
+  quantizeChannelRgb555,
+  quantizeRgbaImageBufferPs1,
+} from '../src/core/ps1-quantize';
+import { getPs1PixelRatio } from '../src/rendering/ps1-material';
 
 test('superfícies orgânicas periódicas, distintas e determinísticas', () => {
   const signatures = new Set<string>();
@@ -299,4 +307,86 @@ test('superfícies orgânicas periódicas, distintas e determinísticas', () => 
     assert.deepEqual(sampleOrganicSurface(key, 0.42, 0), sampleOrganicSurface(key, 0.42, 1));
   }
   assert.equal(signatures.size, organicSurfaceKeys.length);
+});
+
+test('quantização PS1 aplica matriz nocash 4x4 e 5 bits RGB555 determinísticos', () => {
+  assert.equal(PS1_DITHER_MATRIX_4X4.length, 16);
+  assert.equal(PS1_CHANNEL_MAX_LEVEL, 31);
+  assert.equal(getPs1DitherOffset(0, 0), -4);
+  assert.equal(getPs1DitherOffset(1, 0), 0);
+  assert.equal(getPs1DitherOffset(2, 1), 3);
+  assert.equal(getPs1DitherOffset(-4, -4), getPs1DitherOffset(0, 0));
+  assert.equal(getPs1DitherOffset(5, 6), getPs1DitherOffset(1, 2));
+
+  assert.equal(quantizeChannelRgb555(0, -4), 0);
+  assert.equal(quantizeChannelRgb555(255, 3), 255);
+  const distinctLevels = new Set<number>();
+  for (let value = 0; value <= 255; value += 1) {
+    distinctLevels.add(quantizeChannelRgb555(value, 0));
+  }
+  assert.equal(distinctLevels.size, 32);
+
+  const rgba = new Uint8ClampedArray([
+    120, 180, 64, 255,
+    120, 180, 64, 128,
+  ]);
+  quantizeRgbaImageBufferPs1(rgba, 2, 1);
+  assert.equal(rgba[3], 255);
+  assert.equal(rgba[7], 128);
+  assert.ok(rgba[0]! !== rgba[4]! || rgba[1]! !== rgba[5]! || rgba[2]! !== rgba[6]!);
+});
+
+test('Retro PS1 usa pipeline autêntico (GTE snap, UV afim, Gouraud, dither 4x4 e 240p)', () => {
+  const definition = shaderDefinitions.retroPs1;
+  assert.equal(definition.usesOutline, false);
+  assert.equal(definition.lightingModel, 'stylized');
+  assert.match(definition.vertexSource, /uSnapResolution/);
+  assert.match(definition.vertexSource, /vAffineUv/);
+  assert.match(definition.vertexSource, /vGouraudLight/);
+  assert.match(definition.fragmentSource, /getPs1DitherOffset/);
+  assert.match(definition.fragmentSource, /floor\(dithered8 \/ 8\.0\)/);
+  assert.ok(getPs1PixelRatio(900) < 0.35);
+  assert.ok(getPs1PixelRatio(900) > 0.2);
+
+  const state = createInitialState();
+  const map = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const bump = new Three.CanvasTexture({} as HTMLCanvasElement);
+  const pair = { map, bump, getSurfaceMaps: () => ({ normalMap: map, roughnessMetalnessMap: bump }) };
+  const textures: ProceduralTextures = {
+    none: pair, stucco: pair, brick: pair, concrete: pair, wood: pair, stone: pair,
+    roof: pair, pavement: pair, grass: pair, solar: pair, metal: pair, soil: pair, foliage: pair,
+    fungalCap: pair, fungalVelvet: pair, fungalWeathered: pair, fungalStem: pair, fungalGill: pair,
+    fungalSpot: pair, fungalVeined: pair, fungalScaled: pair, fungalFibrous: pair, fungalMoss: pair,
+  };
+  const environment = new Three.CubeTexture();
+  const materials = createMaterialSet({
+    parameters: state.parameters,
+    shader: { ...state.shader, mode: 'retroPs1' },
+    viewport: state.viewport,
+    textures,
+    environment,
+    precision: 'highp',
+  });
+  try {
+    const material = materials.createMaterial('#d8cfc4', { textureKey: 'brick' });
+    assert.ok(material instanceof Three.ShaderMaterial);
+    assert.equal(material.toneMapped, false);
+    assert.ok(material.uniforms.uSnapResolution);
+    assert.equal(material.uniforms.uSnapResolution.value.x, 170);
+    assert.equal(material.uniforms.uSnapResolution.value.y, 128);
+    assert.equal(material.uniforms.uAffineStrength?.value, 0.84);
+    assert.equal(material.uniforms.uNightEnabled?.value, 0);
+
+    materials.updateUniforms({ ...state.shader, mode: 'retroPs1', sunAngle: 180 }, true);
+    assert.equal(material.uniforms.uNightEnabled?.value, 1);
+
+    materials.setPs1FogRange(22, 68);
+    assert.equal(material.uniforms.uFogNear?.value, 22);
+    assert.equal(material.uniforms.uFogFar?.value, 68);
+  } finally {
+    materials.dispose();
+    map.dispose();
+    bump.dispose();
+    environment.dispose();
+  }
 });

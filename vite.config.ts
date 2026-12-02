@@ -41,13 +41,26 @@ function standalonePresentation(): Plugin {
   };
 }
 
-export default defineConfig({
-  base: './',
+export default defineConfig(({ command }) => ({
+  base: command === 'build' ? './' : '/',
   server: {
     host: '0.0.0.0',
     port: 3000,
     allowedHosts: true,
-    hmr: process.env.DISABLE_HMR !== 'true',
+    hmr: false,
+  },
+  optimizeDeps: {
+    include: [
+      'three',
+      'three/examples/jsm/postprocessing/EffectComposer.js',
+      'three/examples/jsm/postprocessing/SSAOPass.js',
+      'three/examples/jsm/postprocessing/ShaderPass.js',
+      'three/examples/jsm/shaders/GammaCorrectionShader.js',
+      'three/examples/jsm/shaders/FXAAShader.js',
+      'three/examples/jsm/shaders/ACESFilmicToneMappingShader.js',
+      'three/examples/jsm/exporters/GLTFExporter.js',
+      'polygon-clipping',
+    ],
   },
   define: { __APP_VERSION__: JSON.stringify(packageVersion) },
   plugins: [standalonePresentation()],
@@ -77,4 +90,4 @@ export default defineConfig({
       ],
     },
   },
-});
+}));

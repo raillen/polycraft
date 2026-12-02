@@ -70,8 +70,8 @@ Refatorar para **geradores por família com núcleo e componentes compartilhados
 
 ### Infraestrutura comum
 
-- [x] Geometria paramétrica de casas e prédios: largura, profundidade, andares, recuos e fundação.
-- [x] Coberturas planas, uma água, duas águas e configurações em L, T e U.
+- [x] Geometria paramétrica de casas e prédios: largura, profundidade, andares, recuos e planta sincronizada de fundação, alas e cobertura (**Retangular**, **Em L**, **Em T** e **Em U**).
+- [x] Coberturas planas (com platibanda no formato da planta), uma água, duas águas e águas inclinadas com rincões em L, T e U alinhadas às paredes das alas.
 - [x] Janelas retangulares, panorâmicas, em arco e redondas; portas, sacadas e guarda-corpos.
 - [x] Anexos, alpendre, pergolado, escada externa, garagem e terraço.
 - [x] Fachada detalhada com vãos reais, peitoris, molduras e diagnóstico de encaixes.
@@ -81,7 +81,7 @@ Refatorar para **geradores por família com núcleo e componentes compartilhados
 - [x] Receita JSON, projeto, seed determinística, validação e migração de formatos antigos.
 - [x] Exportação GLB, OBJ, PNG da viewport e HTML autônomo; diagnóstico completo GLB/OBJ, testes de geometria e validação WebGL.
 - [x] Materiais por elemento com texturas procedurais PBR (fBM + Sobel) e upload de texturas/materiais próprios por slot.
-- [x] Estilo visual Retro PS1 (vertex snapping, Bayer 4×4 dithering e paleta 15-bit) e metadados de articulação (`userData.articulation`) prontos para animação em portas, janelas, venezianas, persianas e portões.
+- [x] Estilo visual Retro PS1 autêntico (pipeline PropCraft: 240p pixelated, snap GTE 170×128, UV afim, Gouraud por vértice, dither 4×4 nocash PSX-SPX, RGB555 e texturas 64×64 `NearestFilter`), UI refatorada ao padrão PropCraft Studio (Desfazer/Refazer, menu unificado 👁 de ângulos de câmera e overlays, menu Arquivo em coluna única, painel lateral sem caixas aninhadas com sliders de 2 linhas, chaves pill, hex nas cores e tema claro/escuro sincronizado) e metadados de articulação (`userData.articulation`) prontos para animação.
 - [ ] LODs automáticos em todos os modelos.
 - [ ] Animação em tempo real (timeline/clipes) sobre os pivots articulados.
 - [ ] Exportação game-ready e pacote Three.js.

@@ -1,5 +1,10 @@
-import { getArchitectureOptions, resolveWeatheringLevel, setArchitectureOption } from '../model/architecture';
-import type { ArchitectureOptions } from '../model/architecture';
+import {
+  getArchitectureOptions,
+  resolveWeatheringLevel,
+  setArchitectureOption,
+  syncParametersForFoundationShape,
+} from '../model/architecture';
+import type { ArchitectureOptions, FoundationShape } from '../model/architecture';
 import { hasBalconySelection } from '../model/balcony-sides';
 import { maximumSignTextLength, normalizeSignText } from '../model/signs';
 import type { BuildingParameters } from '../model/parameters';
@@ -51,6 +56,14 @@ const hasPitchedRoof: AvailableWhen = parameters =>
   parameters.roofType !== 'flat' && parameters.roofType !== 'shed';
 
 const architectureSections = {
+  'geometry-foundation': [
+    choice('foundationShape', 'Formato da casa e fundação', [
+      { value: 'rectangle', label: 'Retangular', icon: 'square' },
+      { value: 'lShape', label: 'Em L', icon: 'corners-out' },
+      { value: 'tShape', label: 'Em T', icon: 'intersect' },
+      { value: 'uShape', label: 'Em U', icon: 'frame-corners' },
+    ]),
+  ],
   'appearance-wear': [
     choice('artisticProfile', 'Perfil artístico', [
       { value: 'natural', label: 'Natural', icon: 'leaf' },
@@ -233,7 +246,10 @@ export function bindArchitectureOptions(actions: {
     setOption(name, value) {
       const parameters = actions.getParameters();
       if (getArchitectureOptions(parameters.architecture)[name] !== value) {
-        actions.setParameters(setArchitectureOption(parameters, name, value));
+        const nextParameters = name === 'foundationShape'
+          ? syncParametersForFoundationShape(parameters, value as FoundationShape)
+          : setArchitectureOption(parameters, name, value);
+        actions.setParameters(nextParameters);
       }
       refresh();
     },

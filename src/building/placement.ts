@@ -1,3 +1,4 @@
+import { resolveHouseShape } from '../model/architecture';
 import type { ArchitectureOptions } from '../model/architecture';
 import type { BuildingParameters } from '../model/parameters';
 import { facadeSides } from '../model/window-layout';
@@ -50,7 +51,8 @@ export function getDownspoutAnchor(parameters: BuildingParameters, floor: FloorP
   const width = floor.isSetback ? floor.width : parameters.width;
   const depth = floor.isSetback ? floor.depth : parameters.depth;
   const offsetZ = floor.isSetback ? floor.offsetZ : 0;
-  if (architecture.annexSide === 'left') {
+  const houseShape = architecture.foundationShape !== 'rectangle' ? architecture.foundationShape : resolveHouseShape(parameters);
+  if (architecture.annexSide === 'left' || houseShape !== 'rectangle') {
     const positionX = -width / 2 + 0.22;
     return { side: 'back' as const, wallCenter: -positionX, positionX, positionZ: offsetZ - depth / 2 - 0.07,
       rotationY: -Math.PI / 2 };
@@ -110,12 +112,14 @@ export function getBalconyPlan(floor: FloorPlacement, parameters: BuildingParame
 function getLegacyBalconyWings(floor: FloorPlacement, parameters: BuildingParameters): BalconyWing[] {
   const { width, depth } = floor;
   const { balconyType, balconyDepth } = parameters;
-  // O anexo ocupa o mesmo espaço da ala lateral no primeiro pavimento superior.
-  const hasRightAnnex = floor.index === 1 && parameters.architecture?.annexSide === 'right';
-  const wrapsCorner = balconyType === 'wrap' && !hasRightAnnex;
-  const hasSideWing = (balconyType === 'side' || balconyType === 'wrap') && !hasRightAnnex;
+  const houseShape = resolveHouseShape(parameters);
+  // O anexo ou alas em T/U ocupam a lateral direita da estrutura principal.
+  const hasRightObstacle = (floor.index === 1 && parameters.architecture?.annexSide === 'right')
+    || houseShape === 'tShape' || houseShape === 'uShape';
+  const wrapsCorner = balconyType === 'wrap' && !hasRightObstacle;
+  const hasSideWing = (balconyType === 'side' || balconyType === 'wrap') && !hasRightObstacle;
   const wings: BalconyWing[] = [];
-  if (balconyType === 'front' || balconyType === 'wrap' || (balconyType === 'side' && hasRightAnnex)) {
+  if (balconyType === 'front' || balconyType === 'wrap' || (balconyType === 'side' && hasRightObstacle)) {
     const wingWidth = wrapsCorner ? width * 0.75 + balconyDepth : Math.min(width * 0.72, width - 0.6);
     const wallCenter = wrapsCorner ? (width - width * 0.75) / 2 + balconyDepth / 2 : 0;
     wings.push(placeBalconyWing(floor, 'front', wingWidth, wallCenter));
@@ -140,8 +144,11 @@ function placeBalconyWing(floor: FloorPlacement, side: FacadeSide, width: number
 function planIndependentBalconies(floor: FloorPlacement, parameters: BuildingParameters, sides: readonly FacadeSide[]) {
   const wings: BalconyWing[] = [];
   const adjustments: BalconyAdjustment[] = [];
+  const houseShape = resolveHouseShape(parameters);
   for (const side of facadeSides) {
     if (!sides.includes(side)) continue;
+    if (side === 'left' && houseShape !== 'rectangle') continue;
+    if (side === 'right' && (houseShape === 'tShape' || houseShape === 'uShape')) continue;
     const isLateral = side === 'left' || side === 'right';
     const wallLength = isLateral ? floor.depth : floor.width;
     const width = Math.min(wallLength * (isLateral ? 0.68 : 0.72), wallLength - 0.6);

@@ -174,7 +174,16 @@ function sampleArchitecture(
   for (let floor = 1; floor <= floors; floor++) {
     if (chance(0.23)) floorWallTextures[floor] = choose(optionValues.wallTexture);
   }
+  const foundationShape =
+    roofType === 'hipL'
+      ? 'lShape'
+      : roofType === 'hipT'
+        ? 'tShape'
+        : roofType === 'hipU'
+          ? 'uShape'
+          : 'rectangle';
   return {
+    foundationShape,
     annexSide,
     annexUse: choose(['garage', 'outbuilding', 'secondary']),
     garageDoor: choose(['slatted', 'tilt', 'raised', 'open']),

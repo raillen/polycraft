@@ -7,6 +7,17 @@
   <meta name="description" content="Editor 3D no navegador para gerar casas e edifícios modulares em Low Poly, com exportação em GLB, OBJ, JSON e HTML." />
   <meta property="og:title" content="PolyCraft Studio" />
   <meta property="og:description" content="Editor 3D no navegador para gerar casas e edifícios modulares em Low Poly, com exportação em GLB, OBJ, JSON e HTML." />
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font-family: Inter, system-ui, -apple-system, sans-serif; }
+    .loading-overlay { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: #0f172a; color: #e2e8f0; }
+    .loading-overlay.is-hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .loading-overlay-card { display: flex; flex-direction: column; align-items: center; gap: 0.875rem; padding: 2rem 2.5rem; border-radius: 1rem; background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(148, 163, 184, 0.2); text-align: center; }
+    .loading-spinner { width: 2.5rem; height: 2.5rem; border: 3px solid rgba(148, 163, 184, 0.25); border-top-color: #2dd4bf; border-radius: 9999px; animation: pc-spin 0.85s linear infinite; }
+    @keyframes pc-spin { to { transform: rotate(360deg); } }
+  </style>
+  <link rel="stylesheet" href="/src/styles.css" />
+  <link rel="stylesheet" href="/src/ui/workspace.css" />
+  <link rel="stylesheet" href="/src/ui/inspector.css" />
   <script type="module" src="/src/main.ts"></script>
 </head>
 <body>
@@ -34,7 +45,7 @@
       <div class="viewport-identity">
         <div class="studio-brand">
           <div class="studio-brand-mark">
-            <i class="ph-bold ph-cube text-lg"></i>
+            <i class="ph-bold ph-cube text-lg" aria-hidden="true"></i>
           </div>
           <div class="leading-tight">
             <h1>PolyCraft <span>Studio</span></h1>
@@ -47,109 +58,124 @@
 
         <!-- Mesh Stats Pill -->
         <div class="viewport-statistics">
-          <span class="flex items-center gap-1" title="Triângulos">
-            <i class="ph ph-triangle text-brand-600"></i>
-            <strong id="stat-tris" class="text-slate-900">0</strong> tris
+          <span class="stat-item" title="Triângulos">
+            <i class="ph ph-triangle stat-icon" aria-hidden="true"></i>
+            <strong id="stat-tris">0</strong> tris
           </span>
-          <span class="text-slate-300">|</span>
-          <span class="flex items-center gap-1" title="Peças Modulares">
-            <i class="ph ph-stack text-brand-600"></i>
-            <strong id="stat-parts" class="text-slate-900">0</strong> peças
+          <span class="stat-sep" aria-hidden="true">|</span>
+          <span class="stat-item" title="Peças Modulares">
+            <i class="ph ph-stack stat-icon" aria-hidden="true"></i>
+            <strong id="stat-parts">0</strong> peças
           </span>
-          <span class="text-slate-300">|</span>
-          <span class="flex items-center gap-1" title="Tamanho aproximado da malha exportada, sem texturas">
-            <i class="ph ph-file text-brand-600"></i>
+          <span class="stat-sep" aria-hidden="true">|</span>
+          <span class="stat-item" title="Tamanho aproximado da malha exportada, sem texturas">
+            <i class="ph ph-file stat-icon" aria-hidden="true"></i>
             <span>malha</span>
-            <strong id="stat-size" class="text-slate-900">0</strong> MB
+            <strong id="stat-size">0</strong> MB
           </span>
         </div>
       </div>
 
       <div class="viewport-feedback">
-        <p id="facade-status" role="status" hidden class="rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs text-slate-700"></p>
-        <section id="diagnostics-legend" aria-label="Legenda dos encaixes" hidden class="pointer-events-auto rounded-lg border border-slate-200 bg-white/95 px-2.5 py-1.5 text-xs text-slate-800">
+        <p id="facade-status" role="status" hidden class="studio-status-pill"></p>
+        <section id="diagnostics-legend" aria-label="Legenda dos encaixes" hidden class="studio-diagnostics-legend">
           <ul class="flex flex-wrap gap-x-3 gap-y-1">
-            <li><span class="text-blue-700 font-semibold">Azul</span> Vão planejado</li>
-            <li><span class="text-amber-800 font-semibold">Âmbar</span> Reserva na fachada</li>
-            <li><span class="text-rose-700 font-semibold">Rosa</span> Posição rejeitada</li>
-            <li><span class="text-purple-800 font-semibold">Roxo</span> Área na cobertura</li>
-            <li><span class="text-cyan-700 font-semibold">Ciano</span> Conexão entre pisos</li>
+            <li><span class="diag-key-blue">Azul</span> Vão planejado</li>
+            <li><span class="diag-key-amber">Âmbar</span> Reserva na fachada</li>
+            <li><span class="diag-key-rose">Rosa</span> Posição rejeitada</li>
+            <li><span class="diag-key-purple">Roxo</span> Área na cobertura</li>
+            <li><span class="diag-key-cyan">Ciano</span> Conexão entre pisos</li>
           </ul>
           <label for="diagnostic-entry" class="block mt-2 font-semibold">Inspecionar encaixe</label>
-          <select id="diagnostic-entry" class="mt-1 w-full min-w-0 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"></select>
+          <select id="diagnostic-entry" class="studio-select mt-1 w-full min-w-0"></select>
           <p id="diagnostic-detail" role="status" class="mt-1.5 leading-relaxed empty:hidden"></p>
         </section>
       </div>
 
-      <!-- Top-Right HUD: Shader Button & Quick Actions -->
+      <!-- Top-Right HUD: History, Visual Style & Theme -->
       <div class="viewport-view-actions">
+        <!-- Undo / Redo Capsule -->
+        <div class="hud-capsule undo-redo-group" role="group" aria-label="Histórico de alterações">
+          <button id="btn-undo" type="button" aria-label="Desfazer" title="Desfazer (Ctrl+Z)" class="studio-icon-button" disabled>
+            <i class="ph-bold ph-arrow-u-up-left" aria-hidden="true"></i>
+          </button>
+          <button id="btn-redo" type="button" aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)" class="studio-icon-button" disabled>
+            <i class="ph-bold ph-arrow-u-up-right" aria-hidden="true"></i>
+          </button>
+        </div>
+
         <!-- Shader Trigger Button -->
         <div class="relative">
-          <button id="btn-shader-menu" aria-controls="shader-popover" aria-expanded="false" class="studio-button view-style-button">
-            <i class="ph-bold ph-sparkle text-brand-600 text-base"></i>
+          <button id="btn-shader-menu" type="button" aria-controls="shader-popover" aria-expanded="false" class="studio-button view-style-button">
+            <i class="ph-bold ph-sparkle view-style-icon" aria-hidden="true"></i>
             <span id="active-shader-label">PBR Studio</span>
-            <i class="ph ph-caret-down text-slate-400 text-xs"></i>
+            <i class="ph ph-caret-down view-style-caret" aria-hidden="true"></i>
           </button>
 
-          <!-- Shader Popover Panel -->
+          <!-- Shader Popover Panel (PropCraft clean single-column menu) -->
           <div id="shader-popover" class="studio-popover shader-popover" hidden>
-            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
-              <div class="flex items-center gap-1.5">
-                <i class="ph-bold ph-code-block text-brand-600"></i>
-                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Estilo de renderização</span>
-              </div>
-              <button id="btn-view-glsl" class="text-[11px] font-semibold text-brand-600 hover:text-brand-700 flex items-center gap-1 bg-brand-50 px-2 py-1 rounded-lg transition-colors">
-                <i class="ph ph-code"></i> Ver GLSL
+            <div class="shader-popover-header">
+              <span class="shader-popover-title">Estilo visual</span>
+              <button id="btn-view-glsl" type="button" class="shader-glsl-btn">
+                <i class="ph ph-code" aria-hidden="true"></i> GLSL
               </button>
             </div>
 
-            <!-- Shader Grid -->
-            <div id="shader-options" class="grid grid-cols-2 gap-1.5 mb-3">
+            <!-- Single-Column Shader List -->
+            <div id="shader-options" class="shader-options-list">
               <!-- Preenchido ao iniciar a interface -->
             </div>
 
-            <!-- Shader Uniform Controls -->
-            <div class="space-y-2.5 pt-2.5 border-t border-slate-100 text-xs">
+            <!-- PS1 Hardware Pipeline Spec Note -->
+            <div id="ctrl-ps1-spec" class="ps1-spec-banner" hidden>
+              <i class="ph-bold ph-game-controller" aria-hidden="true"></i>
+              <span>PSX 240p · Snap GTE 170×128 · UV Afim · Dither 4×4 · RGB555</span>
+            </div>
+
+            <!-- Contextual Shader Controls -->
+            <div class="shader-controls-stack">
               <div id="ctrl-cel-bands">
-                <div class="flex justify-between mb-1">
-                  <span class="font-medium text-slate-600">Níveis Cel (Quantização)</span>
-                  <span id="val-cel-bands" class="font-mono text-slate-900">3</span>
+                <div class="shader-control-row">
+                  <span>Níveis Cel</span>
+                  <span id="val-cel-bands" class="shader-control-val">3</span>
                 </div>
                 <input type="range" id="shader-cel-bands" aria-label="Níveis Cel" min="2" max="6" step="1" value="3" class="flat-range" />
               </div>
 
               <div id="ctrl-outline-width">
-                <div class="flex justify-between mb-1">
-                  <span class="font-medium text-slate-600">Espessura do Contorno</span>
-                  <span id="val-outline-width" class="font-mono text-slate-900">0.035</span>
+                <div class="shader-control-row">
+                  <span>Espessura do contorno</span>
+                  <span id="val-outline-width" class="shader-control-val">0.035</span>
                 </div>
                 <input type="range" id="shader-outline-width" aria-label="Espessura do contorno" min="0.01" max="0.09" step="0.005" value="0.035" class="flat-range" />
               </div>
 
-              <div>
-                <div class="flex justify-between mb-1">
-                  <span class="font-medium text-slate-600">Brilho de Borda (Rim)</span>
-                  <span id="val-rim-power" class="font-mono text-slate-900">0.35</span>
+              <div id="ctrl-rim-power">
+                <div class="shader-control-row">
+                  <span>Brilho de borda (Rim)</span>
+                  <span id="val-rim-power" class="shader-control-val">0.35</span>
                 </div>
                 <input type="range" id="shader-rim-power" aria-label="Brilho de borda" min="0" max="1" step="0.05" value="0.35" class="flat-range" />
               </div>
 
-              <label id="ctrl-ambient-occlusion" class="flex items-center justify-between gap-3">
-                <span class="font-medium text-slate-600">Oclusão ambiente (SSAO)</span>
-                <input id="shader-ambient-occlusion" type="checkbox" class="h-4 w-4 accent-brand-600" />
+              <label id="ctrl-ambient-occlusion" class="shader-toggle-row">
+                <span>Oclusão ambiente (SSAO)</span>
+                <input id="shader-ambient-occlusion" type="checkbox" class="parameter-checkbox" />
               </label>
-              <label class="flex items-center justify-between gap-3">
-                <span class="font-medium text-slate-600">Qualidade</span>
-                <select id="render-quality" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700">
+
+              <label class="shader-toggle-row">
+                <span>Qualidade</span>
+                <select id="render-quality" class="studio-select">
                   <option value="performance">Desempenho</option>
                   <option value="balanced">Equilibrada</option>
                   <option value="high">Alta</option>
                 </select>
               </label>
+
               <div>
-                <div class="flex justify-between mb-1">
-                  <span class="font-medium text-slate-600">Ângulo do Sol</span>
-                  <span id="val-sun-angle" class="font-mono text-slate-900">45°</span>
+                <div class="shader-control-row">
+                  <span>Ângulo do sol</span>
+                  <span id="val-sun-angle" class="shader-control-val">45°</span>
                 </div>
                 <input type="range" id="shader-sun-angle" aria-label="Ângulo do sol" min="0" max="360" step="5" value="45" class="flat-range" />
               </div>
@@ -157,50 +183,59 @@
           </div>
         </div>
 
-        <!-- Viewport PNG Screenshot Capture -->
-        <button id="btn-capture-png" type="button" aria-label="Capturar print PNG da viewport" title="Capturar print PNG" class="studio-button studio-icon-button">
-          <i class="ph-bold ph-camera text-lg" aria-hidden="true"></i>
-        </button>
-
-        <!-- Day / Night Toggle -->
-        <button id="btn-day-night" type="button" aria-label="Alternar dia e noite" title="Alternar dia e noite" class="studio-button studio-icon-button">
+        <!-- Day / Night & Light / Dark Theme Toggle -->
+        <button id="btn-day-night" type="button" aria-label="Alternar tema dia e noite" title="Alternar tema dia e noite" class="studio-button studio-icon-button">
           <i id="icon-day-night" class="ph-bold ph-sun text-amber-500 text-lg" aria-hidden="true"></i>
         </button>
       </div>
 
-      <!-- Bottom-Left HUD: PTZ Controls & Viewport Tools -->
+      <!-- Bottom-Left HUD: Compact 7-Button PropCraft Camera & View Dock -->
       <div class="viewport-navigation">
-        <div class="viewport-navigation-group">
-          <button id="btn-zoom-in" type="button" aria-label="Aproximar câmera" title="Aproximar (Zoom In)" class="studio-icon-button">
+        <div class="viewport-navigation-group" role="toolbar" aria-label="Controles de câmera e visualização">
+          <button id="btn-zoom-in" type="button" aria-label="Aproximar câmera" title="Aproximar zoom" class="studio-icon-button">
             <i class="ph-bold ph-magnifying-glass-plus" aria-hidden="true"></i>
           </button>
-          <button id="btn-zoom-out" type="button" aria-label="Afastar câmera" title="Afastar (Zoom Out)" class="studio-icon-button">
+          <button id="btn-zoom-out" type="button" aria-label="Afastar câmera" title="Afastar zoom" class="studio-icon-button">
             <i class="ph-bold ph-magnifying-glass-minus" aria-hidden="true"></i>
           </button>
-          <div class="toolbar-divider" aria-hidden="true"></div>
-          <button id="btn-cam-reset" type="button" aria-label="Resetar posição da câmera" title="Resetar Câmera (PTZ)" class="studio-icon-button">
+          <button id="btn-cam-reset" type="button" aria-label="Enquadrar modelo" title="Enquadrar modelo" class="studio-icon-button">
             <i class="ph-bold ph-arrows-in-cardinal" aria-hidden="true"></i>
           </button>
-          <button id="btn-auto-rotate" type="button" aria-label="Alternar rotação automática" title="Rotação Automática" class="studio-icon-button">
+          <button id="btn-auto-rotate" type="button" aria-label="Alternar rotação automática" title="Rotação automática" class="studio-icon-button">
             <i class="ph-bold ph-arrows-clockwise" aria-hidden="true"></i>
           </button>
-          <div class="toolbar-divider" aria-hidden="true"></div>
-          <button id="btn-toggle-grid" type="button" aria-label="Mostrar ou ocultar grade" title="Mostrar/Ocultar Grade" class="studio-icon-button">
+          <button id="btn-toggle-grid" type="button" aria-label="Alternar grade do piso" title="Grade do piso" class="studio-icon-button">
             <i class="ph-bold ph-grid-four" aria-hidden="true"></i>
           </button>
           <button id="btn-toggle-wire" type="button" aria-label="Alternar modo aramado (wireframe)" title="Wireframe" class="studio-icon-button">
-            <i class="ph-bold ph-polygon" aria-hidden="true"></i>
+            <i class="ph-bold ph-stack-simple" aria-hidden="true"></i>
           </button>
-          <button id="btn-toggle-diagnostics" type="button" aria-label="Ver encaixes" aria-pressed="false" aria-controls="diagnostics-legend" title="Ver encaixes" class="studio-icon-button">
-            <i class="ph-bold ph-selection" aria-hidden="true"></i>
-          </button>
+          <div class="camera-menu-control">
+            <button id="btn-camera-menu" type="button" aria-controls="camera-popover" aria-expanded="false" aria-label="Ângulos de câmera e overlays de inspeção" title="Ângulos de câmera e inspeção" class="studio-icon-button">
+              <i class="ph-bold ph-eye" aria-hidden="true"></i>
+            </button>
+            <div id="camera-popover" class="studio-popover camera-popover" role="group" aria-label="Ângulos de câmera e overlays técnicos" hidden>
+              <p class="popover-section-label">Ângulos de câmera</p>
+              <div class="camera-angle-grid">
+                <button id="btn-cam-iso" type="button" class="camera-angle-btn">3/4</button>
+                <button id="btn-cam-front" type="button" class="camera-angle-btn">Frente</button>
+                <button id="btn-cam-side" type="button" class="camera-angle-btn">Lateral</button>
+                <button id="btn-cam-back" type="button" class="camera-angle-btn">Costas</button>
+                <button id="btn-cam-top" type="button" class="camera-angle-btn">Topo</button>
+              </div>
+              <hr class="popover-divider" />
+              <p class="popover-section-label">Overlays técnicos</p>
+              <button id="btn-toggle-diagnostics" type="button" class="overlay-toggle-btn" aria-label="Ver encaixes" aria-pressed="false" aria-controls="diagnostics-legend">
+                <i class="ph-bold ph-selection" aria-hidden="true"></i>
+                <span>Encaixes e apoios</span>
+                <i class="ph-bold ph-check overlay-check" aria-hidden="true"></i>
+              </button>
+            </div>
+          </div>
         </div>
-
-        <span class="viewport-gesture-hint">
-          <i class="ph ph-mouse"></i> Esq: Orbitar • Dir/Shift: Pan • Scroll: Zoom
-        </span>
       </div>
 
+      <!-- Bottom-Right HUD: Randomize & Unified File Menu -->
       <div class="viewport-model-actions">
         <button id="btn-randomize" type="button" class="studio-button">
           <i class="ph-bold ph-shuffle" aria-hidden="true"></i>
@@ -213,15 +248,50 @@
             <i class="ph-bold ph-caret-down export-caret" aria-hidden="true"></i>
           </button>
           <div id="export-options" class="studio-popover export-popover" role="group" aria-label="Arquivo e exportação" hidden>
-            <button id="btn-open-diagnostics" type="button"><strong>Diagnóstico</strong><span>Inspecionar erros de GLB e OBJ</span></button>
-            <button id="btn-export-png" type="button"><strong>PNG</strong><span>Print atual da viewport 3D</span></button>
-            <button id="btn-load-project" type="button"><strong>Carregar JSON</strong><span>Receita ou projeto salvo localmente</span></button>
-            <button id="btn-validate-project" type="button"><strong>Validar cena</strong><span>Parâmetros e geometria atual</span></button>
-            <button id="btn-export-project" type="button"><strong>Projeto JSON</strong><span>Cena, câmera e materiais</span></button>
-            <button id="btn-export-json" type="button"><strong>Receita JSON</strong><span>Parâmetros e shader</span></button>
-            <button id="btn-export-glb" type="button"><strong>GLB</strong><span>Modelo com materiais e texturas</span></button>
-            <button id="btn-export-obj" type="button"><strong>OBJ</strong><span>Geometria da malha</span></button>
-            <button id="btn-export-html" type="button"><strong>HTML</strong><span>Apresentação 3D interativa</span></button>
+            <button id="btn-export-glb" type="button" class="file-menu-item">
+              <i class="ph ph-download-simple" aria-hidden="true"></i>
+              <span class="file-menu-label">Exportar GLB 2.0</span>
+              <span class="file-menu-ext">.glb</span>
+            </button>
+            <button id="btn-export-obj" type="button" class="file-menu-item">
+              <i class="ph ph-download-simple" aria-hidden="true"></i>
+              <span class="file-menu-label">Exportar OBJ + MTL</span>
+              <span class="file-menu-ext">.obj</span>
+            </button>
+            <button id="btn-export-json" type="button" class="file-menu-item">
+              <i class="ph ph-download-simple" aria-hidden="true"></i>
+              <span class="file-menu-label">Salvar receita JSON</span>
+              <span class="file-menu-ext">.json</span>
+            </button>
+            <button id="btn-export-html" type="button" class="file-menu-item">
+              <i class="ph ph-download-simple" aria-hidden="true"></i>
+              <span class="file-menu-label">Exportar Viewer 3D</span>
+              <span class="file-menu-ext">.html</span>
+            </button>
+            <button id="btn-export-png" type="button" class="file-menu-item">
+              <i class="ph ph-camera" aria-hidden="true"></i>
+              <span class="file-menu-label">Capturar imagem PNG</span>
+              <span class="file-menu-ext">.png</span>
+            </button>
+            <hr class="popover-divider" />
+            <button id="btn-load-project" type="button" class="file-menu-item">
+              <i class="ph ph-upload-simple" aria-hidden="true"></i>
+              <span class="file-menu-label">Importar receita ou projeto…</span>
+            </button>
+            <button id="btn-export-project" type="button" class="file-menu-item">
+              <i class="ph ph-floppy-disk" aria-hidden="true"></i>
+              <span class="file-menu-label">Salvar projeto completo</span>
+              <span class="file-menu-ext">.json</span>
+            </button>
+            <hr class="popover-divider" />
+            <button id="btn-validate-project" type="button" class="file-menu-item">
+              <i class="ph ph-check-circle" aria-hidden="true"></i>
+              <span class="file-menu-label">Validar cena atual</span>
+            </button>
+            <button id="btn-open-diagnostics" type="button" class="file-menu-item">
+              <i class="ph ph-stethoscope" aria-hidden="true"></i>
+              <span class="file-menu-label">Diagnóstico GLB / OBJ…</span>
+            </button>
           </div>
           <input id="project-file-input" type="file" accept=".json,application/json" hidden />
         </div>
@@ -260,7 +330,7 @@
           <i class="ph-bold ph-ruler" aria-hidden="true"></i> Geometria
         </button>
         <button id="inspector-tab-architecture" type="button" role="tab" aria-selected="false" aria-controls="inspector-architecture" tabindex="-1">
-          <i class="ph-bold ph-buildings" aria-hidden="true"></i> Arquitetura
+          <i class="ph-bold ph-buildings" aria-hidden="true"></i> Estrutura
         </button>
         <button id="inspector-tab-appearance" type="button" role="tab" aria-selected="false" aria-controls="inspector-appearance" tabindex="-1">
           <i class="ph-bold ph-palette" aria-hidden="true"></i> Aparência
@@ -278,19 +348,19 @@
             </div>
           </div>
           <div class="catalog-models">
-            <h3 id="preset-list-title">Modelos prontos</h3>
+            <div class="catalog-models-header">
+              <h3 id="preset-list-title">Modelos prontos</h3>
+              <span id="preset-count" class="catalog-models-count"></span>
+            </div>
             <div id="preset-buttons" class="preset-grid" role="group" aria-labelledby="preset-list-title"></div>
           </div>
         </div>
 
-        <details class="inspector-section seed-section" open>
+        <details class="inspector-section seed-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-hash" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title" id="seed-title">Semente da geração</span>
-              <span class="section-description">Copie ou aplique um número para repetir a variação</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title" id="seed-title">Semente da geração</span>
+            <span id="seed-summary-preview" class="section-meta">Modelo base</span>
           </summary>
           <div class="section-fields">
             <div class="seed-current">
@@ -317,29 +387,24 @@
       </section>
 
       <section id="inspector-geometry" class="inspector-page" role="tabpanel" aria-labelledby="inspector-tab-geometry" tabindex="0" hidden>
-        <details class="inspector-section" name="inspector-geometry-section" open>
+        <details class="inspector-section" open>
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-ruler" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Dimensões e pavimentos</span>
-              <span class="section-description">Altura, largura, profundidade e recuo</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Dimensões e planta</span>
           </summary>
           <div class="section-fields">
-            <div class="parameter-field">
-              <div class="parameter-heading">
-                <label id="label-floors" for="range-floors">Andares</label>
-                <input type="number" id="val-floors" class="parameter-exact" aria-labelledby="label-floors" inputmode="numeric" value="2" required />
-              </div>
-              <input type="range" id="range-floors" data-param="floors" min="1" max="10" step="1" class="inspector-range" />
-              <p id="error-floors" class="parameter-error" role="status"></p>
-            </div>
-
             <div class="parameter-grid">
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-width" for="range-width">Largura</label>
+                  <label id="label-floors" for="range-floors">Andares</label>
+                  <input type="number" id="val-floors" class="parameter-exact" aria-labelledby="label-floors" inputmode="numeric" value="2" required />
+                </div>
+                <input type="range" id="range-floors" data-param="floors" min="1" max="10" step="1" class="inspector-range" />
+                <p id="error-floors" class="parameter-error" role="status"></p>
+              </div>
+              <div class="parameter-field">
+                <div class="parameter-heading">
+                  <label id="label-width" for="range-width">Largura (m)</label>
                   <input type="number" id="val-width" class="parameter-exact" aria-labelledby="label-width" inputmode="decimal" value="6.0" required />
                 </div>
                 <input type="range" id="range-width" data-param="width" min="3.2" max="14.0" step="0.2" class="inspector-range" />
@@ -347,18 +412,15 @@
               </div>
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-depth" for="range-depth">Profundidade</label>
+                  <label id="label-depth" for="range-depth">Profundidade (m)</label>
                   <input type="number" id="val-depth" class="parameter-exact" aria-labelledby="label-depth" inputmode="decimal" value="5.0" required />
                 </div>
                 <input type="range" id="range-depth" data-param="depth" min="3.2" max="11.0" step="0.2" class="inspector-range" />
                 <p id="error-depth" class="parameter-error" role="status"></p>
               </div>
-            </div>
-
-            <div class="parameter-grid">
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-floorHeight" for="range-floorHeight">Pé-direito</label>
+                  <label id="label-floorHeight" for="range-floorHeight">Pé-direito (m)</label>
                   <input type="number" id="val-floorHeight" class="parameter-exact" aria-labelledby="label-floorHeight" inputmode="decimal" value="2.4" required />
                 </div>
                 <input type="range" id="range-floorHeight" data-param="floorHeight" min="1.8" max="3.4" step="0.1" class="inspector-range" />
@@ -366,7 +428,7 @@
               </div>
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-foundationHeight" for="range-foundationHeight">Fundação</label>
+                  <label id="label-foundationHeight" for="range-foundationHeight">Altura da fundação (m)</label>
                   <input type="number" id="val-foundationHeight" class="parameter-exact" aria-labelledby="label-foundationHeight" inputmode="decimal" value="0.45" required />
                 </div>
                 <input type="range" id="range-foundationHeight" data-param="foundationHeight" min="0.1" max="1.2" step="0.05" class="inspector-range" />
@@ -374,22 +436,19 @@
               </div>
             </div>
 
+            <div class="architecture-inputs option-subgroup" id="geometry-foundation"></div>
 
-            <label class="parameter-toggle" title="Disponível a partir de dois pavimentos">
-              <span class="font-medium text-slate-700">Recuo do último andar</span>
+            <label class="parameter-toggle option-subgroup" title="Disponível no formato retangular a partir de dois pavimentos">
+              <span>Recuo do último andar</span>
               <input type="checkbox" data-param="topSetback" class="parameter-checkbox" />
             </label>
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-geometry-section">
+        <details class="inspector-section" open>
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-caret-double-up" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Telhado</span>
-              <span class="section-description">Formato, altura e beiral</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Telhado</span>
           </summary>
           <div class="section-fields">
             <div>
@@ -408,10 +467,10 @@
               </div>
             </div>
 
-            <div class="parameter-grid">
+            <div class="parameter-grid option-subgroup">
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-roofHeight" for="range-roofHeight">Altura do telhado</label>
+                  <label id="label-roofHeight" for="range-roofHeight">Altura do telhado (m)</label>
                   <input type="number" id="val-roofHeight" class="parameter-exact" aria-labelledby="label-roofHeight" inputmode="decimal" value="1.4" required />
                 </div>
                 <input type="range" id="range-roofHeight" data-param="roofHeight" min="0.3" max="12.0" step="0.1" class="inspector-range" />
@@ -419,26 +478,20 @@
               </div>
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-roofOverhang" for="range-roofOverhang">Beiral</label>
+                  <label id="label-roofOverhang" for="range-roofOverhang">Beiral (m)</label>
                   <input type="number" id="val-roofOverhang" class="parameter-exact" aria-labelledby="label-roofOverhang" inputmode="decimal" value="0.35" required />
                 </div>
                 <input type="range" id="range-roofOverhang" data-param="roofOverhang" min="0.0" max="1.2" step="0.05" class="inspector-range" />
                 <p id="error-roofOverhang" class="parameter-error" role="status"></p>
               </div>
             </div>
-
-
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-geometry-section">
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-grid-four" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Janelas</span>
-              <span class="section-description">Tipo, tamanho e detalhes</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Janelas</span>
           </summary>
           <div class="section-fields">
             <div>
@@ -455,10 +508,10 @@
               </div>
             </div>
 
-            <div class="parameter-grid">
+            <div class="parameter-grid option-subgroup">
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-windowWidth" for="range-windowWidth">Largura</label>
+                  <label id="label-windowWidth" for="range-windowWidth">Largura (m)</label>
                   <input type="number" id="val-windowWidth" class="parameter-exact" aria-labelledby="label-windowWidth" inputmode="decimal" value="1.1" required />
                 </div>
                 <input type="range" id="range-windowWidth" data-param="windowWidth" min="0.5" max="2.4" step="0.1" class="inspector-range" />
@@ -466,7 +519,7 @@
               </div>
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-windowHeight" for="range-windowHeight">Altura</label>
+                  <label id="label-windowHeight" for="range-windowHeight">Altura (m)</label>
                   <input type="number" id="val-windowHeight" class="parameter-exact" aria-labelledby="label-windowHeight" inputmode="decimal" value="1.2" required />
                 </div>
                 <input type="range" id="range-windowHeight" data-param="windowHeight" min="0.5" max="2.0" step="0.1" class="inspector-range" />
@@ -474,14 +527,13 @@
               </div>
               <div class="parameter-field">
                 <div class="parameter-heading">
-                  <label id="label-windowFrame" for="range-windowFrame">Moldura</label>
+                  <label id="label-windowFrame" for="range-windowFrame">Moldura (m)</label>
                   <input type="number" id="val-windowFrame" class="parameter-exact" aria-labelledby="label-windowFrame" inputmode="decimal" value="0.08" required />
                 </div>
                 <input type="range" id="range-windowFrame" data-param="windowFrame" min="0.04" max="0.18" step="0.01" class="inspector-range" />
                 <p id="error-windowFrame" class="parameter-error" role="status"></p>
               </div>
             </div>
-
 
             <div class="inspector-field-stack option-subgroup" id="window-layout-options">
               <fieldset class="architecture-choice">
@@ -511,24 +563,24 @@
                 <p id="window-layout-help" class="architecture-note">Quantidade por pavimento. O espaço e os encaixes podem reduzir o total de janelas.</p>
                 <div class="facade-count-grid" id="window-facade-fields"></div>
                 <label class="parameter-toggle window-side-link">
-                  <i class="ph-bold ph-link-simple option-icon" aria-hidden="true"></i>
                   <span>Vincular laterais</span>
                   <input id="window-link-sides" type="checkbox" class="parameter-checkbox" aria-describedby="window-link-help" />
                 </label>
                 <p class="architecture-note" id="window-link-help">Ao vincular, a quantidade da esquerda é aplicada aos dois lados.</p>
               </div>
             </div>
-            <div class="toggle-grid">
+
+            <div class="toggle-stack option-subgroup">
               <label class="parameter-toggle">
-                <span class="font-medium text-slate-700">Floreiras</span>
+                <span>Floreiras</span>
                 <input type="checkbox" data-param="hasFlowerBoxes" class="parameter-checkbox" />
               </label>
               <label class="parameter-toggle">
-                <span class="font-medium text-slate-700">Luz interna</span>
+                <span>Luz interna</span>
                 <input type="checkbox" data-param="windowGlow" class="parameter-checkbox" />
               </label>
-              <label class="col-span-2 parameter-toggle">
-                <span class="font-medium text-slate-700">Cortinas e interiores</span>
+              <label class="parameter-toggle">
+                <span>Cortinas e interiores</span>
                 <input type="checkbox" data-param="hasCurtains" class="parameter-checkbox" />
               </label>
             </div>
@@ -551,11 +603,10 @@
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-geometry-section">
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-door" aria-hidden="true"></i></span>
-            <span class="section-title">Porta de entrada</span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Porta de entrada</span>
           </summary>
           <div class="section-fields">
             <p id="entrance-availability" class="architecture-note" hidden>O térreo comercial usa a vitrine como entrada.</p>
@@ -587,7 +638,7 @@
               <div class="parameter-grid">
                 <div class="parameter-field">
                   <div class="parameter-heading">
-                    <label id="label-doorWidth" for="range-doorWidth">Largura</label>
+                    <label id="label-doorWidth" for="range-doorWidth">Largura (m)</label>
                     <input type="number" id="val-doorWidth" class="parameter-exact" aria-labelledby="label-doorWidth" inputmode="decimal" value="1.3" required />
                   </div>
                   <input type="range" id="range-doorWidth" data-param="doorWidth" min="0.75" max="2.4" step="0.05" class="inspector-range" />
@@ -595,14 +646,14 @@
                 </div>
                 <div class="parameter-field">
                   <div class="parameter-heading">
-                    <label id="label-doorHeight" for="range-doorHeight">Altura</label>
+                    <label id="label-doorHeight" for="range-doorHeight">Altura (m)</label>
                     <input type="number" id="val-doorHeight" class="parameter-exact" aria-labelledby="label-doorHeight" inputmode="decimal" value="2.05" required />
                   </div>
                   <input type="range" id="range-doorHeight" data-param="doorHeight" min="1.5" max="2.75" step="0.05" class="inspector-range" />
                   <p id="error-doorHeight" class="parameter-error" role="status"></p>
                 </div>
               </div>
-              <div class="toggle-grid">
+              <div class="toggle-stack option-subgroup">
                 <label class="parameter-toggle"><span>Marquise</span><input type="checkbox" data-param="hasAwning" class="parameter-checkbox" /></label>
                 <label class="parameter-toggle"><span>Degraus de acesso</span><input type="checkbox" data-param="hasSteps" class="parameter-checkbox" /></label>
               </div>
@@ -610,14 +661,10 @@
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-geometry-section">
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-frame-corners" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Sacadas</span>
-              <span class="section-description">Disposição, profundidade e guarda-corpo</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Sacadas</span>
           </summary>
           <div class="section-fields">
             <fieldset class="architecture-choice">
@@ -660,9 +707,9 @@
               </div>
             </div>
 
-            <div class="parameter-field">
+            <div class="parameter-field option-subgroup">
               <div class="parameter-heading">
-                <label id="label-balconyDepth" for="range-balconyDepth">Profundidade da sacada</label>
+                <label id="label-balconyDepth" for="range-balconyDepth">Profundidade da sacada (m)</label>
                 <input type="number" id="val-balconyDepth" class="parameter-exact" aria-labelledby="label-balconyDepth" inputmode="decimal" value="1.1" required />
               </div>
               <input type="range" id="range-balconyDepth" data-param="balconyDepth" min="0.6" max="2.0" step="0.1" class="inspector-range" />
@@ -675,14 +722,10 @@
       </section>
 
       <section id="inspector-architecture" class="inspector-page" role="tabpanel" aria-labelledby="inspector-tab-architecture" tabindex="0" hidden>
-        <details class="inspector-section" name="inspector-architecture-section" open>
+        <details class="inspector-section" open>
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-garage" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Anexos</span>
-              <span class="section-description">Garagem, edícula ou volume secundário</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Anexos</span>
           </summary>
           <div class="section-fields architecture-fields">
             <div class="architecture-inputs" id="architecture-annex"></div>
@@ -690,14 +733,10 @@
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-architecture-section">
+        <details class="inspector-section" open>
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-stairs" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Acessos e balanço</span>
-              <span class="section-description">Alpendre, escada e avanço do segundo andar</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Acessos e balanço</span>
           </summary>
           <div class="section-fields architecture-fields">
             <div class="architecture-inputs" id="architecture-access"></div>
@@ -706,14 +745,10 @@
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-architecture-section">
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-storefront" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Fachada</span>
-              <span class="section-description">Vãos, frisos e detalhes externos</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Fachada e detalhes</span>
           </summary>
           <div class="section-fields architecture-fields">
             <div class="feature-grid" id="architecture-facade">
@@ -741,14 +776,10 @@
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-architecture-section">
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-caret-double-up" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Cobertura e terraço</span>
-              <span class="section-description">Equipamentos, jardim e pergolado</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Cobertura e terraço</span>
           </summary>
           <div class="section-fields architecture-fields">
             <div class="feature-grid" id="architecture-roof-equipment">
@@ -779,35 +810,86 @@
           </div>
         </details>
 
-        <details class="inspector-section" name="inspector-architecture-section">
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-text-aa" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Placa personalizada</span>
-              <span class="section-description">Texto, material e posição</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Placa personalizada</span>
           </summary>
           <div class="section-fields architecture-fields">
-            <div class="architecture-inputs option-subgroup" id="architecture-sign"></div>
+            <div class="architecture-inputs" id="architecture-sign"></div>
             <p class="architecture-note" id="architecture-sign-note">Até 24 caracteres. A placa cresce com o texto e se ajusta aos espaços livres da fachada ou da cobertura.</p>
           </div>
         </details>
       </section>
 
       <section id="inspector-appearance" class="inspector-page" role="tabpanel" aria-labelledby="inspector-tab-appearance" tabindex="0" hidden>
-        <details class="inspector-section" name="inspector-appearance-section" open>
+        <details class="inspector-section" open>
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-palette" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Materiais da fachada</span>
-              <span class="section-description">Textura, desgaste, perfil artístico e revestimentos por andar</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Paleta e cores</span>
           </summary>
           <div class="section-fields">
             <div>
-              <p id="label-wallTexture" class="parameter-label">Textura da fachada</p>
+              <p class="parameter-label">Paletas prontas</p>
+              <div id="palette-grid" class="grid grid-cols-2 gap-1.5">
+              </div>
+            </div>
+
+            <div class="option-subgroup">
+              <p class="parameter-label">Cores individuais</p>
+              <div class="color-rows-stack">
+                <label class="parameter-color">
+                  <input type="color" data-color="wall" class="flat-color w-7 h-7 shrink-0" />
+                  <span class="color-name">Parede</span>
+                  <span class="color-hex-readout" data-color-hex="wall">#FFFFFF</span>
+                </label>
+                <label class="parameter-color">
+                  <input type="color" data-color="accent" class="flat-color w-7 h-7 shrink-0" />
+                  <span class="color-name">Detalhes</span>
+                  <span class="color-hex-readout" data-color-hex="accent">#FFFFFF</span>
+                </label>
+                <label class="parameter-color">
+                  <input type="color" data-color="roof" class="flat-color w-7 h-7 shrink-0" />
+                  <span class="color-name">Telhado</span>
+                  <span class="color-hex-readout" data-color-hex="roof">#FFFFFF</span>
+                </label>
+                <label class="parameter-color">
+                  <input type="color" data-color="frame" class="flat-color w-7 h-7 shrink-0" />
+                  <span class="color-name">Molduras</span>
+                  <span class="color-hex-readout" data-color-hex="frame">#FFFFFF</span>
+                </label>
+                <label class="parameter-color">
+                  <input type="color" data-color="door" class="flat-color w-7 h-7 shrink-0" />
+                  <span class="color-name">Porta</span>
+                  <span class="color-hex-readout" data-color-hex="door">#FFFFFF</span>
+                </label>
+                <label class="parameter-color">
+                  <input type="color" data-color="glass" class="flat-color w-7 h-7 shrink-0" />
+                  <span class="color-name">Vidro</span>
+                  <span class="color-hex-readout" data-color-hex="glass">#FFFFFF</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="parameter-field option-subgroup">
+              <div class="parameter-heading">
+                <label id="label-glassOpacity" for="range-glassOpacity">Opacidade do vidro</label>
+                <input type="number" id="val-glassOpacity" class="parameter-exact" aria-labelledby="label-glassOpacity" inputmode="decimal" value="0.42" required />
+              </div>
+              <input type="range" id="range-glassOpacity" data-param="glassOpacity" min="0.18" max="0.85" step="0.01" class="inspector-range" />
+              <p id="error-glassOpacity" class="parameter-error" role="status"></p>
+            </div>
+          </div>
+        </details>
+
+        <details class="inspector-section" open>
+          <summary>
+            <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Materiais da fachada</span>
+          </summary>
+          <div class="section-fields">
+            <div>
+              <p id="label-wallTexture" class="parameter-label">Textura principal</p>
               <div class="option-grid" data-pill-group="wallTexture" role="group" aria-labelledby="label-wallTexture">
                 <button data-value="stucco" class="inspector-option" type="button" aria-pressed="false">Reboco</button>
                 <button data-value="brick" class="inspector-option" type="button" aria-pressed="false">Tijolinho</button>
@@ -816,22 +898,19 @@
                 <button data-value="stone" class="inspector-option" type="button" aria-pressed="false">Pedra</button>
               </div>
             </div>
-            <div id="appearance-wear">
-              <p id="facade-wear-note" class="architecture-note mb-1">Disponível com a fachada detalhada na aba Arquitetura.</p>
+
+            <div class="parameter-field option-subgroup">
+              <div class="parameter-heading">
+                <label id="label-textureStrength" for="range-textureStrength">Força da textura</label>
+                <input type="number" id="val-textureStrength" class="parameter-exact" aria-labelledby="label-textureStrength" inputmode="decimal" value="0.85" required />
+              </div>
+              <input type="range" id="range-textureStrength" data-param="textureStrength" min="0" max="1" step="0.05" class="inspector-range" />
+              <p id="error-textureStrength" class="parameter-error" role="status"></p>
             </div>
 
-            <div class="parameter-grid">
-              <div class="parameter-field">
-                <div class="parameter-heading">
-                  <label id="label-textureStrength" for="range-textureStrength">Força da textura</label>
-                  <input type="number" id="val-textureStrength" class="parameter-exact" aria-labelledby="label-textureStrength" inputmode="decimal" value="0.85" required />
-                </div>
-                <input type="range" id="range-textureStrength" data-param="textureStrength" min="0" max="1" step="0.05" class="inspector-range" />
-                <p id="error-textureStrength" class="parameter-error" role="status"></p>
-              </div>
-            </div>
             <div class="architecture-inputs option-subgroup" id="appearance-wall-materials"></div>
-            <fieldset class="architecture-inputs floor-textures">
+
+            <fieldset class="architecture-inputs floor-textures option-subgroup">
               <legend>Material por andar</legend>
               <label class="architecture-choice" for="architecture-material-floor">
                 <span>Andar</span>
@@ -844,95 +923,48 @@
             </fieldset>
           </div>
         </details>
-        <details class="inspector-section" name="inspector-appearance-section">
+
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-upload-simple" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Materiais e texturas próprias</span>
-              <span class="section-description">Importar imagens PBR (Albedo, Normal, Roughness)</span>
-            </span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Estilo artístico e desgaste</span>
+          </summary>
+          <div class="section-fields">
+            <div id="appearance-wear">
+              <p id="facade-wear-note" class="architecture-note mb-1">Desgaste da fachada disponível com vãos reais ativos na aba Estrutura.</p>
+            </div>
+          </div>
+        </details>
+
+        <details class="inspector-section">
+          <summary>
+            <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Texturas e materiais próprios</span>
           </summary>
           <div class="section-fields">
             <div id="custom-materials-host"></div>
           </div>
         </details>
-        <details class="inspector-section" name="inspector-appearance-section">
+
+        <details class="inspector-section">
           <summary>
-            <span class="section-icon"><i class="ph-bold ph-palette" aria-hidden="true"></i></span>
-            <span class="section-title">Paleta e vidro</span>
             <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
+            <span class="section-title">Terreno e lote</span>
           </summary>
           <div class="section-fields">
-            <div>
-              <p class="parameter-label">Paletas de cores</p>
-              <div id="palette-grid" class="grid grid-cols-2 gap-1.5">
-              </div>
-            </div>
-
-            <div>
-              <p class="parameter-label">Cores individuais</p>
-              <div class="grid grid-cols-2 gap-2.5">
-                <label class="parameter-color">
-                  <input type="color" data-color="wall" class="flat-color w-7 h-7 shrink-0" />
-                  <span class="font-medium text-slate-700 truncate">Parede</span>
-                </label>
-                <label class="parameter-color">
-                  <input type="color" data-color="accent" class="flat-color w-7 h-7 shrink-0" />
-                  <span class="font-medium text-slate-700 truncate">Detalhes</span>
-                </label>
-                <label class="parameter-color">
-                  <input type="color" data-color="roof" class="flat-color w-7 h-7 shrink-0" />
-                  <span class="font-medium text-slate-700 truncate">Telhado</span>
-                </label>
-                <label class="parameter-color">
-                  <input type="color" data-color="frame" class="flat-color w-7 h-7 shrink-0" />
-                  <span class="font-medium text-slate-700 truncate">Molduras</span>
-                </label>
-                <label class="parameter-color">
-                  <input type="color" data-color="door" class="flat-color w-7 h-7 shrink-0" />
-                  <span class="font-medium text-slate-700 truncate">Porta</span>
-                </label>
-                <label class="parameter-color">
-                  <input type="color" data-color="glass" class="flat-color w-7 h-7 shrink-0" />
-                  <span class="font-medium text-slate-700 truncate">Vidro</span>
-                </label>
-              </div>
-            </div>
-              <div class="parameter-field">
-                <div class="parameter-heading">
-                  <label id="label-glassOpacity" for="range-glassOpacity">Opacidade do vidro</label>
-                  <input type="number" id="val-glassOpacity" class="parameter-exact" aria-labelledby="label-glassOpacity" inputmode="decimal" value="0.42" required />
-                </div>
-                <input type="range" id="range-glassOpacity" data-param="glassOpacity" min="0.18" max="0.85" step="0.01" class="inspector-range" />
-                <p id="error-glassOpacity" class="parameter-error" role="status"></p>
-              </div>
-          </div>
-        </details>
-
-        <details class="inspector-section" name="inspector-appearance-section">
-          <summary>
-            <span class="section-icon"><i class="ph-bold ph-tree" aria-hidden="true"></i></span>
-            <span class="section-heading">
-              <span class="section-title">Terreno</span>
-              <span class="section-description">Base, vegetação e margem do lote</span>
-            </span>
-            <i class="ph-bold ph-caret-down section-caret" aria-hidden="true"></i>
-          </summary>
-          <div class="section-fields">
-            <div class="toggle-grid">
+            <div class="toggle-stack">
               <label class="parameter-toggle">
-                <span class="font-medium text-slate-700">Base e calçada</span>
+                <span>Base e calçada</span>
                 <input type="checkbox" data-param="showBase" class="parameter-checkbox" />
               </label>
               <label class="parameter-toggle">
-                <span class="font-medium text-slate-700">Vegetação</span>
+                <span>Vegetação</span>
                 <input type="checkbox" data-param="showFoliage" class="parameter-checkbox" />
               </label>
             </div>
-            <div class="parameter-field">
+            <div class="parameter-field option-subgroup">
               <div class="parameter-heading">
-                <label id="label-basePadding" for="range-basePadding">Margem do lote</label>
+                <label id="label-basePadding" for="range-basePadding">Margem do lote (m)</label>
                 <input type="number" id="val-basePadding" class="parameter-exact" aria-labelledby="label-basePadding" inputmode="decimal" value="2.2" required />
               </div>
               <input type="range" id="range-basePadding" data-param="basePadding" min="0.8" max="4.5" step="0.1" class="inspector-range" />
@@ -945,45 +977,45 @@
   </div>
 
   <!-- ==================== GLSL SHADER CODE INSPECTOR MODAL ==================== -->
-  <dialog id="glsl-modal" aria-labelledby="glsl-modal-title" class="hidden open:flex fixed inset-0 z-50 m-0 h-screen w-screen max-h-none max-w-none items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-    <div class="bg-white border border-slate-200 rounded-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+  <dialog id="glsl-modal" aria-labelledby="glsl-modal-title" class="studio-modal-backdrop hidden open:flex">
+    <div class="studio-modal-card glsl-modal-card">
+      <div class="studio-modal-header">
         <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center">
-            <i class="ph-bold ph-code text-lg"></i>
+          <div class="studio-modal-icon">
+            <i class="ph-bold ph-code text-lg" aria-hidden="true"></i>
           </div>
           <div>
-            <h3 id="glsl-modal-title" class="text-sm font-bold text-slate-900">Código Fonte GLSL</h3>
-            <p id="glsl-modal-subtitle" class="text-[11px] text-slate-500">Vertex & Fragment Shader em execução na GPU</p>
+            <h3 id="glsl-modal-title" class="studio-modal-title">Código Fonte GLSL</h3>
+            <p id="glsl-modal-subtitle" class="studio-modal-subtitle">Vertex & Fragment Shader em execução na GPU</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button id="btn-copy-glsl" class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold transition-colors">
+          <button id="btn-copy-glsl" type="button" class="studio-modal-copy-btn">
             <i class="ph ph-copy" aria-hidden="true"></i> <span id="glsl-copy-label" aria-live="polite">Copiar</span>
           </button>
-          <button id="btn-close-glsl" aria-label="Fechar código GLSL" class="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors">
-            <i class="ph-bold ph-x text-lg"></i>
+          <button id="btn-close-glsl" type="button" aria-label="Fechar código GLSL" class="about-close">
+            <i class="ph-bold ph-x" aria-hidden="true"></i>
           </button>
         </div>
       </div>
 
-      <div class="flex border-b border-slate-200 bg-slate-50 px-4 gap-2">
-        <button id="tab-frag" class="glsl-tab py-2.5 px-3 text-xs font-bold text-brand-600 border-b-2 border-brand-600">Fragment Shader (.frag)</button>
-        <button id="tab-vert" class="glsl-tab py-2.5 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent">Vertex Shader (.vert)</button>
+      <div class="glsl-tab-bar">
+        <button id="tab-frag" type="button" class="glsl-tab" aria-pressed="true">Fragment Shader (.frag)</button>
+        <button id="tab-vert" type="button" class="glsl-tab" aria-pressed="false">Vertex Shader (.vert)</button>
       </div>
 
-      <div class="flex-1 overflow-auto bg-slate-900 p-4 flat-scroll">
+      <div class="flex-1 overflow-auto bg-slate-950 p-4 flat-scroll">
         <pre id="glsl-code-display" class="font-mono text-xs leading-relaxed text-emerald-300 whitespace-pre"></pre>
       </div>
     </div>
   </dialog>
 
-  <dialog id="project-feedback-dialog" aria-labelledby="project-feedback-title" class="hidden open:flex fixed inset-0 z-50 m-0 h-screen w-screen max-h-none max-w-none items-center justify-center bg-slate-900/50 p-4">
-    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
-      <h2 id="project-feedback-title" class="text-base font-bold text-slate-900">Arquivo</h2>
-      <p id="project-feedback-summary" class="mt-1 text-sm text-slate-600"></p>
-      <ul id="project-feedback-list" class="mt-4 max-h-72 space-y-2 overflow-auto text-sm text-slate-700"></ul>
-      <button id="btn-project-feedback-close" type="button" class="mt-5 min-h-11 rounded-lg bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700">Fechar</button>
+  <dialog id="project-feedback-dialog" aria-labelledby="project-feedback-title" class="studio-modal-backdrop hidden open:flex">
+    <div class="studio-modal-card project-feedback-card">
+      <h2 id="project-feedback-title" class="studio-modal-title">Arquivo</h2>
+      <p id="project-feedback-summary" class="studio-modal-subtitle mt-1"></p>
+      <ul id="project-feedback-list" class="studio-modal-list mt-4 max-h-72 space-y-2 overflow-auto text-sm"></ul>
+      <button id="btn-project-feedback-close" type="button" class="studio-button studio-button-primary mt-5">Fechar</button>
     </div>
   </dialog>
 

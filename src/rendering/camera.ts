@@ -10,6 +10,16 @@ export interface CameraPose {
   orbit: Orbit;
 }
 
+export type CameraPreset = 'iso' | 'front' | 'side' | 'back' | 'top';
+
+const cameraPresetAngles: Record<CameraPreset, { theta: number; phi: number }> = {
+  iso: { theta: initialOrbit.theta, phi: initialOrbit.phi },
+  front: { theta: 0, phi: Math.PI * 0.41 },
+  side: { theta: Math.PI * 0.5, phi: Math.PI * 0.41 },
+  back: { theta: Math.PI, phi: Math.PI * 0.41 },
+  top: { theta: 0, phi: 0.16 },
+};
+
 export function getPortraitFramingScale(aspect: number) {
   return Math.min(2.45, Math.max(1, 0.85 / aspect));
 }
@@ -206,9 +216,16 @@ export function createCameraControls(camera: Three.PerspectiveCamera, canvas: HT
     camera.lookAt(target);
   }
 
+  function setPreset(preset: CameraPreset) {
+    const angles = cameraPresetAngles[preset];
+    desiredOrbit.theta = angles.theta;
+    desiredOrbit.phi = angles.phi;
+  }
+
   bindInput();
   return {
     frameBuilding,
+    setPreset,
     update,
     zoomIn, zoomOut, getPose, restorePose, adaptToAspect, dispose,
     setPrimaryGesture: (mode: 'orbit' | 'pan') => { primaryGesture = mode; },

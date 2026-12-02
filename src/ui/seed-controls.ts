@@ -68,8 +68,11 @@ export function bindSeedControls(actions: SeedActions) {
 
   function refresh() {
     const seed = actions.getSeed();
-    current.textContent = seed === null ? 'Modelo base' : String(seed);
+    const label = seed === null ? 'Modelo base' : String(seed);
+    current.textContent = label;
     current.title = seed === null ? 'O modelo base não usa semente' : `Semente ${seed}`;
+    const summaryPreview = document.getElementById('seed-summary-preview');
+    if (summaryPreview) summaryPreview.textContent = label;
     copyButton.disabled = seed === null;
     if (seed !== null) remember(seed);
   }

@@ -12,6 +12,7 @@ interface EntranceSurroundings {
   awningCeiling: number;
   hasPorch: boolean;
   hasGroundDeck: boolean;
+  foundationFrontProjection?: number;
   angles?: readonly number[];
   openState?: ArticulationState;
 }
@@ -116,7 +117,9 @@ export function buildDoor(context: BuildingContext, doorCenterX: number, baseY: 
   if (parameters.hasArchitecturalDetails) buildDoorSconces(context, doorGroup, dimensions);
   if (parameters.hasAwning && !surroundings.hasPorch) buildDoorAwning(context, doorGroup, dimensions, surroundings.awningCeiling);
   if (parameters.hasSteps && !surroundings.hasPorch && baseY > 0.12) {
-    const firstStepEdge = frontZ + (surroundings.hasGroundDeck ? parameters.balconyDepth - 0.12 : 0);
+    const groundDeckOffset = surroundings.hasGroundDeck ? parameters.balconyDepth - 0.12 : 0;
+    const foundationOffset = surroundings.foundationFrontProjection ?? 0;
+    const firstStepEdge = frontZ + Math.max(groundDeckOffset, foundationOffset);
     buildDoorSteps(context, doorCenterX, baseY, firstStepEdge, doorWidth);
   }
 }

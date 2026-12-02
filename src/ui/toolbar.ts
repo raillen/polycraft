@@ -1,5 +1,6 @@
 import type { ExportFormat } from '../export/studio-export';
 import type { ViewportSettings } from '../model/settings';
+import type { CameraPreset } from '../rendering/camera';
 import { bindActionPopover } from './action-popover';
 import { elementById, requireElement } from './elements';
 
@@ -9,8 +10,13 @@ interface ToolbarActions {
   zoomIn: () => void;
   zoomOut: () => void;
   resetCamera: () => void;
+  setCameraPreset: (preset: CameraPreset) => void;
   resetParameters: () => void;
   randomize: () => void;
+  undo: () => void;
+  redo: () => void;
+  canUndo: () => boolean;
+  canRedo: () => boolean;
   loadFile: (file: File) => Promise<void>;
   validateProject: () => void;
   openDiagnostics: () => void;
@@ -25,6 +31,8 @@ const viewportToggles = [
   { identifier: 'btn-day-night', setting: 'isNight' },
 ] as const;
 
+const cameraPresets = ['iso', 'front', 'side', 'back', 'top'] as const satisfies readonly CameraPreset[];
+
 export function bindToolbar(actions: ToolbarActions) {
   const buttons = [
     ['btn-zoom-in', actions.zoomIn],
@@ -32,9 +40,11 @@ export function bindToolbar(actions: ToolbarActions) {
     ['btn-cam-reset', actions.resetCamera],
     ['btn-reset-params', actions.resetParameters],
     ['btn-randomize', actions.randomize],
-    ['btn-capture-png', () => { void actions.exportFile('png'); }],
+    ['btn-undo', actions.undo],
+    ['btn-redo', actions.redo],
   ] as const;
   for (const [identifier, action] of buttons) elementById(identifier).addEventListener('click', action);
+  document.getElementById('btn-capture-png')?.addEventListener('click', () => { void actions.exportFile('png'); });
 
   for (const { identifier, setting } of viewportToggles) {
     elementById(identifier).addEventListener('click', () => {
@@ -42,18 +52,40 @@ export function bindToolbar(actions: ToolbarActions) {
       refresh();
     });
   }
+
+  bindCameraMenu(actions.setCameraPreset);
   bindFileMenu(actions.loadFile, actions.validateProject, actions.openDiagnostics, actions.exportFile);
+
+  const undoButton = requireElement('#btn-undo', HTMLButtonElement);
+  const redoButton = requireElement('#btn-redo', HTMLButtonElement);
 
   function refresh() {
     const viewport = actions.getViewport();
+    document.documentElement.classList.toggle('dark', viewport.isNight);
     for (const { identifier, setting } of viewportToggles) {
       elementById(identifier).setAttribute('aria-pressed', String(viewport[setting]));
     }
     elementById('diagnostics-legend').hidden = !viewport.showDiagnostics;
-    elementById('icon-day-night').className = viewport.isNight ? 'ph-bold ph-moon' : 'ph-bold ph-sun';
+    elementById('icon-day-night').className = viewport.isNight ? 'ph-bold ph-moon text-amber-300' : 'ph-bold ph-sun text-amber-500';
+    undoButton.disabled = !actions.canUndo();
+    redoButton.disabled = !actions.canRedo();
   }
   refresh();
   return refresh;
+}
+
+function bindCameraMenu(setCameraPreset: (preset: CameraPreset) => void) {
+  const trigger = document.getElementById('btn-camera-menu');
+  const popover = document.getElementById('camera-popover');
+  if (!trigger || !popover) return;
+  const close = bindActionPopover(trigger, popover);
+  for (const preset of cameraPresets) {
+    const button = document.getElementById(`btn-cam-${preset}`);
+    button?.addEventListener('click', () => {
+      setCameraPreset(preset);
+      close(true);
+    });
+  }
 }
 
 function bindFileMenu(

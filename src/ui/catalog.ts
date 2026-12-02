@@ -45,6 +45,11 @@ export function bindCatalog(activatePreset: (preset: PresetName) => void) {
     const category = getCategoryForPreset(activePreset);
     if (shownCategory !== category.identifier) {
       models.replaceChildren(...category.presets.map(createPresetButton));
+      const countElement = document.getElementById('preset-count');
+      if (countElement) {
+        const count = category.presets.length;
+        countElement.textContent = count === 1 ? '1 variação' : `${count} variações`;
+      }
       shownCategory = category.identifier;
     }
     selector.value = category.identifier;
@@ -58,7 +63,9 @@ export function bindCatalog(activatePreset: (preset: PresetName) => void) {
 function populateCategorySelector(selector: HTMLSelectElement) {
   for (const category of assetCategories) {
     const isPlanned = category.status === 'planned';
-    const label = isPlanned ? `${category.name} (em breve)` : category.name;
+    const label = category.status === 'planned'
+      ? `${category.name} (planejado)`
+      : `${category.name} (${category.presets.length} ${category.presets.length === 1 ? 'modelo' : 'modelos'})`;
     const option = new Option(label, category.identifier);
     option.disabled = isPlanned;
     selector.append(option);

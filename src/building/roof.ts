@@ -8,13 +8,20 @@ import { buildSolarPanels } from './solar-panels';
 import { createBeveledBox, createHipRoofGeometry } from './geometry';
 import type { BuildingContext } from './parts';
 import { createConvexHipRoof, getChamferedRoofOutline } from './polygon-roof';
-import { createConcaveHipRoof } from './concave-roof';
+import { createConcaveHipRoof, createConcaveHipRoofFromOutline } from './concave-roof';
 import type { ConcaveRoofType } from './concave-roof';
+import { createPlanRingGeometry, createPlanSlabGeometry, getFoundationPlan, getHousePlanOutline } from './foundation';
+import type { FoundationPlan } from './foundation';
 
 export function buildRoof(context: BuildingContext, width: number, depth: number, roofBaseY: number, architecture: ArchitectureOptions) {
   const { parameters } = context;
   const roof = { width, depth, roofBaseY, height: parameters.roofHeight, overhang: parameters.roofOverhang };
-  const surface = roofBuilders[parameters.roofType](context, roof);
+  const foundationPlan = getFoundationPlan(parameters, architecture);
+  const surface = foundationPlan.shape !== 'rectangle'
+    ? (parameters.roofType === 'flat'
+        ? buildShapedFlatRoof(context, roof, foundationPlan)
+        : buildShapedConcaveRoof(context, roof, foundationPlan))
+    : roofBuilders[parameters.roofType](context, roof);
   const { accessoryBaseY } = surface;
   const sampleRoof = 'sample' in surface ? surface.sample
     : createRoofSurface(context.buildingGroup, surface.faces, roofBaseY + roof.height + 2);
@@ -44,6 +51,72 @@ const roofBuilders = {
   hipT: (context: BuildingContext, roof: RoofDimensions) => buildConcaveRoof(context, roof, 'hipT'),
   hipU: (context: BuildingContext, roof: RoofDimensions) => buildConcaveRoof(context, roof, 'hipU'),
 };
+
+function buildShapedConcaveRoof(
+  context: BuildingContext,
+  { overhang, height, roofBaseY }: RoofDimensions,
+  plan: FoundationPlan,
+) {
+  const { addPart, buildingGroup, materials } = context;
+  const outline = getHousePlanOutline(plan, overhang);
+  const { geometry, sample } = createConcaveHipRoofFromOutline(outline, height);
+  // Roof fascia apron extends 0.10m downward, seating flush onto top wall height roofBaseY.
+  const accessoryBaseY = roofBaseY + 0.1;
+  addPart(buildingGroup, geometry, materials.roof, [0, accessoryBaseY, 0], undefined, 'ConcaveHipRoof', true, 0.72);
+  const sampleRoof: SampleRoofSurface = (x, z) => {
+    const contact = sample(x, z);
+    return contact && { ...contact, height: contact.height + accessoryBaseY };
+  };
+  sampleRoof.coversFootprint = sample.coversFootprint;
+  return { accessoryBaseY, sample: sampleRoof };
+}
+
+function buildShapedFlatRoof(
+  context: BuildingContext,
+  { roofBaseY, height: roofHeight, overhang }: RoofDimensions,
+  plan: FoundationPlan,
+) {
+  const { addPart, materials, buildingGroup } = context;
+  const parapetHeight = Math.max(0.28, Math.min(0.85, roofHeight));
+  const parapetThickness = flatRoofParapetThickness;
+
+  addPart(
+    buildingGroup,
+    createPlanSlabGeometry(plan, overhang, 0.18, 0.025),
+    materials.roof,
+    [0, roofBaseY + 0.09, 0],
+    [0, 0, 0],
+    'RoofSlab',
+  );
+  addPart(
+    buildingGroup,
+    createPlanRingGeometry(plan, overhang, parapetThickness, parapetHeight, 0.02),
+    materials.roof,
+    [0, roofBaseY + parapetHeight / 2 + 0.1, 0],
+    [0, 0, 0],
+    'ParapetRing',
+  );
+  addPart(
+    buildingGroup,
+    createPlanRingGeometry(plan, overhang + 0.02, parapetThickness + 0.04, 0.045, 0.008),
+    materials.metal,
+    [0, roofBaseY + parapetHeight + 0.11, 0],
+    [0, 0, 0],
+    'CopingRing',
+    false,
+  );
+  const deck = addPart(
+    buildingGroup,
+    createPlanSlabGeometry(plan, overhang - parapetThickness, 0.1, 0.01),
+    materials.roofDeck,
+    [0, roofBaseY + 0.15, 0],
+    [0, 0, 0],
+    'RoofDeck',
+    false,
+  );
+  const accessoryBaseY = roofBaseY + 0.2;
+  return { accessoryBaseY, faces: [deck] };
+}
 
 function buildConcaveRoof(
   context: BuildingContext, { width, depth, overhang, height, roofBaseY }: RoofDimensions, type: ConcaveRoofType,

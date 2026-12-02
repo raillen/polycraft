@@ -1,4 +1,4 @@
-import { getArchitectureOptions } from '../model/architecture';
+import { getArchitectureOptions, resolveHouseShape } from '../model/architecture';
 import type { BuildingParameters } from '../model/parameters';
 import { elementById, requireElement } from './elements';
 
@@ -12,10 +12,11 @@ export function bindParameterAvailability() {
 
   return (parameters: BuildingParameters) => {
     const architecture = getArchitectureOptions(parameters.architecture);
+    const houseShape = resolveHouseShape(parameters);
     entrance.disabled = architecture.hasCommercialGroundFloor;
     entranceNote.hidden = !architecture.hasCommercialGroundFloor;
     setDisabled(porchControls, architecture.hasPorch);
-    setDisabled(setback, parameters.floors < 2);
+    setDisabled(setback, parameters.floors < 2 || houseShape !== 'rectangle');
     setDisabled(flatRoofControls, parameters.roofType !== 'flat');
     setDisabled(terrainControls, !parameters.showBase);
   };

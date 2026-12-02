@@ -6,9 +6,6 @@ import '@fontsource/jetbrains-mono/latin-400.css';
 import '@fontsource/jetbrains-mono/latin-500.css';
 import '@phosphor-icons/web/regular/style.css';
 import '@phosphor-icons/web/bold/style.css';
-import './styles.css';
-import './ui/workspace.css';
-import './ui/inspector.css';
 
 import { Box3 } from 'three';
 import { appVersion, appVersionLabel } from './app-version';
@@ -78,8 +75,20 @@ async function startStudio(showToast: ShowToast) {
 
   let building = presentBuilding(viewport.rebuild(state.parameters, state.shader, state.viewport));
   let refreshSeedControls = () => {};
+  let refreshToolbarRef = () => {};
+  const maxHistoryEntries = 30;
+  const undoStack: StudioState[] = [];
+  const redoStack: StudioState[] = [];
 
-  function applyBuildingState(nextState: StudioState, validateGeometry = false) {
+  function cloneStudioSnapshot(source: StudioState): StudioState {
+    return structuredClone(source);
+  }
+
+  function applyBuildingState(
+    nextState: StudioState,
+    validateGeometry = false,
+    historyMode: 'record' | 'skip' = 'record',
+  ) {
     const previousState = state;
     try {
       const rebuilt = viewport.rebuild(nextState.parameters, nextState.shader, nextState.viewport);
@@ -87,9 +96,15 @@ async function startStudio(showToast: ShowToast) {
         const report = validateGeometryGroup(rebuilt.buildingGroup);
         if (!report.valid) throw new Error(report.issues.map(issue => issue.message).join(' '));
       }
+      if (historyMode === 'record') {
+        undoStack.push(cloneStudioSnapshot(previousState));
+        if (undoStack.length > maxHistoryEntries) undoStack.shift();
+        redoStack.length = 0;
+      }
       building = presentBuilding(rebuilt);
       state = nextState;
       refreshSeedControls();
+      refreshToolbarRef();
       return true;
     } catch (error) {
       console.error('Erro ao gerar asset 3D:', error);
@@ -138,7 +153,7 @@ async function startStudio(showToast: ShowToast) {
     const settings = { ...state.viewport, [setting]: !state.viewport[setting] };
     const nextState = { ...state, viewport: settings };
     if (setting === 'wireframe' || setting === 'isNight') {
-      applyBuildingState(nextState);
+      applyBuildingState(nextState, false, 'skip');
     } else {
       viewport.applyViewportSettings(settings);
       if (setting === 'showDiagnostics') refreshDiagnosticInspector(viewport.getDiagnosticEntries());
@@ -271,12 +286,53 @@ async function startStudio(showToast: ShowToast) {
     exportFile,
   });
 
+  function performUndo() {
+    const previous = undoStack.pop();
+    if (!previous) return;
+    redoStack.push(cloneStudioSnapshot(state));
+    if (applyBuildingState(previous, false, 'skip')) {
+      refreshInspector();
+      refreshShaderControls();
+      refreshToolbar();
+    }
+  }
+
+  function performRedo() {
+    const next = redoStack.pop();
+    if (!next) return;
+    undoStack.push(cloneStudioSnapshot(state));
+    if (applyBuildingState(next, false, 'skip')) {
+      refreshInspector();
+      refreshShaderControls();
+      refreshToolbar();
+    }
+  }
+
+  window.addEventListener('keydown', event => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const target = event.target;
+    if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (key === 'z' && !event.shiftKey) {
+      if (undoStack.length === 0) return;
+      event.preventDefault();
+      performUndo();
+    } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+      if (redoStack.length === 0) return;
+      event.preventDefault();
+      performRedo();
+    }
+  });
+
   const refreshToolbar = bindToolbar({
     getViewport: () => state.viewport,
     toggleViewport,
     zoomIn: viewport.cameraControls.zoomIn,
     zoomOut: viewport.cameraControls.zoomOut,
     resetCamera: () => frameCurrentBuilding(),
+    setCameraPreset: preset => viewport.cameraControls.setPreset(preset),
     resetParameters: () => {
       void viewportLoading.run('Restaurando parâmetros…', () => {
         if (!loadPreset(state.activePreset, false)) return;
@@ -294,11 +350,16 @@ async function startStudio(showToast: ShowToast) {
         showToast(`Nova variação gerada com a seed ${state.seed}.`);
       });
     },
+    undo: performUndo,
+    redo: performRedo,
+    canUndo: () => undoStack.length > 0,
+    canRedo: () => redoStack.length > 0,
     loadFile,
     validateProject,
     openDiagnostics: diagnosticsModal.open,
     exportFile,
   });
+  refreshToolbarRef = refreshToolbar;
 
   refreshSeedControls = bindSeedControls({
     getSeed: () => state.seed,

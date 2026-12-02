@@ -3,10 +3,12 @@ import { defaultSignText } from './signs';
 import type { SignPlacement, SignStyle } from './signs';
 
 export type AnnexSide = 'none' | 'left' | 'right';
+export type FoundationShape = 'rectangle' | 'lShape' | 'tShape' | 'uShape';
 export type WeatheringLevel = 'clean' | 'light' | 'strong';
 export type InheritableWeatheringLevel = 'inherit' | WeatheringLevel;
 
 export interface ArchitectureOptions {
+  foundationShape: FoundationShape;
   annexSide: AnnexSide;
   annexUse: 'garage' | 'outbuilding' | 'secondary' | 'sunroom' | 'carport';
   garageDoor: 'slatted' | 'tilt' | 'raised' | 'open';
@@ -55,6 +57,7 @@ export interface ArchitectureOptions {
 }
 
 const architectureDefaults: Readonly<ArchitectureOptions> = {
+  foundationShape: 'rectangle',
   annexSide: 'none',
   annexUse: 'garage',
   garageDoor: 'slatted',
@@ -121,6 +124,55 @@ export function setArchitectureOption<Name extends keyof ArchitectureOptions>(
   if (value === architectureDefaults[name]) delete overrides[name];
   else overrides[name] = value;
   return Object.keys(overrides).length ? { ...baseParameters, architecture: overrides } : baseParameters;
+}
+
+export function resolveHouseShape(
+  parameters: Pick<BuildingParameters, 'roofType' | 'architecture'>,
+): FoundationShape {
+  const explicit = parameters.architecture?.foundationShape;
+  if (explicit && explicit !== 'rectangle') return explicit;
+  if (parameters.roofType === 'hipL') return 'lShape';
+  if (parameters.roofType === 'hipT') return 'tShape';
+  if (parameters.roofType === 'hipU') return 'uShape';
+  return 'rectangle';
+}
+
+export function getMatchingRoofForShape(
+  shape: FoundationShape,
+  currentRoof: BuildingParameters['roofType'],
+): BuildingParameters['roofType'] {
+  if (shape === 'lShape') return 'hipL';
+  if (shape === 'tShape') return 'hipT';
+  if (shape === 'uShape') return 'hipU';
+  if (currentRoof === 'hipL' || currentRoof === 'hipT' || currentRoof === 'hipU') return 'hip';
+  return currentRoof;
+}
+
+export function syncParametersForFoundationShape(
+  parameters: BuildingParameters,
+  shape: FoundationShape,
+): BuildingParameters {
+  const withShape = setArchitectureOption(parameters, 'foundationShape', shape);
+  const nextRoof = getMatchingRoofForShape(shape, withShape.roofType);
+  const nextRoofHeight = shape !== 'rectangle' && withShape.roofType === 'flat' && withShape.roofHeight < 1.1
+    ? 1.5
+    : withShape.roofHeight;
+  return { ...withShape, roofType: nextRoof, roofHeight: nextRoofHeight };
+}
+
+export function syncParametersForRoofType(
+  parameters: BuildingParameters,
+  roofType: BuildingParameters['roofType'],
+): BuildingParameters {
+  const nextRoofHeight = (roofType === 'hipL' || roofType === 'hipT' || roofType === 'hipU')
+    && parameters.roofType === 'flat' && parameters.roofHeight < 1.1
+    ? 1.5
+    : parameters.roofHeight;
+  const updated: BuildingParameters = { ...parameters, roofType, roofHeight: nextRoofHeight };
+  if (roofType === 'hipL') return setArchitectureOption(updated, 'foundationShape', 'lShape');
+  if (roofType === 'hipT') return setArchitectureOption(updated, 'foundationShape', 'tShape');
+  if (roofType === 'hipU') return setArchitectureOption(updated, 'foundationShape', 'uShape');
+  return updated;
 }
 
 export function setFloorWallTexture(

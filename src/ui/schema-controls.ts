@@ -50,7 +50,6 @@ export function renderFamilyControls(container: HTMLElement, schema: FamilySchem
       const label = document.createElement('label');
       label.className = 'parameter-toggle';
       const text = document.createElement('span');
-      text.className = 'font-medium text-slate-700';
       text.textContent = control.label;
       const input = document.createElement('input');
       input.type = 'checkbox';
@@ -75,10 +74,13 @@ export function renderFamilyControls(container: HTMLElement, schema: FamilySchem
         section.className = 'inspector-section family-group';
         section.open = true;
         const summary = document.createElement('summary');
+        const caret = document.createElement('i');
+        caret.className = 'ph-bold ph-caret-down section-caret';
+        caret.setAttribute('aria-hidden', 'true');
         const title = document.createElement('span');
         title.className = 'section-title';
         title.textContent = groupName;
-        summary.append(title);
+        summary.append(caret, title);
         fields = document.createElement('div');
         fields.className = 'section-fields';
         section.append(summary, fields);

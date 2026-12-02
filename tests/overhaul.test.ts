@@ -167,9 +167,9 @@ test('retroPs1 shader mode builds valid ShaderMaterial and round-trips through r
   try {
     const wall = materials.createMaterial('#dde5ea', { textureKey: 'stucco', slot: 'wall' });
     assert.ok(wall instanceof Three.ShaderMaterial);
-    assert.ok(wall.uniforms.materialColor);
-    assert.ok(wall.vertexShader.includes('snapGrid'));
-    assert.ok(wall.fragmentShader.includes('ps1Bayer4'));
+    assert.ok(wall.uniforms.uMaterialColor);
+    assert.ok(wall.vertexShader.includes('uSnapResolution'));
+    assert.ok(wall.fragmentShader.includes('getPs1DitherOffset'));
   } finally {
     materials.dispose();
     environment.dispose();

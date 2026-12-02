@@ -103,6 +103,7 @@ const architectureBooleanKeys = [
 ] as const;
 
 const architectureChoices = {
+  foundationShape: ['rectangle', 'lShape', 'tShape', 'uShape'],
   annexSide: ['none', 'left', 'right'],
   annexUse: ['garage', 'outbuilding', 'secondary', 'sunroom', 'carport'],
   garageDoor: ['slatted', 'tilt', 'raised', 'open'],

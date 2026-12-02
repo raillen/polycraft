@@ -18,6 +18,7 @@ import { shaderDefinitions } from './shaders';
 import { createSsaoController } from './postprocessing';
 import type { PostprocessingController } from './postprocessing';
 import { bakeTriplanarMaterials } from './triplanar-bake';
+import { getPs1PixelRatio } from './ps1-material';
 
 const qualityProfiles = {
   performance: { pixelRatio: 1, ssaoKernelSize: 16, ssaoScale: 0.5 },
@@ -117,10 +118,12 @@ export function createViewport(
       environment = nextEnvironment;
     }
 
+    const wasPs1 = currentBuilding?.shader.mode === 'retroPs1';
     currentBuilding = { parameters, geometry, materials, shader };
     scene.add(geometry.buildingGroup, geometry.smokeGroup);
     applyViewportSettings(nextViewport);
-    if (renderQualityChanged) applyRenderQuality();
+    const isPs1 = shader.mode === 'retroPs1';
+    if (renderQualityChanged || wasPs1 !== isPs1) applyRenderQuality();
     lighting.update(shader.sunAngle, viewport.isNight);
     syncPostprocessing(shader, nextViewport);
     return geometry;
@@ -146,7 +149,15 @@ export function createViewport(
 
   function applyRenderQuality() {
     const profile = qualityProfiles[viewport.renderQuality];
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatio));
+    const isPs1 = currentBuilding?.shader.mode === 'retroPs1';
+    if (isPs1) {
+      const height = Math.max(256, wrapper.clientHeight);
+      renderer.setPixelRatio(getPs1PixelRatio(height));
+      canvas.style.imageRendering = 'pixelated';
+    } else {
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, profile.pixelRatio));
+      canvas.style.imageRendering = '';
+    }
     postprocessing?.setQuality(profile.ssaoKernelSize, profile.ssaoScale);
     resize();
   }
@@ -231,6 +242,9 @@ export function createViewport(
   function resize() {
     const width = Math.max(1, wrapper.clientWidth);
     const height = Math.max(1, wrapper.clientHeight);
+    if (currentBuilding?.shader.mode === 'retroPs1') {
+      renderer.setPixelRatio(getPs1PixelRatio(height));
+    }
     const previousAspect = camera.aspect;
     camera.aspect = width / height;
     if (currentBuilding) cameraControls.adaptToAspect(previousAspect);
@@ -251,6 +265,13 @@ export function createViewport(
     cameraControls.update(deltaSeconds, viewport.autoRotate);
 
     if (currentBuilding) {
+      if (currentBuilding.shader.mode === 'retroPs1') {
+        const orbitRadius = cameraControls.getPose().orbit.radius;
+        currentBuilding.materials.setPs1FogRange(
+          Math.max(14, orbitRadius * 1.18),
+          Math.max(40, orbitRadius * 3.15),
+        );
+      }
       currentBuilding.materials.updateAnimationTime(clock.elapsedTime);
       animateSmoke(currentBuilding.geometry.smokePuffs, clock.elapsedTime, deltaSeconds);
     }

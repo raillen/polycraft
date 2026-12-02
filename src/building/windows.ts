@@ -37,7 +37,7 @@ function createWallGroup(buildingGroup: Three.Group, wall: ReturnType<typeof get
   return wallGroup;
 }
 
-function buildSingleWindow(
+export function buildSingleWindow(
   context: BuildingContext,
   parent: Three.Group,
   window: WindowPlacement,

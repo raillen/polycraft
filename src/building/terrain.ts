@@ -1,6 +1,8 @@
 import * as Three from 'three';
 import type { ArchitectureOptions } from '../model/architecture';
 import { getPorchStepCount, porchDepth, porchStepDepth } from './facade-clearances';
+import { getFoundationPlan } from './foundation';
+import type { FoundationPlan } from './foundation';
 import { getAnnexDimensions } from './placement';
 import { createBeveledBox } from './geometry';
 import type { BuildingContext } from './parts';
@@ -11,6 +13,15 @@ import type { StairPlan } from './stair-layout';
 export function buildTerrain(context: BuildingContext, architecture: ArchitectureOptions, stair?: StairPlan) {
   const { parameters: { width, depth, basePadding, hasArchitecturalDetails, showFoliage, foundationHeight } } = context;
   const annex = architecture.annexSide !== 'none' ? getAnnexDimensions(context.parameters, architecture) : null;
+  const foundationPlan = getFoundationPlan(context.parameters, architecture);
+  const foundationLateralExtra = Math.max(
+    Math.abs(foundationPlan.bounds.minX) - width / 2,
+    Math.abs(foundationPlan.bounds.maxX) - width / 2,
+  );
+  const foundationLongitudinalExtra = Math.max(
+    Math.abs(foundationPlan.bounds.minZ) - depth / 2,
+    Math.abs(foundationPlan.bounds.maxZ) - depth / 2,
+  );
   const routePoints = stair?.route ? [
     ...stair.route.platforms.map(({ center }) => center),
     ...stair.route.treads.map(({ center }) => center),
@@ -18,15 +29,25 @@ export function buildTerrain(context: BuildingContext, architecture: Architectur
   const stairEdge = stair ? Math.max(Math.abs(stair.centerX), ...routePoints.map(([x]) => Math.abs(x))) + stairWidth / 2 + 0.4 : 0;
   const bottomLanding = stair?.route ? Math.max(...routePoints.map(([, z]) => Math.abs(z))) + stairWidth / 2 + 0.7
     : stair ? Math.abs(stair.lowerZ + stair.direction * 0.92) + 0.7 : 0;
-  const lateralPadding = Math.max(basePadding, annex ? annex.width + 0.65 : 0, stairEdge - width / 2);
+  const lateralPadding = Math.max(
+    basePadding,
+    annex ? annex.width + 0.65 : 0,
+    stairEdge - width / 2,
+    foundationPlan.shape !== 'rectangle' ? foundationLateralExtra + 1.45 : 0,
+  );
   const porchRun = architecture.hasPorch ? porchDepth + getPorchStepCount(foundationHeight) * porchStepDepth : 0;
-  const longitudinalPadding = Math.max(basePadding, porchRun ? porchRun + 1.38 : 0, architecture.pergola === 'yard' ? 3.05 : 0,
-    bottomLanding - depth / 2);
+  const longitudinalPadding = Math.max(
+    basePadding,
+    porchRun ? porchRun + 1.38 : 0,
+    architecture.pergola === 'yard' ? 3.05 : 0,
+    bottomLanding - depth / 2,
+    foundationPlan.shape !== 'rectangle' ? foundationLongitudinalExtra + 1.55 : 0,
+  );
   const lot = { width: width + lateralPadding * 2, depth: depth + longitudinalPadding * 2 };
   buildLot(context, lot);
-  buildFrontPath(context, lot, architecture.hasCommercialGroundFloor, porchRun);
+  buildFrontPath(context, lot, architecture.hasCommercialGroundFloor, porchRun, foundationPlan.entranceFrontProjection);
   if (hasArchitecturalDetails && basePadding >= 1.5) buildCornerPosts(context, lot);
-  if (showFoliage) buildFoliage(context, architecture, lateralPadding, longitudinalPadding, stair);
+  if (showFoliage) buildFoliage(context, architecture, lateralPadding, longitudinalPadding, foundationPlan, stair);
 }
 
 interface LotDimensions {
@@ -42,11 +63,20 @@ function buildLot(context: BuildingContext, { width: lotWidth, depth: lotDepth }
   addPart(buildingGroup, createBeveledBox(lotWidth, 0.1, 0.52, 0.02), materials.pavement, [0, 0.02, lotDepth / 2 - 0.26], [0, 0, 0], 'FrontSidewalk', true, 0.65);
 }
 
-function buildFrontPath(context: BuildingContext, { depth: lotDepth }: LotDimensions, isCommercial: boolean, porchRun: number) {
+function buildFrontPath(
+  context: BuildingContext,
+  { depth: lotDepth }: LotDimensions,
+  isCommercial: boolean,
+  porchRun: number,
+  foundationFrontProjection = 0,
+) {
   const { addPart, materials, buildingGroup, parameters } = context;
   const doorCenterX = isCommercial ? 0
     : getDoorCenterX(parameters.width, parameters.doorWidth, parameters.doorPosition);
-  const pathStartZ = parameters.depth / 2 + (porchRun ? porchRun + 0.18 : 0.55);
+  const pathStartZ = parameters.depth / 2 + Math.max(
+    porchRun ? porchRun + 0.18 : 0.55,
+    foundationFrontProjection > 0 ? foundationFrontProjection + 0.65 : 0,
+  );
   const pathEndZ = lotDepth / 2 - 0.58;
   const pathLength = Math.max(0.4, pathEndZ - pathStartZ);
   const stoneCount = Math.max(2, Math.round(pathLength / 0.55));
@@ -77,7 +107,7 @@ function buildCornerPosts(context: BuildingContext, { width: lotWidth, depth: lo
 }
 
 function buildFoliage(context: BuildingContext, architecture: ArchitectureOptions,
-  lateralPadding: number, longitudinalPadding: number, stair?: StairPlan,
+  lateralPadding: number, longitudinalPadding: number, foundationPlan: FoundationPlan, stair?: StairPlan,
 ) {
   const { addPart, materials, buildingGroup, parameters: { width, depth } } = context;
   const treeSpots = [
@@ -90,6 +120,7 @@ function buildFoliage(context: BuildingContext, architecture: ArchitectureOption
   treeSpots.forEach((spot, decorationIndex) => {
     const side = spot.x < 0 ? 'left' : 'right';
     if (architecture.annexSide === side || stair?.side === side) return;
+    if (foundationPlan.overlapsPoint(spot.x, spot.z, 0.72)) return;
     const plantGroup = new Three.Group();
     plantGroup.position.set(spot.x, 0, spot.z);
     plantGroup.scale.setScalar(spot.scale);

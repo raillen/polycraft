@@ -24,10 +24,7 @@ const sliders = [
   { setting: 'sunAngle', identifier: 'sun-angle', format: (value: number) => `${value}°` },
 ] as const;
 
-const shaderSelected = 'shader-opt-btn flex items-center gap-2 p-2 rounded-xl border border-brand-500 bg-brand-50 text-brand-700 text-left transition-all';
-const shaderAvailable = 'shader-opt-btn flex items-center gap-2 p-2 rounded-xl border border-slate-200 hover:border-slate-300 bg-white text-slate-700 text-left transition-all';
-const tabSelected = 'glsl-tab py-2.5 px-3 text-xs font-bold text-brand-600 border-b-2 border-brand-600';
-const tabAvailable = 'glsl-tab py-2.5 px-3 text-xs font-semibold text-slate-500 hover:text-slate-800 border-b-2 border-transparent';
+const rimSupportedModes = new Set<ShaderMode>(['toon', 'comic', 'clay', 'blueprint', 'holo', 'xray', 'sketch', 'dither']);
 
 export function bindShaderControls(actions: ShaderActions) {
   const closePopover = bindActionPopover(elementById('btn-shader-menu'), elementById('shader-popover'),
@@ -63,12 +60,15 @@ function bindShaderOptions(actions: ShaderActions) {
     elementById('active-shader-label').textContent = definition.name;
     elementById('ctrl-cel-bands').hidden = mode !== 'toon' && mode !== 'comic';
     elementById('ctrl-outline-width').hidden = !definition.usesOutline;
+    const rimControl = document.getElementById('ctrl-rim-power');
+    if (rimControl) rimControl.hidden = !rimSupportedModes.has(mode);
+    const ps1Note = document.getElementById('ctrl-ps1-spec');
+    if (ps1Note) ps1Note.hidden = mode !== 'retroPs1';
     const ambientOcclusionControl = elementById('ctrl-ambient-occlusion');
     ambientOcclusionControl.hidden = !definition.supportsSsao;
     ambientOcclusionControl.style.display = definition.supportsSsao ? '' : 'none';
     for (const entry of buttons) {
       const selected = entry.mode === mode;
-      entry.button.className = selected ? shaderSelected : shaderAvailable;
       entry.button.setAttribute('aria-pressed', String(selected));
     }
   }
@@ -84,20 +84,19 @@ function createShaderButton(mode: ShaderMode) {
   const definition = shaderDefinitions[mode];
   const button = document.createElement('button');
   button.type = 'button';
+  button.className = 'shader-opt-btn';
   button.dataset.shaderId = mode;
+  button.title = definition.subtitle;
   const icon = document.createElement('i');
-  icon.className = `ph-bold ${definition.icon} text-base shrink-0`;
+  icon.className = `ph-bold ${definition.icon} shader-opt-icon`;
   icon.setAttribute('aria-hidden', 'true');
-  const description = document.createElement('div');
-  description.className = 'min-w-0';
-  const title = document.createElement('div');
-  title.className = 'text-xs font-bold truncate';
+  const title = document.createElement('span');
+  title.className = 'shader-opt-title';
   title.textContent = definition.name;
-  const subtitle = document.createElement('div');
-  subtitle.className = 'text-[10px] opacity-75 truncate';
-  subtitle.textContent = definition.subtitle;
-  description.append(title, subtitle);
-  button.append(icon, description);
+  const check = document.createElement('i');
+  check.className = 'ph-bold ph-check shader-opt-check';
+  check.setAttribute('aria-hidden', 'true');
+  button.append(icon, title, check);
   return button;
 }
 
@@ -158,7 +157,6 @@ function bindSourceInspector(actions: ShaderActions, closePopover: () => void) {
       : definition[stage].trim();
     copyLabel.textContent = 'Copiar';
     for (const tab of tabs) {
-      tab.button.className = tab.stage === stage ? tabSelected : tabAvailable;
       tab.button.setAttribute('aria-pressed', String(tab.stage === stage));
       if (tab.button instanceof HTMLButtonElement) tab.button.disabled = Boolean(nativeMaterial);
     }
