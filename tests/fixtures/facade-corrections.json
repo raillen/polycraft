@@ -54,8 +54,8 @@
     "cartoonTownhouse": {
       "parts": 405,
       "triangles": 9824,
-      "geometryHash": "eca151c8449309b45dee820e317453d1536ac3bdb5712f2b1ea725028403a169",
-      "preservedGeometryHash": "4527ad0557d6dd7a5c5b804d49d3ba421cce644eb029c8ced2c6f1b540891c66",
+      "geometryHash": "133d83fc68a8797562930ad341162796aafe2988008df756fb9db325eb360f2f",
+      "preservedGeometryHash": "aa474010b20cd0321ad03a55a5bd7024b9cf84ed349d65cff43267a5fdc618b5",
       "changedObjects": [
         "Awning",
         "AwningCorbel",
@@ -74,6 +74,8 @@
         "FlowerBush",
         "FlowerDot",
         "FlowerSoil",
+        "GutterL",
+        "GutterR",
         "InteriorCeiling",
         "InteriorFloor",
         "WallPanel",

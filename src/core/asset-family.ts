@@ -39,6 +39,18 @@ export function resolveAssetFamily(parameters: BuildingParameters): AssetFamily 
   return family;
 }
 
+export function getAssetFamilyById(familyId: string): AssetFamily | undefined {
+  return families.find(candidate => candidate.id === familyId);
+}
+
+export function resolveAssetFamilyById(familyId: string): AssetFamily {
+  const family = getAssetFamilyById(familyId);
+  if (!family) {
+    throw new Error(`Família de arquétipo desconhecida: ${familyId}`);
+  }
+  return family;
+}
+
 export function listAssetFamilies(): readonly AssetFamily[] {
   return [...families];
 }

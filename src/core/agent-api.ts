@@ -21,12 +21,38 @@ import { hiveDefaults, normalizeHive } from '../model/hive';
 import { mushroomDefaults, normalizeMushroom } from '../model/mushroom-house';
 import { copyPreset, isPresetName } from '../model/presets';
 import type { PresetName } from '../model/presets';
-import { randomizeStudioFromSeed } from '../model/randomize';
 import { parseStudioDocument, serializeRecipeDocument } from '../model/recipe-document';
+import { buildRecipeV2FromState, detectSpecializedFamilies, migrateV1ToV2 } from '../model/recipe-migration';
+import { isFamilyId } from '../model/recipe-v2';
+import type { FamilyId } from '../model/recipe-v2';
 import { createInitialState } from '../model/studio';
 import type { StudioState } from '../model/studio';
 import type { BuildingParameters } from '../model/parameters';
 import type { ShaderSettings } from '../model/settings';
+import { componentDescriptorRegistry, validateComponentParameters } from '../components/registry';
+import { randomizeStudioWithLocks, resolveEffectiveSchema } from './effective-schema';
+import { buildBuildingPlan, findSurfaceInPlan } from './plan-builder';
+import {
+  applyArchitecturalStyleNonDestructively,
+  applyArtisticProfile,
+  architecturalStyleRegistry,
+  artisticProfileRegistry,
+  familyDescriptorRegistry,
+  listAllDesignRegistries,
+  structuralArchetypeRegistry,
+  typologyRegistry,
+} from './registries';
+import {
+  analyzeSceneSpatialConflicts,
+  analyzeSceneSupportGraph,
+  resolveSpatialConflictsTransactional,
+} from './spatial-solver';
+import {
+  clipOpeningToBoundary,
+  createSurfaceFrame,
+  projectPointOntoSurface,
+  sampleSurface,
+} from './surface-engine';
 
 export interface CommandSpec {
   id: string;
@@ -66,6 +92,28 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'export.obj', description: 'Serializa a malha OBJ.', input: '{}' },
   { id: 'viewport.screenshot', description: 'Captura PNG da viewport (disponível no cliente com WebGL).', input: '{ format?: "png" | "jpeg" }' },
   { id: 'schema.list', description: 'Schemas de controle por família.', input: '{}' },
+  { id: 'schema.effective', description: 'Retorna o schema efetivo serializável (sem callbacks) para a família e arquétipo atuais.', input: '{}' },
+  { id: 'locks.list', description: 'Lista os caminhos bloqueados contra sobrescrita em randomização e troca de estilo.', input: '{}' },
+  { id: 'locks.set', description: 'Define, adiciona ou remove caminhos bloqueados (lockedPaths).', input: '{ paths: string[], mode?: "replace" | "add" | "remove" }' },
+  { id: 'recipe.migrate', description: 'Migra uma receita V1/legada para RecipeDocumentV2 discriminada com detecção de ambiguidade.', input: '{ document?: unknown, preferredFamilyId?: string }' },
+  { id: 'recipe.v2.export', description: 'Serializa a sessão atual como RecipeDocumentV2 discriminada.', input: '{}' },
+  { id: 'family.describe', description: 'Descreve uma ou todas as famílias registradas explicitamente.', input: '{ family?: string }' },
+  { id: 'design.list', description: 'Lista registries de famílias, tipologias, arquétipos estruturais, estilos arquitetônicos e perfis artísticos.', input: '{}' },
+  { id: 'design.describe', description: 'Descreve uma entrada específica em um dos registries de design.', input: '{ axis: "family" | "typology" | "archetype" | "style" | "profile", id: string }' },
+  { id: 'design.apply', description: 'Aplica estilo arquitetônico (com validação de compatibilidade e locks) e/ou perfil artístico.', input: '{ architecturalStyleId?: string, artisticProfileId?: string }' },
+  { id: 'building.plan', description: 'Gera e retorna o BuildingPlan intermediário serializável (independente de Three.js).', input: '{}' },
+  { id: 'surface.list', description: 'Lista superfícies do BuildingPlan atual com filtro opcional por role ou pavimento.', input: '{ role?: string, floorIndex?: number }' },
+  { id: 'surface.inspect', description: 'Inspeciona uma superfície específica pelo identificador semântico estável.', input: '{ id: string }' },
+  { id: 'surface.sample', description: 'Amostra posição, normal, tangente e bitangente em (u, v) de uma superfície do plano.', input: '{ id: string, u: number, v: number }' },
+  { id: 'surface.frame', description: 'Constrói frame ortonormal rígido (rigidScale [1,1,1]) e escala métrica real em (u, v).', input: '{ id: string, u: number, v: number }' },
+  { id: 'surface.project', description: 'Projeta um ponto 3D na superfície do plano e informa distância e pertinência à fronteira.', input: '{ id: string, point: [number, number, number] }' },
+  { id: 'surface.clipOpening', description: 'Recorta ou reposiciona uma abertura para caber na fronteira finita da superfície.', input: '{ id: string, uCenter: number, vCenter: number, widthMeters: number, heightMeters: number, clearanceMeters?: number }' },
+  { id: 'component.list', description: 'Lista os componentes paramétricos registrados (filtro opcional por category).', input: '{ category?: string }' },
+  { id: 'component.describe', description: 'Descreve contrato, parâmetros, articulação e estilos compatíveis de um componente.', input: '{ id: string }' },
+  { id: 'component.validate', description: 'Valida um conjunto de parâmetros para um componente paramétrico registrado.', input: '{ id: string, values: Record<string, unknown> }' },
+  { id: 'spatial.conflicts', description: 'Analisa conflitos espaciais OBB (SAT) e contatos autorizados na cena atual.', input: '{}' },
+  { id: 'spatial.supports', description: 'Constrói e valida o grafo de suporte estrutural da cena atual.', input: '{}' },
+  { id: 'spatial.resolve', description: 'Executa resolução transacional de conflitos espaciais respeitando lockedPaths.', input: '{ apply?: boolean, maxIterations?: number }' },
   { id: 'family.control.set', description: 'Aplica um controle declarado no schema da família.', input: '{ family: string, control: string, value: unknown }' },
 ];
 
@@ -90,6 +138,13 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
   let state: StudioState = createInitialState(initialPreset);
   let building = generate(state.parameters);
+  let lockedPaths: string[] = [];
+  let activeArchitecturalStyleId: string | undefined;
+
+  function resolveActiveFamilyId(parameters: BuildingParameters): FamilyId {
+    const specialized = detectSpecializedFamilies(parameters);
+    return specialized[0] ?? 'rectangularBuilding';
+  }
 
   function generate(parameters: BuildingParameters) {
     const generated = generateBuilding(parameters, false, () => new Three.MeshBasicMaterial());
@@ -163,6 +218,7 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
           return { ok: false, errors: [{ code: 'preset.invalid', message: 'Preset inválido.' }] };
         }
         commit({ ...state, activePreset: preset, documentName: preset, seed: null, isVariation: false, parameters: copyPreset(preset) });
+        activeArchitecturalStyleId = undefined;
         return { ok: true, result: state };
       }
       case 'parameters.set': {
@@ -281,12 +337,12 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 1 || seed > 4_294_967_295) {
           return { ok: false, errors: [{ code: 'seed.invalid', message: 'Seed inválida.' }] };
         }
-        commit(randomizeStudioFromSeed(state, seed));
+        commit(randomizeStudioWithLocks(state, seed, lockedPaths));
         return { ok: true, result: state };
       }
       case 'seed.randomize': {
         const seed = typeof data.seed === 'number' ? data.seed : Math.floor(Math.random() * 4_294_967_296);
-        commit(randomizeStudioFromSeed(state, seed));
+        commit(randomizeStudioWithLocks(state, seed, lockedPaths));
         return { ok: true, result: state };
       }
       case 'scene.graph':
@@ -351,6 +407,346 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
       }
       case 'schema.list':
         return { ok: true, result: familySchemas };
+      case 'schema.effective': {
+        const familyId = resolveActiveFamilyId(state.parameters);
+        return { ok: true, result: resolveEffectiveSchema(familyId, state.parameters, lockedPaths) };
+      }
+      case 'locks.list':
+        return { ok: true, result: [...lockedPaths] };
+      case 'locks.set': {
+        if (!Array.isArray(data.paths) || !data.paths.every((entry) => typeof entry === 'string' && /^[a-zA-Z0-9_./*-]{1,160}$/.test(entry))) {
+          return { ok: false, errors: [{ code: 'locks.invalid', message: 'Informe paths como lista de caminhos válidos.' }] };
+        }
+        const mode = data.mode ?? 'replace';
+        if (mode !== 'replace' && mode !== 'add' && mode !== 'remove') {
+          return { ok: false, errors: [{ code: 'locks.mode.invalid', message: 'Modo deve ser "replace", "add" ou "remove".' }] };
+        }
+        const incoming = data.paths as string[];
+        if (mode === 'replace') {
+          lockedPaths = [...new Set(incoming)];
+        } else if (mode === 'add') {
+          lockedPaths = [...new Set([...lockedPaths, ...incoming])];
+        } else {
+          const removeSet = new Set(incoming);
+          lockedPaths = lockedPaths.filter((entry) => !removeSet.has(entry));
+        }
+        return { ok: true, result: [...lockedPaths] };
+      }
+      case 'recipe.migrate': {
+        const sourceDocument =
+          data.document !== undefined
+            ? data.document
+            : serializeRecipeDocument(state.parameters, state.shader, {
+                name: state.documentName,
+                basePreset: state.activePreset,
+                seed: state.seed,
+              });
+        const preferredFamilyId = data.preferredFamilyId;
+        if (preferredFamilyId !== undefined && !isFamilyId(preferredFamilyId)) {
+          return { ok: false, errors: [{ code: 'recipe.family.invalid', message: 'preferredFamilyId inválido.' }] };
+        }
+        const migrated = migrateV1ToV2(sourceDocument, {
+          ...(preferredFamilyId ? { preferredFamilyId } : {}),
+          lockedPaths,
+        });
+        if (!migrated.ok) {
+          return {
+            ok: false,
+            errors: migrated.errors.map((error) => ({ code: error.code, message: error.message })),
+          };
+        }
+        return { ok: true, result: { recipe: migrated.data, warnings: migrated.warnings } };
+      }
+      case 'recipe.v2.export': {
+        const built = buildRecipeV2FromState(state.parameters, state.shader, {
+          name: state.documentName,
+          basePreset: state.activePreset,
+          seed: state.seed,
+          lockedPaths,
+          architecturalStyleId: activeArchitecturalStyleId,
+        });
+        if (!built.ok) {
+          return {
+            ok: false,
+            errors: built.errors.map((error) => ({ code: error.code, message: error.message })),
+          };
+        }
+        return { ok: true, result: built.data };
+      }
+      case 'family.describe': {
+        if (data.family === undefined) {
+          return { ok: true, result: familyDescriptorRegistry.list() };
+        }
+        if (typeof data.family !== 'string' || !isFamilyId(data.family)) {
+          return { ok: false, errors: [{ code: 'family.unknown', message: `Família desconhecida: ${String(data.family)}` }] };
+        }
+        return { ok: true, result: familyDescriptorRegistry.require(data.family) };
+      }
+      case 'design.list':
+        return { ok: true, result: listAllDesignRegistries() };
+      case 'design.describe': {
+        const axis = data.axis;
+        const entryId = data.id;
+        if (typeof axis !== 'string' || typeof entryId !== 'string') {
+          return { ok: false, errors: [{ code: 'design.invalid', message: 'Informe axis e id válidos.' }] };
+        }
+        const registryMap = {
+          family: familyDescriptorRegistry,
+          typology: typologyRegistry,
+          archetype: structuralArchetypeRegistry,
+          style: architecturalStyleRegistry,
+          profile: artisticProfileRegistry,
+        } as const;
+        if (!(axis in registryMap)) {
+          return { ok: false, errors: [{ code: 'design.axis.unknown', message: `Eixo de design desconhecido: ${axis}` }] };
+        }
+        const entry = registryMap[axis as keyof typeof registryMap].get(entryId);
+        if (!entry) {
+          return { ok: false, errors: [{ code: 'design.notFound', message: `Entrada "${entryId}" não encontrada em "${axis}".` }] };
+        }
+        return { ok: true, result: entry };
+      }
+      case 'design.apply': {
+        const styleId = data.architecturalStyleId;
+        const profileId = data.artisticProfileId;
+        if (styleId === undefined && profileId === undefined) {
+          return {
+            ok: false,
+            errors: [{ code: 'design.empty', message: 'Informe architecturalStyleId e/ou artisticProfileId.' }],
+          };
+        }
+        let nextParameters = state.parameters;
+        let nextShader = state.shader;
+        let appliedFields: readonly string[] = [];
+        let preservedLockedFields: readonly string[] = [];
+        let preservedAuthorialOverrides: readonly string[] = [];
+
+        if (styleId !== undefined) {
+          if (typeof styleId !== 'string') {
+            return { ok: false, errors: [{ code: 'design.style.invalid', message: 'architecturalStyleId deve ser string.' }] };
+          }
+          const familyId = resolveActiveFamilyId(state.parameters);
+          const styled = applyArchitecturalStyleNonDestructively(state.parameters, familyId, styleId, lockedPaths);
+          if (!styled.ok) {
+            return { ok: false, errors: [{ code: styled.code, message: styled.message }] };
+          }
+          nextParameters = styled.parameters;
+          appliedFields = styled.appliedFields;
+          preservedLockedFields = styled.preservedLockedFields;
+          preservedAuthorialOverrides = styled.preservedAuthorialOverrides;
+        }
+
+        if (profileId !== undefined) {
+          if (typeof profileId !== 'string') {
+            return { ok: false, errors: [{ code: 'design.profile.invalid', message: 'artisticProfileId deve ser string.' }] };
+          }
+          const profiled = applyArtisticProfile(state.shader, profileId);
+          if (!profiled.ok) {
+            return { ok: false, errors: [{ code: profiled.code, message: profiled.message }] };
+          }
+          nextShader = profiled.shader;
+        }
+
+        const parsed = parseStudioDocument(serializeRecipeDocument(nextParameters, nextShader));
+        if (!parsed.ok) {
+          return {
+            ok: false,
+            errors: parsed.errors.map((error) => ({ code: error.code, message: error.message })),
+          };
+        }
+
+        if (nextParameters !== state.parameters) {
+          commit({ ...state, parameters: parsed.data.params, shader: parsed.data.shader });
+        } else {
+          state = { ...state, shader: parsed.data.shader };
+        }
+        if (typeof styleId === 'string') {
+          activeArchitecturalStyleId = styleId;
+        }
+        return {
+          ok: true,
+          result: {
+            architecturalStyleId: activeArchitecturalStyleId ?? null,
+            shaderMode: state.shader.mode,
+            appliedFields,
+            preservedLockedFields,
+            preservedAuthorialOverrides,
+          },
+        };
+      }
+      case 'building.plan': {
+        const familyId = resolveActiveFamilyId(state.parameters);
+        return { ok: true, result: buildBuildingPlan(state.parameters, { familyId }) };
+      }
+      case 'surface.list': {
+        const familyId = resolveActiveFamilyId(state.parameters);
+        const plan = buildBuildingPlan(state.parameters, { familyId });
+        const roleFilter = typeof data.role === 'string' ? data.role : undefined;
+        const floorFilter = typeof data.floorIndex === 'number' ? data.floorIndex : undefined;
+        const filtered = plan.surfaces.filter((surface) => {
+          if (roleFilter !== undefined && surface.role !== roleFilter) return false;
+          if (floorFilter !== undefined && surface.floorIndex !== floorFilter) return false;
+          return true;
+        });
+        return { ok: true, result: filtered };
+      }
+      case 'surface.inspect': {
+        if (typeof data.id !== 'string' || data.id.length === 0) {
+          return { ok: false, errors: [{ code: 'surface.invalid', message: 'Informe um id de superfície válido.' }] };
+        }
+        const familyId = resolveActiveFamilyId(state.parameters);
+        const plan = buildBuildingPlan(state.parameters, { familyId });
+        const surface = findSurfaceInPlan(plan, data.id);
+        if (!surface) {
+          return { ok: false, errors: [{ code: 'surface.notFound', message: `Superfície ausente no plano: ${data.id}` }] };
+        }
+        const openings = plan.openings.filter((opening) => opening.surfaceId === surface.id);
+        const components = plan.components.filter((component) => component.hostSurfaceId === surface.id);
+        const supportsOnSurface = plan.supports.filter(
+          (edge) => edge.supportedId === surface.id || edge.supporterId === surface.id,
+        );
+        return {
+          ok: true,
+          result: {
+            surface,
+            openings,
+            components,
+            supports: supportsOnSurface,
+          },
+        };
+      }
+      case 'surface.sample':
+      case 'surface.frame': {
+        if (typeof data.id !== 'string' || data.id.length === 0) {
+          return { ok: false, errors: [{ code: 'surface.invalid', message: 'Informe um id de superfície válido.' }] };
+        }
+        if (typeof data.u !== 'number' || typeof data.v !== 'number' || !Number.isFinite(data.u) || !Number.isFinite(data.v)) {
+          return { ok: false, errors: [{ code: 'surface.uv.invalid', message: 'Coordenadas u e v devem ser números finitos.' }] };
+        }
+        const familyId = resolveActiveFamilyId(state.parameters);
+        const plan = buildBuildingPlan(state.parameters, { familyId });
+        const surface = findSurfaceInPlan(plan, data.id);
+        if (!surface) {
+          return { ok: false, errors: [{ code: 'surface.notFound', message: `Superfície ausente no plano: ${data.id}` }] };
+        }
+        const result = id === 'surface.sample'
+          ? sampleSurface(surface, data.u, data.v)
+          : createSurfaceFrame(surface, data.u, data.v);
+        return { ok: true, result };
+      }
+      case 'surface.project': {
+        if (typeof data.id !== 'string' || data.id.length === 0) {
+          return { ok: false, errors: [{ code: 'surface.invalid', message: 'Informe um id de superfície válido.' }] };
+        }
+        const rawPoint = data.point;
+        if (
+          !Array.isArray(rawPoint) ||
+          rawPoint.length !== 3 ||
+          !rawPoint.every((coord): coord is number => typeof coord === 'number' && Number.isFinite(coord))
+        ) {
+          return { ok: false, errors: [{ code: 'surface.point.invalid', message: 'Informe point como [x, y, z] finito.' }] };
+        }
+        const familyId = resolveActiveFamilyId(state.parameters);
+        const plan = buildBuildingPlan(state.parameters, { familyId });
+        const surface = findSurfaceInPlan(plan, data.id);
+        if (!surface) {
+          return { ok: false, errors: [{ code: 'surface.notFound', message: `Superfície ausente no plano: ${data.id}` }] };
+        }
+        return { ok: true, result: projectPointOntoSurface(surface, [rawPoint[0]!, rawPoint[1]!, rawPoint[2]!]) };
+      }
+      case 'surface.clipOpening': {
+        if (typeof data.id !== 'string' || data.id.length === 0) {
+          return { ok: false, errors: [{ code: 'surface.invalid', message: 'Informe um id de superfície válido.' }] };
+        }
+        const { uCenter, vCenter, widthMeters, heightMeters, clearanceMeters, minimumWidthMeters, minimumHeightMeters } = data;
+        if (
+          typeof uCenter !== 'number' || !Number.isFinite(uCenter) ||
+          typeof vCenter !== 'number' || !Number.isFinite(vCenter) ||
+          typeof widthMeters !== 'number' || !Number.isFinite(widthMeters) || widthMeters <= 0 ||
+          typeof heightMeters !== 'number' || !Number.isFinite(heightMeters) || heightMeters <= 0
+        ) {
+          return { ok: false, errors: [{ code: 'surface.opening.invalid', message: 'Informe uCenter, vCenter, widthMeters (>0) e heightMeters (>0) finitos.' }] };
+        }
+        const familyId = resolveActiveFamilyId(state.parameters);
+        const plan = buildBuildingPlan(state.parameters, { familyId });
+        const surface = findSurfaceInPlan(plan, data.id);
+        if (!surface) {
+          return { ok: false, errors: [{ code: 'surface.notFound', message: `Superfície ausente no plano: ${data.id}` }] };
+        }
+        return {
+          ok: true,
+          result: clipOpeningToBoundary(surface, {
+            uCenter,
+            vCenter,
+            widthMeters,
+            heightMeters,
+            ...(typeof clearanceMeters === 'number' && Number.isFinite(clearanceMeters) ? { clearanceMeters } : {}),
+            ...(typeof minimumWidthMeters === 'number' && Number.isFinite(minimumWidthMeters) ? { minimumWidthMeters } : {}),
+            ...(typeof minimumHeightMeters === 'number' && Number.isFinite(minimumHeightMeters) ? { minimumHeightMeters } : {}),
+          }),
+        };
+      }
+      case 'component.list': {
+        const category = typeof data.category === 'string' ? data.category : undefined;
+        const all = componentDescriptorRegistry.list();
+        return {
+          ok: true,
+          result: category ? all.filter((entry) => entry.category === category) : all,
+        };
+      }
+      case 'component.describe': {
+        if (typeof data.id !== 'string' || data.id.length === 0) {
+          return { ok: false, errors: [{ code: 'component.invalid', message: 'Informe um id de componente válido.' }] };
+        }
+        const descriptor = componentDescriptorRegistry.get(data.id);
+        if (!descriptor) {
+          return { ok: false, errors: [{ code: 'component.unknown', message: `Componente desconhecido: ${data.id}` }] };
+        }
+        return { ok: true, result: descriptor };
+      }
+      case 'component.validate': {
+        if (typeof data.id !== 'string' || data.id.length === 0) {
+          return { ok: false, errors: [{ code: 'component.invalid', message: 'Informe um id de componente válido.' }] };
+        }
+        if (!isRecord(data.values)) {
+          return { ok: false, errors: [{ code: 'component.values.invalid', message: 'Informe values como objeto de parâmetros.' }] };
+        }
+        const outcome = validateComponentParameters(data.id, data.values);
+        if (!outcome.ok) {
+          return {
+            ok: false,
+            result: outcome,
+            errors: outcome.errors.map((error) => ({ code: error.code, message: error.message })),
+          };
+        }
+        return { ok: true, result: outcome };
+      }
+      case 'spatial.conflicts':
+        return { ok: true, result: analyzeSceneSpatialConflicts(building.buildingGroup) };
+      case 'spatial.supports':
+        return { ok: true, result: analyzeSceneSupportGraph(building.buildingGroup) };
+      case 'spatial.resolve': {
+        const shouldApply = data.apply !== false;
+        const maxIterations = typeof data.maxIterations === 'number' && Number.isInteger(data.maxIterations)
+          ? data.maxIterations
+          : undefined;
+        const outcome = resolveSpatialConflictsTransactional(state.parameters, {
+          lockedPaths,
+          ...(maxIterations !== undefined ? { maxIterations } : {}),
+        });
+        if (!outcome.ok) {
+          return {
+            ok: false,
+            result: outcome,
+            errors: outcome.remainingDiagnostics.map((diag) => ({ code: diag.code, message: diag.message })),
+          };
+        }
+        if (shouldApply && outcome.appliedPatches.length > 0) {
+          const applied = runCommand('parameters.set', { parameters: outcome.parameters });
+          if (!applied.ok) return applied;
+        }
+        return { ok: true, result: outcome };
+      }
       case 'family.control.set': {
         const schema = typeof data.family === 'string' ? familySchemas[data.family] : undefined;
         const control = schema?.controls.find(candidate => candidate.id === data.control);

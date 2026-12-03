@@ -62,9 +62,23 @@ Refatorar para **geradores por família com núcleo e componentes compartilhados
 - [x] **Incremento 4:** sub-seeds por subsistema ligados aos randomizadores (estrutura, fachada, cobertura, props, desgaste).
 - [x] **Incremento 5:** UI data-driven — schemas de família (`src/families/schemas.ts`) + renderizador genérico (`src/ui/schema-controls.ts`); chalé e cogumelo renderizados por schema.
 - [x] Schemas de família prontos para alimentar o registro de comandos da Prioridade 0.
-- [ ] Alinhar o registro de comandos da Prioridade 0 aos schemas de família (depende da P0).
+- [x] Alinhar o registro de comandos da Prioridade 0 aos schemas de família e ao schema efetivo serializável (`schema.list`, `schema.effective`, `family.control.set`).
 
-**Aceite inicial:** os 6 modelos atuais geram geometria idêntica (hashes preservados) através de famílias; uma família nova pode ser adicionada sem tocar no núcleo nem nas outras famílias; a UI de uma família é renderizada a partir do schema.
+**Aceite inicial:** os modelos atuais geram geometria idêntica (hashes preservados) através de famílias; uma família nova pode ser adicionada sem tocar no núcleo nem nas outras famílias; a UI de uma família é renderizada a partir do schema.
+
+## Transformação arquitetônica modular (Fases R0–R22)
+
+**Especificação completa:** [docs/spec/README.md](docs/spec/README.md) · **Plano de fases e aceite G1–G9:** [docs/spec/10-roadmap-testes-e-aceite.md](docs/spec/10-roadmap-testes-e-aceite.md)
+
+- [x] **R0 — Baseline técnico dos 10 presets:** fingerprint determinístico (`src/core/geometry-fingerprint.ts`), captura automatizada (`scripts/capture-baseline.ts`), fixture congelada (`tests/fixtures/baseline-r0.json`), regressão (`tests/baseline-r0.test.ts`), baseline de desempenho atualizado para 10 presets e [relatório R0](docs/spec/relatorios/R0-baseline.md) com reconciliação da auditoria `AU01–AU15`.
+- [x] **R1 — Receita V2 discriminada e migrações:** `src/model/recipe-v2.ts`, `src/model/recipe-migration.ts`, detecção explícita de ambiguidade (`recipe.ambiguousFamily`), roundtrip V1↔V2 preservando os 10 hashes da R0, comandos `recipe.migrate` e `recipe.v2.export` e [relatório R1](docs/spec/relatorios/R1-recipe-v2.md).
+- [x] **R2 — Registries explícitos (tipologia, arquétipo, estilo arquitetônico, perfil artístico):** `src/core/registries.ts`, `resolveAssetFamilyById`, troca não destrutiva de estilo respeitando `lockedPaths` e overrides autorais, comandos `family.describe`, `design.list`, `design.describe` e `design.apply` e [relatório R2](docs/spec/relatorios/R2-registries.md).
+- [x] **R3 — Schema efetivo único serializável e locks de randomização:** `src/core/effective-schema.ts` (zero callbacks no schema JSON), proteção de `lockedPaths` em `seed.apply`/`seed.randomize`/`design.apply`, comandos `schema.effective`, `locks.list` e `locks.set` e [relatório R3](docs/spec/relatorios/R3-effective-schema.md).
+- [x] **R4 — `BuildingPlan` intermediário serializável:** `src/core/building-plan.ts` e `src/core/plan-builder.ts` (independentes de Three.js/DOM) cobrindo os 10 presets e os pilotos (Casa Terraço, Casa-cogumelo com `rigidMount`, Casa-colmeia com orientação `+Z` preservada), comandos `building.plan`, `surface.list` e `surface.inspect` e [relatório R4](docs/spec/relatorios/R4-building-plan.md).
+- [x] **R5 — Motor de superfícies, frames rígidos e recorte de aberturas:** `src/core/surface-engine.ts` (`sampleSurface`, `createSurfaceFrame` com `rigidScale: [1,1,1]`, `projectPointOntoSurface`, `createOffsetSurface`, `clipOpeningToBoundary`), comandos `surface.sample`, `surface.frame`, `surface.project` e `surface.clipOpening` e [relatório R5](docs/spec/relatorios/R5-surface-engine.md).
+- [x] **R6 — Contratos tipados e catálogo de componentes paramétricos:** `src/components/contracts.ts`, `src/components/registry.ts` (13 componentes reutilizáveis multiestilo + `validateComponentParameters`), comandos `component.list`, `component.describe` e `component.validate` e [relatório R6](docs/spec/relatorios/R6-components.md).
+- [x] **R7 — Solver de colisões OBB (SAT), grafo de suporte e correção de calhas:** `src/core/spatial-solver.ts` (5 classificações SAT, grafo de suporte com detecção de ciclos isolados e órfãos, resolução transacional respeitando `lockedPaths`), correção de `GutterL`/`GutterR` em `src/building/roof.ts` (0 peças flutuantes nos 10 presets), comandos `spatial.conflicts`, `spatial.supports` e `spatial.resolve` e [relatório R7](docs/spec/relatorios/R7-spatial-solver.md).
+- [ ] **R8–R22 — Próximas fases:** personalização por pavimento/superfície/componente/instância (R8), piloto Taverna fantástica F08 (R9), materiais/estilos/LOD/performance/interoperabilidade e expansão de catálogo (R10–R22).
 
 ## Base implementada
 

@@ -211,7 +211,7 @@ function buildSkylight(context: BuildingContext, { positionX, positionZ }: RoofP
 
 function buildGableRoof(context: BuildingContext, roof: RoofDimensions) {
   const shell = buildGableShell(context, roof, roof.roofBaseY, roof.height);
-  addGableGutters(context, roof, roof.roofBaseY, shell.angle);
+  addGableGutters(context, roof, shell.eaveEdgeX, shell.eaveEdgeY);
   addChaletRoofDetails(context, roof, roof.roofBaseY, roof.height);
   return { accessoryBaseY: roof.roofBaseY + roof.height * 0.55, faces: [shell.leftSlope, shell.rightSlope] };
 }
@@ -222,7 +222,7 @@ function buildAFrameRoof(context: BuildingContext, roof: RoofDimensions) {
   const baseY = Math.max(parameters.foundationHeight, roof.roofBaseY - parameters.floorHeight);
   const height = roof.roofBaseY + roof.height - baseY;
   const shell = buildGableShell(context, roof, baseY, height);
-  addGableGutters(context, roof, baseY, shell.angle);
+  addGableGutters(context, roof, shell.eaveEdgeX, shell.eaveEdgeY);
   addChaletRoofDetails(context, roof, baseY, height);
   return { accessoryBaseY: baseY + height * 0.55, faces: [shell.leftSlope, shell.rightSlope] };
 }
@@ -250,15 +250,19 @@ function buildGableShell(context: BuildingContext, { width, depth, overhang }: R
   const leftSlope = addPart(buildingGroup, plateGeometry, materials.roof, [-plateX, plateY, 0], [0, 0, angle], 'GableSlopeL', true, 0.72);
   const rightSlope = addPart(buildingGroup, plateGeometry, materials.roof, [plateX, plateY, 0], [0, 0, -angle], 'GableSlopeR', true, 0.72);
 
+  // Extremidade real do beiral da água inclinada para ancorar calhas sem folga horizontal.
+  const eaveEdgeX = plateX + (slopeLength / 2) * Math.cos(angle);
+  const eaveEdgeY = plateY - (slopeLength / 2) * Math.sin(angle);
+
   addPart(buildingGroup, createBeveledBox(0.26, 0.24, depth + overhang * 2 + 0.08, 0.03), materials.frame, [0, baseY + height + 0.11, 0], [0, 0, 0], 'RoofRidge');
-  return { leftSlope, rightSlope, angle };
+  return { leftSlope, rightSlope, angle, eaveEdgeX, eaveEdgeY };
 }
 
-function addGableGutters(context: BuildingContext, { width, depth, overhang }: RoofDimensions, baseY: number, angle: number) {
+function addGableGutters(context: BuildingContext, { depth, overhang }: RoofDimensions, eaveEdgeX: number, eaveEdgeY: number) {
   const { addPart, materials, buildingGroup, parameters } = context;
   if (!parameters.hasArchitecturalDetails) return;
-  const eaveX = width / 2 + overhang + 0.04;
-  const eaveY = baseY - Math.sin(angle) * overhang + 0.02;
+  const eaveX = eaveEdgeX + 0.03;
+  const eaveY = eaveEdgeY - 0.02;
   addPart(buildingGroup, createBeveledBox(0.11, 0.09, depth + overhang * 2 + 0.04, 0.015), materials.darkMetal, [-eaveX, eaveY, 0], [0, 0, 0], 'GutterL', false);
   addPart(buildingGroup, createBeveledBox(0.11, 0.09, depth + overhang * 2 + 0.04, 0.015), materials.darkMetal, [eaveX, eaveY, 0], [0, 0, 0], 'GutterR', false);
 }

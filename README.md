@@ -141,8 +141,9 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 
 ## Documentação
 
+- [Especificação arquitetônica modular (R0–R22)](docs/spec/README.md) reúne os 118 documentos técnicos (auditoria, contratos de receita V2, registries, BuildingPlan, catálogo de 60 imóveis, 45 estilos, componentes paramétricos e relatórios de fase em [docs/spec/relatorios/](docs/spec/relatorios/R0-baseline.md)).
 - [Pendências ativas](docs/pendencias.md) reúne o backlog acionável, com a próxima construção, materiais, exportação, desempenho e validação.
-- [Agent control, API e MCP](docs/agent-api-mcp.md) é o plano da Prioridade 0: comandos para code agent, introspecção geométrica, API pública e MCP.
+- [Agent control, API e MCP](docs/agent-api-mcp.md) é o plano da Prioridade 0: comandos para code agent, introspecção geométrica, API pública e MCP (inclui `recipe.migrate`, `recipe.v2.export`, `family.describe`, `design.list`, `design.describe`, `design.apply`, `schema.effective`, `locks.list`, `locks.set`, `building.plan`, `surface.*`, `component.*` e `spatial.*`).
 - [Arquitetura por camadas](docs/arquitetura-camadas.md) é o plano da Prioridade 1: núcleo, componentes, famílias, sub-seeds e UI data-driven.
 - [Linha de base geométrica](docs/geometria-fase-1.md) registra as correções verificadas, as métricas de referência e a compatibilidade dos presets.
 - [AGENTS.md](AGENTS.md) contém as normas de implementação e o catálogo de skills locais.
@@ -151,7 +152,7 @@ As categorias, os nomes e os modelos disponíveis são definidos no [catálogo](
 - [Arquivo do roadmap anterior](docs/roadmap-arquivo-2026-11-29.md) preserva a versão anterior do documento.
 - [CHANGELOG.md](CHANGELOG.md) registra alterações entregues.
 - [Contrato das receitas JSON](docs/receitas-json.md) descreve versões, migração, seed e validação.
-- [Linha de base de desempenho](docs/performance-baseline.md) registra a medição de reconstrução por preset.
+- [Linha de base de desempenho](docs/performance-baseline.md) registra a medição de reconstrução dos 10 presets (Fase R0).
 - [Catálogo de expansão procedural](docs/props/README.md) reúne 138 famílias planejadas de natureza, props, infraestrutura, mobiliário, veículos e ambientes, com prioridades, instruções, diagramas e referências. A lista de acompanhamento está no [roadmap de props e ambientes](docs/roadmap-props-ambientes.md); não representa categorias já disponíveis no editor.
 
 - [Catálogo de expansão arquitetônica](docs/architecture/README.md): 60 fichas propostas de edifícios convencionais, orgânicos, fantásticos e de ficção científica, com controles, motores, materiais, critérios de aceite e referências pesquisadas. Complementa P0–P4; não indica modelos implementados.

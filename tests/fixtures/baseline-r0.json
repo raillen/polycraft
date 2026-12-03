@@ -1,0 +1,369 @@
+{
+  "baselinePhase": "R0",
+  "presetCount": 10,
+  "presets": {
+    "modernHouse": {
+      "preset": "modernHouse",
+      "familyId": "rectangularBuilding",
+      "fingerprint": {
+        "hash": "22ac7c738b962be7",
+        "meshes": 312,
+        "triangles": 7968,
+        "vertices": 23904,
+        "bounds": {
+          "min": [
+            -5.6049,
+            -0.395,
+            -5
+          ],
+          "max": [
+            5.7051,
+            6.41,
+            5
+          ],
+          "size": [
+            11.31,
+            6.805,
+            10
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready"
+      ],
+      "floatingParts": [],
+      "articulationCount": 12,
+      "recipeV1RoundtripValid": true
+    },
+    "cartoonTownhouse": {
+      "preset": "cartoonTownhouse",
+      "familyId": "rectangularBuilding",
+      "fingerprint": {
+        "hash": "87673b2085829725",
+        "meshes": 405,
+        "triangles": 9824,
+        "vertices": 29472,
+        "bounds": {
+          "min": [
+            -5.3049,
+            -0.395,
+            -4.9
+          ],
+          "max": [
+            5.4051,
+            7.71,
+            4.9
+          ],
+          "size": [
+            10.71,
+            8.105,
+            9.8
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready"
+      ],
+      "floatingParts": [],
+      "articulationCount": 22,
+      "recipeV1RoundtripValid": true
+    },
+    "urbanBuilding": {
+      "preset": "urbanBuilding",
+      "familyId": "rectangularBuilding",
+      "fingerprint": {
+        "hash": "5b307b8e8e9069b9",
+        "meshes": 1396,
+        "triangles": 32400,
+        "vertices": 97200,
+        "bounds": {
+          "min": [
+            -6.0009,
+            -0.395,
+            -5.3
+          ],
+          "max": [
+            6.1011,
+            14.71,
+            5.3
+          ],
+          "size": [
+            12.102,
+            15.105,
+            10.6
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready"
+      ],
+      "floatingParts": [],
+      "articulationCount": 77,
+      "recipeV1RoundtripValid": true
+    },
+    "minimalLoft": {
+      "preset": "minimalLoft",
+      "familyId": "rectangularBuilding",
+      "fingerprint": {
+        "hash": "52858c24cda874c9",
+        "meshes": 192,
+        "triangles": 9309,
+        "vertices": 27927,
+        "bounds": {
+          "min": [
+            -5.5,
+            -0.395,
+            -4.9
+          ],
+          "max": [
+            5.5571,
+            5.61,
+            4.9
+          ],
+          "size": [
+            11.0571,
+            6.005,
+            9.8
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready",
+        "geometry.open-edges"
+      ],
+      "floatingParts": [],
+      "articulationCount": 8,
+      "recipeV1RoundtripValid": true
+    },
+    "terraceHouse": {
+      "preset": "terraceHouse",
+      "familyId": "rectangularBuilding",
+      "fingerprint": {
+        "hash": "8d28d59e3526a8f2",
+        "meshes": 287,
+        "triangles": 7866,
+        "vertices": 23598,
+        "bounds": {
+          "min": [
+            -6.2009,
+            -0.395,
+            -5.4
+          ],
+          "max": [
+            6.3011,
+            8.045,
+            5.42
+          ],
+          "size": [
+            12.502,
+            8.44,
+            10.82
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready",
+        "geometry.open-edges"
+      ],
+      "floatingParts": [],
+      "articulationCount": 10,
+      "recipeV1RoundtripValid": true
+    },
+    "mountainChalet": {
+      "preset": "mountainChalet",
+      "familyId": "chalet",
+      "fingerprint": {
+        "hash": "32f947cf7bb20095",
+        "meshes": 953,
+        "triangles": 19754,
+        "vertices": 59262,
+        "bounds": {
+          "min": [
+            -6.8,
+            -0.395,
+            -7.77
+          ],
+          "max": [
+            6.8091,
+            9.83,
+            7.77
+          ],
+          "size": [
+            13.6091,
+            10.225,
+            15.54
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready",
+        "geometry.open-edges"
+      ],
+      "floatingParts": [],
+      "articulationCount": 60,
+      "recipeV1RoundtripValid": true
+    },
+    "barn": {
+      "preset": "barn",
+      "familyId": "barn",
+      "fingerprint": {
+        "hash": "bee3cf2cb93fa47d",
+        "meshes": 132,
+        "triangles": 4786,
+        "vertices": 14358,
+        "bounds": {
+          "min": [
+            -10.5,
+            -0.395,
+            -8.5
+          ],
+          "max": [
+            10.5,
+            7.23,
+            8.5
+          ],
+          "size": [
+            21,
+            7.625,
+            17
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready",
+        "geometry.open-edges"
+      ],
+      "floatingParts": [],
+      "articulationCount": 7,
+      "recipeV1RoundtripValid": true
+    },
+    "cafeRestaurant": {
+      "preset": "cafeRestaurant",
+      "familyId": "cafe",
+      "fingerprint": {
+        "hash": "cbbefe443e3f59e3",
+        "meshes": 227,
+        "triangles": 6452,
+        "vertices": 19356,
+        "bounds": {
+          "min": [
+            -9.25,
+            -0.395,
+            -7.5
+          ],
+          "max": [
+            9.25,
+            4.71,
+            7.5
+          ],
+          "size": [
+            18.5,
+            5.105,
+            15
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "articulation.ready",
+        "geometry.open-edges"
+      ],
+      "floatingParts": [],
+      "articulationCount": 4,
+      "recipeV1RoundtripValid": true
+    },
+    "mushroomHouse": {
+      "preset": "mushroomHouse",
+      "familyId": "mushroomHouse",
+      "fingerprint": {
+        "hash": "1722349c693e1f45",
+        "meshes": 152,
+        "triangles": 17336,
+        "vertices": 52008,
+        "bounds": {
+          "min": [
+            -3.3546,
+            -0.0206,
+            -3.3451
+          ],
+          "max": [
+            3.3414,
+            5.8663,
+            3.3509
+          ],
+          "size": [
+            6.696,
+            5.8869,
+            6.696
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [
+        "geometry.open-edges"
+      ],
+      "floatingParts": [],
+      "articulationCount": 0,
+      "recipeV1RoundtripValid": true
+    },
+    "hiveHouse": {
+      "preset": "hiveHouse",
+      "familyId": "hiveHouse",
+      "fingerprint": {
+        "hash": "e035aec256795289",
+        "meshes": 434,
+        "triangles": 5692,
+        "vertices": 17076,
+        "bounds": {
+          "min": [
+            -7.6567,
+            -0.18,
+            -0.5
+          ],
+          "max": [
+            7.7574,
+            16.0689,
+            4.5
+          ],
+          "size": [
+            15.4141,
+            16.2489,
+            5
+          ]
+        }
+      },
+      "validationValid": true,
+      "validationIssues": 0,
+      "diagnosticStatus": "ok",
+      "diagnosticCodes": [],
+      "floatingParts": [],
+      "articulationCount": 0,
+      "recipeV1RoundtripValid": true
+    }
+  }
+}
