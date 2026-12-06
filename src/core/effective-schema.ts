@@ -1,4 +1,4 @@
-import { barnSchema, cafeSchema, chaletSchema, hiveSchema, mushroomSchema } from '../families/schemas';
+import { barnSchema, cafeSchema, chaletSchema, hiveSchema, mushroomSchema, tavernSchema } from '../families/schemas';
 import type { FamilySchema } from '../families/schema';
 import { getArchitectureOptions, syncParametersForFoundationShape, syncParametersForRoofType } from '../model/architecture';
 import { optionValues } from '../model/parameters';
@@ -58,6 +58,7 @@ const familyControlSchemas: Partial<Record<FamilyId, FamilySchema>> = {
   cafe: cafeSchema,
   mushroomHouse: mushroomSchema,
   hiveHouse: hiveSchema,
+  tavern: tavernSchema,
 };
 
 function isPathLocked(path: string, lockedPaths: readonly string[]): boolean {
@@ -421,7 +422,7 @@ function serializeFamilySchemaControls(
         : `parameters.${familyId}`;
 
   return schema.controls.map((control) => {
-    const keySuffix = control.id.replace(/^(chalet|mushroom|hive|cafe|barn)-/, '');
+    const keySuffix = control.id.replace(/^(chalet|mushroom|hive|cafe|barn|tavern)-/, '');
     const id = `${blockPrefix}.${keySuffix}`;
     const locked = isPathLocked(id, lockedPaths);
 

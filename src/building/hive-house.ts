@@ -8,7 +8,7 @@
 // passagem de circulação. Faces coplanares são deslocadas para evitar flicker.
 import * as Three from 'three';
 import { createHiveRandom, hiveDetailSettings, normalizeHive } from '../model/hive';
-import type { HiveFacade, HiveParameters } from '../model/hive';
+import type { HiveFacade, HiveParameters, HiveRoom } from '../model/hive';
 import type { CreateMaterial } from './materials';
 import type { BuildingContext } from './parts';
 import { createHiveGeometryLibrary } from './hive-geometry';
@@ -301,8 +301,6 @@ function addStairAndMezanino(kit: BuildKit, frame: CellFrame, floorY: number, me
   }
 }
 
-type HiveRoom = 'living' | 'bedroom' | 'dining' | 'office';
-
 // Interiores mobiliados low-poly por célula, apoiados no piso e recortados
 // dentro do hexágono. O papel do cômodo deriva da posição/seed (estar na
 // entrada, quartos acima, jantar/escritório nos demais).
@@ -365,13 +363,17 @@ export function buildHiveHouse(context: BuildingContext, input: HiveParameters, 
     context.buildingGroup.add(group);
     const frame: CellFrame = { group, cell, cx: world.x, cy: world.y + offsetY, suffix };
     const floorY = frame.cy - hiveInradius(parameters.cellRadius) * 0.4;
-    const isEntry = cellKey(cell) === cellKey(entry);
+    const key = cellKey(cell);
+    const isEntry = key === cellKey(entry);
+    const cellOverride = parameters.cellOverrides?.[key];
+    const effectiveFacade = cellOverride?.facade ?? facades.get(key) ?? 'solid';
     addShellAndRim(kit, set, frame);
-    addFacade(kit, frame, facades.get(cellKey(cell)) ?? 'solid', isEntry, floorY);
+    addFacade(kit, frame, effectiveFacade, isEntry, floorY);
     if (parameters.hasFloors) addFloor(kit, frame, floorY);
     if (parameters.hasFurniture) {
       const rooms: readonly HiveRoom[] = ['bedroom', 'dining', 'office'];
-      const room: HiveRoom = isEntry ? 'living' : rooms[Math.abs(cell.q * 3 + cell.r * 5) % 3]!;
+      const defaultRoom: HiveRoom = isEntry ? 'living' : rooms[Math.abs(cell.q * 3 + cell.r * 5) % 3]!;
+      const room: HiveRoom = cellOverride?.room ?? defaultRoom;
       addFurniture(kit, frame, floorY, room);
     }
     if (isEntry) {

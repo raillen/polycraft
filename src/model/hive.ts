@@ -14,6 +14,12 @@ export type HiveStair = 'none' | 'straight' | 'spiral';
 export type HiveSideStyle = 'opaque' | 'ventilated' | 'window';
 export type HiveVarandaLevel = 'ground' | 'upper';
 export type HiveVarandaStyle = 'deck' | 'balcony' | 'terrace' | 'pergola';
+export type HiveRoom = 'living' | 'bedroom' | 'dining' | 'office';
+
+export interface HiveCellOverride {
+  facade?: HiveFacade;
+  room?: HiveRoom;
+}
 
 export interface HiveParameters {
   variant: HiveVariant;
@@ -43,6 +49,7 @@ export interface HiveParameters {
   hasFloors: boolean;
   detail?: HiveDetail;
   seed: number;
+  cellOverrides?: Readonly<Record<string, HiveCellOverride>>;
 }
 
 // LOD do motor Tiling + Instancing: reduz subdivisão de ripas/brises/mullions
@@ -141,6 +148,30 @@ export const hiveFacadeLabels: Record<HiveFacade, string> = {
   solid: 'Painel sólido',
 };
 
+const hiveFacadesSet = new Set<string>(['glass', 'slats', 'louvers', 'garden', 'solid']);
+const hiveRoomsSet = new Set<string>(['living', 'bedroom', 'dining', 'office']);
+
+export function normalizeHiveCellOverrides(
+  value: Readonly<Record<string, HiveCellOverride>> | undefined,
+): Readonly<Record<string, HiveCellOverride>> | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const normalized: Record<string, HiveCellOverride> = {};
+  for (const [key, entry] of Object.entries(value)) {
+    if (!/^-?\d+,-?\d+$/.test(key) || !entry || typeof entry !== 'object') continue;
+    const cellOverride: HiveCellOverride = {};
+    if (typeof entry.facade === 'string' && hiveFacadesSet.has(entry.facade)) {
+      cellOverride.facade = entry.facade as HiveFacade;
+    }
+    if (typeof entry.room === 'string' && hiveRoomsSet.has(entry.room)) {
+      cellOverride.room = entry.room as HiveRoom;
+    }
+    if (cellOverride.facade !== undefined || cellOverride.room !== undefined) {
+      normalized[key] = cellOverride;
+    }
+  }
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
+}
+
 export function normalizeHive(value: Partial<HiveParameters> | undefined): HiveParameters {
   function number(key: keyof typeof hiveRanges): number {
     const { min, max } = hiveRanges[key];
@@ -150,6 +181,7 @@ export function normalizeHive(value: Partial<HiveParameters> | undefined): HiveP
   const variant = value?.variant;
   const wallMaterial = value?.wallMaterial;
   const detail = value?.detail;
+  const cellOverrides = normalizeHiveCellOverrides(value?.cellOverrides);
   return {
     variant: variant === 'hexagonal' || variant === 'alveolar' ? variant : 'clustered',
     cellRadius: number('cellRadius'),
@@ -178,6 +210,7 @@ export function normalizeHive(value: Partial<HiveParameters> | undefined): HiveP
     hasFloors: value?.hasFloors ?? hiveDefaults.hasFloors,
     detail: detail === 'compact' || detail === 'high' ? detail : 'standard',
     seed: Math.round(number('seed')),
+    ...(cellOverrides ? { cellOverrides } : {}),
   };
 }
 

@@ -31,6 +31,7 @@ export function detectSpecializedFamilies(parameters: BuildingParameters): Famil
   if (parameters.chalet) detected.push('chalet');
   if (parameters.barn) detected.push('barn');
   if (parameters.cafe) detected.push('cafe');
+  if (parameters.tavern) detected.push('tavern');
   return detected;
 }
 
@@ -153,6 +154,19 @@ export function inferDesignAxesFromParameters(
     };
   }
 
+  if (familyId === 'tavern') {
+    return {
+      typologyId: 'fantasy-tavern',
+      structuralArchetypeId: houseShape === 'rectangle' ? 'rectangular-panel' : 'polygonal-footprint',
+      architecturalStyleId: 'storybook-vernacular',
+      architecturalStyleVersion: 1,
+      artisticProfileId,
+      conditionId,
+      detailLevel: 'standard',
+      interiorMode: 'shell',
+    };
+  }
+
   const typologyId =
     basePreset === 'urbanBuilding'
       ? 'multifamily-urban'
@@ -190,6 +204,7 @@ function stripOtherFamilyBlocks(parameters: BuildingParameters, keepFamily: Fami
   if (keepFamily !== 'chalet') delete clone.chalet;
   if (keepFamily !== 'barn') delete clone.barn;
   if (keepFamily !== 'cafe') delete clone.cafe;
+  if (keepFamily !== 'tavern') delete clone.tavern;
   return clone;
 }
 

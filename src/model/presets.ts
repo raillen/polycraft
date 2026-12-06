@@ -1,6 +1,7 @@
 import type { AssetColors, BuildingParameters } from './parameters';
 import { hiveDefaults } from './hive';
 import { mushroomDefaults } from './mushroom-house';
+import { tavernDefaults } from './tavern';
 
 export const palettes = [
   {
@@ -440,6 +441,78 @@ export const presets = {
     colors: { wall: '#c99a5b', accent: '#9b8262', roof: '#a64230', frame: '#7a4a28', door: '#9b572e', glass: '#8fbdb7' },
     hive: { ...hiveDefaults },
   },
+  fantasyTavern: {
+    floors: 2,
+    width: 9.8,
+    depth: 7.4,
+    floorHeight: 2.95,
+    foundationHeight: 0.45,
+    hasFloorTrim: true,
+    hasCornerPillars: true,
+    hasLouvers: false,
+    hasArchitecturalDetails: true,
+    topSetback: false,
+    roofType: 'gable',
+    roofHeight: 2.8,
+    roofOverhang: 0.65,
+    hasChimney: true,
+    hasAirConditioningUnits: false,
+    hasSolarPanels: false,
+    hasRoofGarden: false,
+    windowType: 'grid',
+    windowWidth: 1.05,
+    windowHeight: 1.2,
+    windowColumns: 3,
+    windowFrame: 0.1,
+    hasFlowerBoxes: true,
+    windowGlow: true,
+    hasCurtains: true,
+    doorType: 'arch',
+    doorPosition: 'center',
+    doorWidth: 1.55,
+    doorHeight: 2.15,
+    hasAwning: false,
+    hasSteps: true,
+    balconyType: 'front',
+    railingType: 'wood',
+    balconyDepth: 1.05,
+    showBase: true,
+    showFoliage: true,
+    basePadding: 3.4,
+    wallTexture: 'stucco',
+    textureStrength: 0.9,
+    glassOpacity: 0.38,
+    colors: {
+      wall: '#e6d7bd',
+      accent: '#7c5d41',
+      roof: '#6b3428',
+      frame: '#432d1f',
+      door: '#6c3e24',
+      glass: '#c9a66b',
+    },
+    architecture: {
+      hasDetailedFacade: true,
+      groundWallTexture: 'stone',
+      upperWallTexture: 'stucco',
+      cantilever: 'short',
+      annexSide: 'right',
+      annexUse: 'outbuilding',
+      hasPorch: true,
+      shutters: 'open',
+      shutterStyle: 'paneled',
+      hasDormers: true,
+      balconyDoors: 'closed',
+      hasNeonSign: true,
+      signText: 'TAVERNA',
+      signStyle: 'wood',
+      signPlacement: 'hanging',
+      facadeWear: 'light',
+      facadeWearIntensity: 0.65,
+      facadeMossAmount: 0.2,
+      artisticProfile: 'warm',
+    },
+    tavern: { ...tavernDefaults },
+  },
 } satisfies Record<string, BuildingParameters>;
 
 export type PresetName = keyof typeof presets;
@@ -464,5 +537,6 @@ export function copyPreset(presetName: PresetName): BuildingParameters {
   if (preset.chalet) parameters.chalet = { ...preset.chalet };
   if (preset.cafe) parameters.cafe = { ...preset.cafe };
   if (preset.barn) parameters.barn = { ...preset.barn };
+  if (preset.tavern) parameters.tavern = { ...preset.tavern };
   return parameters;
 }

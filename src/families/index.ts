@@ -5,6 +5,7 @@ import { assembleChalet } from './chalet';
 import { assembleHive } from './hive';
 import { assembleMushroom } from './mushroom';
 import { assembleRectangular } from './rectangular';
+import { assembleTavern } from './tavern';
 
 // Famílias embutidas. A ordem importa: a primeira que reconhece os parâmetros vence.
 registerAssetFamily({
@@ -36,6 +37,12 @@ registerAssetFamily({
   name: 'Cafeteria e restaurante',
   matches: parameters => Boolean(parameters.cafe),
   assemble: assembleCafe,
+});
+registerAssetFamily({
+  id: 'tavern',
+  name: 'Taverna fantástica',
+  matches: parameters => Boolean(parameters.tavern),
+  assemble: assembleTavern,
 });
 registerAssetFamily({
   id: 'rectangularBuilding',

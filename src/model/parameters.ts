@@ -6,6 +6,7 @@ import type { CustomMaterialOverrides } from './custom-materials';
 import type { FacadeWindowOverrides } from './facade-window-options';
 import type { HiveParameters } from './hive';
 import type { MushroomHouseParameters } from './mushroom-house';
+import type { TavernParameters } from './tavern';
 import type { FacadeSide, WindowLayout } from './window-layout';
 
 export const optionValues = {
@@ -73,4 +74,5 @@ export interface BuildingParameters {
   cafe?: CafeParameters;
   barn?: BarnParameters;
   hive?: HiveParameters;
+  tavern?: TavernParameters;
 }

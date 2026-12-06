@@ -16,12 +16,12 @@
 | --- | ---: | ---: | ---: |
 | Modelos-base atuais | 5 | 5 | 0 |
 | Catálogo convencional | 30 | 3 | 27 |
-| Catálogo experimental | 30 | 1 | 29 |
+| Catálogo experimental | 30 | 3 | 27 |
 | Estilos sem ficha própria | 7 | 0 | 7 |
-| **Total de entradas** | **72** | **9** | **63** |
-| **Catálogo de 60 arquétipos** | **60** | **4** | **56** |
+| **Total de entradas** | **72** | **11** | **61** |
+| **Catálogo de 60 arquétipos** | **60** | **6** | **54** |
 
-Os cinco modelos-base não fazem parte do catálogo de 60. A Casa-cogumelo (O04), a Casa-colmeia (O06) e o Chalé de montanha (A02) são as fichas do catálogo já implementadas.
+Os cinco modelos-base não fazem parte do catálogo de 60. O Chalé de montanha (A02), a Cafeteria e restaurante (A07), o Celeiro (A19), a Casa-cogumelo (O04), a Casa-colmeia (O06) e a Taverna fantástica (F08) são as fichas do catálogo já implementadas.
 
 ## Prioridade 0 — Controle por code agent, API pública e MCP
 
@@ -78,7 +78,11 @@ Refatorar para **geradores por família com núcleo e componentes compartilhados
 - [x] **R5 — Motor de superfícies, frames rígidos e recorte de aberturas:** `src/core/surface-engine.ts` (`sampleSurface`, `createSurfaceFrame` com `rigidScale: [1,1,1]`, `projectPointOntoSurface`, `createOffsetSurface`, `clipOpeningToBoundary`), comandos `surface.sample`, `surface.frame`, `surface.project` e `surface.clipOpening` e [relatório R5](docs/spec/relatorios/R5-surface-engine.md).
 - [x] **R6 — Contratos tipados e catálogo de componentes paramétricos:** `src/components/contracts.ts`, `src/components/registry.ts` (13 componentes reutilizáveis multiestilo + `validateComponentParameters`), comandos `component.list`, `component.describe` e `component.validate` e [relatório R6](docs/spec/relatorios/R6-components.md).
 - [x] **R7 — Solver de colisões OBB (SAT), grafo de suporte e correção de calhas:** `src/core/spatial-solver.ts` (5 classificações SAT, grafo de suporte com detecção de ciclos isolados e órfãos, resolução transacional respeitando `lockedPaths`), correção de `GutterL`/`GutterR` em `src/building/roof.ts` (0 peças flutuantes nos 10 presets), comandos `spatial.conflicts`, `spatial.supports` e `spatial.resolve` e [relatório R7](docs/spec/relatorios/R7-spatial-solver.md).
-- [ ] **R8–R22 — Próximas fases:** personalização por pavimento/superfície/componente/instância (R8), piloto Taverna fantástica F08 (R9), materiais/estilos/LOD/performance/interoperabilidade e expansão de catálogo (R10–R22).
+- [x] **R8 — Overrides por instância, herança e multisseleção:** `src/core/instance-overrides.ts` com validação tipada, escopos `floor`, `surface`, `component`, `instance` e `cell`, resolução de herança (`default`/`preset`/`floor`/`surface`/`component`/`instance`) e estado `'mixed'` em multisseleção, respeito a `lockedPaths`, rollback exato no `override.reset`, persistência em `RecipeDocumentV2` (`overrides`), comandos `override.list`, `override.set`, `override.inspect`, `override.reset` e [relatório R8](docs/spec/relatorios/R8-instance-overrides.md).
+- [x] **R9 — Consolidação dos 3 pilotos (Casa Terraço, Casa-cogumelo O04 e Casa-colmeia O06):** consolidação de `terraceHouse` (L/T/U + 5 traçados de escada + 5 seeds), `mushroomHouse` (deformações extremas + 4 formatos de chapéu + frames rígidos `[1,1,1]`) e `hiveHouse` com `cellOverrides` por célula axial `"q,r"`, comandos `hive.cell.set` e `hive.cell.inspect`, regressões em `tests/pilots-r9.test.ts` e [relatório R9](docs/spec/relatorios/R9-pilots-consolidation.md).
+- [x] **R10 — Piloto 4: `F08 · Taverna fantástica`:** família modular `tavern` (`src/families/tavern.ts`, `src/model/tavern.ts`) reutilizando `assembleRectangular` e `buildOutdoorSeating` compartilhado, 3 variantes estruturais (`village`, `harbor`, `forest`), enxaimel 3D com mãos francesas alinhadas ao balanço, lanternas pendentes quentes, placa autoral preservada, UI via schema (`src/ui/tavern-controls.ts`), comando `tavern.set` + `family.control.set`, regressões em `tests/tavern-f08-r10.test.ts` e [relatório R10](docs/spec/relatorios/R10-fantasy-tavern-f08.md).
+- [x] **R11 — Materiais por slot, perfis artísticos, desgaste e manifesto de fidelidade:** motor `src/core/material-manifest.ts` (slots semânticos PBR, herança de desgaste sem alterar colisões e matriz explícita de fidelidade/perdas para GLB/OBJ/HTML/JSON incluindo Triplanar e Retro PS1), estilos arquitetônicos piloto (`solarpunk`, `atompunk`, `art-nouveau`) com silhuetas verificáveis em clay, promoção de `stylized-hq` e `cartoon-cozy` (com acabamento não destrutivo de cores salvas), comandos `materials.manifest` e `export.fidelity`, regressões em `tests/materials-styles-r11.test.ts` e [relatório R11](docs/spec/relatorios/R11-materials-styles-fidelity.md).
+- [ ] **R12–R22 — Próximas fases:** LODs automáticos unificados, interiores/circulação, performance/cache incremental, interoperabilidade GLB/OBJ/HTML com roundtrip e expansão dos demais arquétipos do catálogo.
 
 ## Base implementada
 
@@ -666,7 +670,7 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 ### Fantasia
 
-**Fichas:** 10 · **Implementadas:** 0 · **Pendentes:** 10 · [Guia](docs/architecture/EXPERIMENTAL.md#fantasia)
+**Fichas:** 10 · **Implementadas:** 1 · **Pendentes:** 9 · [Guia](docs/architecture/EXPERIMENTAL.md#fantasia)
 
 #### F01 · Casa de conto de fadas
 
@@ -747,14 +751,15 @@ A Casa-cogumelo é a ficha **O04** do catálogo experimental e está detalhada n
 
 #### F08 · Taverna fantástica
 
-**Estado:** planejado · **Complexidade:** baixa · **Ficha:** [F08](docs/architecture/EXPERIMENTAL.md#f08--taverna-fantástica)
+**Estado:** implementado · **Complexidade:** baixa · **Ficha:** [F08](docs/architecture/EXPERIMENTAL.md#f08--taverna-fantástica) · [Relatório R10](docs/spec/relatorios/R10-fantasy-tavern-f08.md)
 
-- [ ] **Volume e planta:** pisos, salão, varanda e letreiro.
-- [ ] **Cobertura e estrutura:** reuso de casa medieval e cafeteria.
-- [ ] **Fachada, vãos e acessos:** alpendre, anexos e iluminação quente.
-- [ ] **Materiais e PBR:** madeira, tijolo, telha e vidro.
-- [ ] **Encaixes e colisões:** acesso livre e mobiliário apoiado.
-- [ ] **Receita, LOD, GLB e testes:** parâmetros, seed, LODs, exportação e WebGL.
+- [x] **Volume e planta:** pisos, salão, avanço superior (balanço), anexo lateral, varanda e letreiro autoral pendurado (`village`, `harbor`, `forest`).
+- [x] **Cobertura e estrutura:** reuso de `assembleRectangular` e `buildOutdoorSeating` sem duplicação, enxaimel 3D (vigas, pilares e mãos francesas).
+- [x] **Fachada, vãos e acessos:** alpendre, anexos, mesas externas livres do corredor da entrada e lanternas pendentes quentes.
+- [x] **Materiais e PBR:** madeira, pedra/tijolo, telha, vidro e compatibilidade com perfis artísticos (Studio Clay, Retro PS1, PBR).
+- [x] **Encaixes e colisões:** acesso livre, 0 peças flutuantes nas 3 variantes e mobiliário apoiado no solo.
+- [x] **Receita, exportação e testes:** parâmetros validados, roundtrip V1/V2, 5 seeds determinísticas, comando `tavern.set`, export OBJ/GLB e revisão WebGL.
+- [ ] **LODs automáticos e interiores mobiliados.**
 
 #### F09 · Mercado de caravanas
 

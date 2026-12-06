@@ -43,15 +43,16 @@ const baselineFixture = JSON.parse(
 ) as BaselineFixture;
 
 const presetNames = Object.keys(presets) as PresetName[];
+const lockedBaselinePresets = Object.keys(baselineFixture.presets) as PresetName[];
 
 test('R0 baseline fixture covers all 10 existing presets deterministically', () => {
   assert.equal(baselineFixture.baselinePhase, 'R0');
   assert.equal(baselineFixture.presetCount, 10);
-  assert.equal(presetNames.length, 10);
+  assert.ok(presetNames.length >= 10);
 
   const material = new MeshBasicMaterial();
   try {
-    for (const presetName of presetNames) {
+    for (const presetName of lockedBaselinePresets) {
       const expected = baselineFixture.presets[presetName];
       assert.ok(expected, `Missing baseline fixture for preset ${presetName}`);
 

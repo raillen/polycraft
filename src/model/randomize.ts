@@ -12,6 +12,7 @@ import { palettes } from './presets';
 import { randomizeMushroom } from './mushroom-house';
 import { signPlacements, signStyles } from './signs';
 import type { StudioState } from './studio';
+import { normalizeTavern, randomizeTavern } from './tavern';
 import { facadeSides, maximumWindowColumns } from './window-layout';
 import type { FacadeSide, WindowLayout } from './window-layout';
 
@@ -283,6 +284,15 @@ export function randomizeStudioFromSeed(state: StudioState, seed: number): Studi
       parameters: randomizeCafe(state.parameters, normalizedSeed),
     };
   }
+  if (state.parameters.tavern) {
+    return {
+      ...state,
+      documentName: `Variação ${normalizedSeed}`,
+      seed: normalizedSeed,
+      isVariation: true,
+      parameters: randomizeTavernBuilding(state.parameters, normalizedSeed),
+    };
+  }
   const parameters = createBuildingVariation(sampler, normalizedSeed);
   if (facade.chance(0.5)) parameters.windowLayout = sampleWindowLayout(facade);
   else delete parameters.windowLayout;
@@ -504,6 +514,74 @@ export function randomizeCafe(parameters: BuildingParameters, seed: number): Bui
       umbrellas: props.chance(0.7),
       tables: props.sampleRange(2, 8),
     }),
+  };
+}
+
+export function randomizeTavernBuilding(parameters: BuildingParameters, seed: number): BuildingParameters {
+  const subSeeds = deriveSubSeeds(seed);
+  const structure = createSampler(createSeededRandom(subSeeds.structure));
+  const facade = createSampler(createSeededRandom(subSeeds.facade));
+  const props = createSampler(createSeededRandom(subSeeds.props));
+  const tavern = randomizeTavern(normalizeTavern(parameters.tavern), createSeededRandom(subSeeds.props));
+  const floors = tavern.variant === 'harbor' ? 3 : 2;
+  const roofType = tavern.variant === 'harbor' ? 'gambrel' : tavern.variant === 'forest' ? 'hip' : 'gable';
+  const cantilever = tavern.variant === 'harbor' ? 'deep' : tavern.variant === 'village' ? 'short' : 'none';
+  const preservedSignText = isValidSignText(parameters.architecture?.signText)
+    ? parameters.architecture!.signText!
+    : '';
+  return {
+    ...parameters,
+    floors,
+    width: structure.sampleRange(8.2, 12.2, 0.2),
+    depth: structure.sampleRange(6.2, 8.8, 0.2),
+    floorHeight: structure.sampleRange(2.7, 3.2, 0.05),
+    foundationHeight: structure.sampleRange(0.35, 0.65, 0.05),
+    hasFloorTrim: true,
+    hasCornerPillars: true,
+    hasArchitecturalDetails: true,
+    topSetback: false,
+    roofType,
+    roofHeight: structure.sampleRange(2.2, 3.4, 0.1),
+    roofOverhang: structure.sampleRange(0.45, 0.85, 0.05),
+    hasChimney: structure.chance(0.85),
+    windowType: facade.choose(['grid', 'arch'] as const),
+    windowWidth: facade.sampleRange(0.95, 1.3, 0.05),
+    windowHeight: facade.sampleRange(1.05, 1.35, 0.05),
+    windowColumns: facade.sampleRange(2, 4),
+    hasFlowerBoxes: facade.chance(0.75),
+    windowGlow: true,
+    doorType: facade.choose(['arch', 'pointed', 'double'] as const),
+    doorPosition: 'center',
+    doorWidth: facade.sampleRange(1.35, 1.75, 0.05),
+    doorHeight: 2.15,
+    balconyType: tavern.variant === 'forest' ? 'wrap' : 'front',
+    railingType: 'wood',
+    balconyDepth: structure.sampleRange(0.9, 1.3, 0.05),
+    showBase: true,
+    showFoliage: props.chance(0.8),
+    basePadding: props.sampleRange(3.0, 4.2, 0.2),
+    wallTexture: tavern.variant === 'forest' ? 'wood' : 'stucco',
+    colors: { ...props.choose<(typeof palettes)[number]>(palettes).colors },
+    architecture: {
+      ...parameters.architecture,
+      hasDetailedFacade: true,
+      groundWallTexture: tavern.variant === 'forest' ? 'wood' : 'stone',
+      upperWallTexture: tavern.variant === 'harbor' ? 'brick' : tavern.variant === 'forest' ? 'wood' : 'stucco',
+      cantilever,
+      annexSide: tavern.hasServiceWing ? structure.choose(['left', 'right'] as const) : 'none',
+      annexUse: 'outbuilding',
+      hasPorch: true,
+      shutters: facade.choose(['open', 'closed'] as const),
+      shutterStyle: 'paneled',
+      hasDormers: structure.chance(0.75),
+      hasNeonSign: tavern.hasHangingSign && preservedSignText.length > 0,
+      signText: preservedSignText,
+      signStyle: 'wood',
+      signPlacement: 'hanging',
+      facadeWear: 'light',
+      artisticProfile: 'warm',
+    },
+    tavern,
   };
 }
 

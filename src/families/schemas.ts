@@ -6,6 +6,8 @@ import type { HiveDetail, HiveSideStyle, HiveStair, HiveVariant, HiveVarandaLeve
 import { capAsymmetryRange, mushroomDefaults, mushroomRanges, normalizeMushroom } from '../model/mushroom-house';
 import { capFinishes } from '../model/mushroom-palettes';
 import type { BuildingParameters } from '../model/parameters';
+import { isTavernVariant, normalizeTavern, tavernDefaults, tavernVariantLabels, tavernVariants } from '../model/tavern';
+import type { TavernVariant } from '../model/tavern';
 import type { FamilyControl, FamilySchema } from './schema';
 
 const variantNames: Record<string, string> = { alpine: 'Alpino', aFrame: 'A-frame', refuge: 'Refúgio' };
@@ -369,3 +371,172 @@ function isHiveVarandaLevel(value: string): value is HiveVarandaLevel {
 function isHiveVarandaStyle(value: string): value is HiveVarandaStyle {
   return Object.hasOwn(hiveVarandaStyleLabels, value);
 }
+
+export function applyTavernVariant(
+  parameters: BuildingParameters,
+  variant: TavernVariant,
+): BuildingParameters {
+  const nextTavern = normalizeTavern({ ...parameters.tavern, variant });
+  const baseArch = parameters.architecture ?? {};
+  if (variant === 'harbor') {
+    return {
+      ...parameters,
+      floors: 3,
+      width: 10.6,
+      depth: 7.8,
+      roofType: 'gambrel',
+      roofHeight: 3.1,
+      balconyType: 'front',
+      wallTexture: 'brick',
+      colors: {
+        wall: '#d8c5a8',
+        accent: '#635b52',
+        roof: '#3a4a58',
+        frame: '#2d241e',
+        door: '#5a3924',
+        glass: '#a8c6cf',
+      },
+      architecture: {
+        ...baseArch,
+        groundWallTexture: 'stone',
+        upperWallTexture: 'brick',
+        cantilever: 'deep',
+      },
+      tavern: nextTavern,
+    };
+  }
+  if (variant === 'forest') {
+    return {
+      ...parameters,
+      floors: 2,
+      width: 9.2,
+      depth: 7.2,
+      roofType: 'hip',
+      roofHeight: 2.5,
+      balconyType: 'wrap',
+      wallTexture: 'wood',
+      colors: {
+        wall: '#c79f6e',
+        accent: '#6c5a44',
+        roof: '#3f5236',
+        frame: '#3d281a',
+        door: '#6b3e22',
+        glass: '#d6be86',
+      },
+      architecture: {
+        ...baseArch,
+        groundWallTexture: 'wood',
+        upperWallTexture: 'wood',
+        cantilever: 'none',
+      },
+      tavern: nextTavern,
+    };
+  }
+  return {
+    ...parameters,
+    floors: 2,
+    width: 9.8,
+    depth: 7.4,
+    roofType: 'gable',
+    roofHeight: 2.8,
+    balconyType: 'front',
+    wallTexture: 'stucco',
+    colors: {
+      wall: '#e6d7bd',
+      accent: '#7c5d41',
+      roof: '#6b3428',
+      frame: '#432d1f',
+      door: '#6c3e24',
+      glass: '#c9a66b',
+    },
+    architecture: {
+      ...baseArch,
+      groundWallTexture: 'stone',
+      upperWallTexture: 'stucco',
+      cantilever: 'short',
+    },
+    tavern: nextTavern,
+  };
+}
+
+const tavernVariantOptions = tavernVariants.map(value => ({
+  value,
+  label: tavernVariantLabels[value],
+}));
+
+export const tavernSchema: FamilySchema = {
+  id: 'tavern',
+  controls: [
+    {
+      kind: 'select',
+      id: 'tavern-variant',
+      label: 'Variante da taverna',
+      options: tavernVariantOptions,
+      read: parameters => normalizeTavern({ ...tavernDefaults, ...parameters.tavern }).variant,
+      write: (parameters, value) => applyTavernVariant(parameters, isTavernVariant(value) ? value : 'village'),
+    },
+    {
+      kind: 'toggle',
+      id: 'tavern-hasTimberFraming',
+      label: 'Enxaimel 3D em madeira',
+      read: parameters => normalizeTavern({ ...tavernDefaults, ...parameters.tavern }).hasTimberFraming,
+      write: (parameters, value) => ({
+        ...parameters,
+        tavern: normalizeTavern({ ...tavernDefaults, ...parameters.tavern, hasTimberFraming: value }),
+      }),
+    },
+    {
+      kind: 'toggle',
+      id: 'tavern-hasLanterns',
+      label: 'Lanternas da entrada',
+      read: parameters => normalizeTavern({ ...tavernDefaults, ...parameters.tavern }).hasLanterns,
+      write: (parameters, value) => ({
+        ...parameters,
+        tavern: normalizeTavern({ ...tavernDefaults, ...parameters.tavern, hasLanterns: value }),
+      }),
+    },
+    {
+      kind: 'toggle',
+      id: 'tavern-hasHangingSign',
+      label: 'Placa pendurada',
+      read: parameters => normalizeTavern({ ...tavernDefaults, ...parameters.tavern }).hasHangingSign,
+      write: (parameters, value) => ({
+        ...parameters,
+        tavern: normalizeTavern({ ...tavernDefaults, ...parameters.tavern, hasHangingSign: value }),
+      }),
+    },
+    {
+      kind: 'toggle',
+      id: 'tavern-hasServiceWing',
+      label: 'Ala de serviço (anexo)',
+      read: parameters => normalizeTavern({ ...tavernDefaults, ...parameters.tavern }).hasServiceWing,
+      write: (parameters, value) => ({
+        ...parameters,
+        tavern: normalizeTavern({ ...tavernDefaults, ...parameters.tavern, hasServiceWing: value }),
+      }),
+    },
+    {
+      kind: 'toggle',
+      id: 'tavern-hasOutdoorTables',
+      label: 'Mesas externas',
+      read: parameters => normalizeTavern({ ...tavernDefaults, ...parameters.tavern }).hasOutdoorTables,
+      write: (parameters, value) => ({
+        ...parameters,
+        tavern: normalizeTavern({ ...tavernDefaults, ...parameters.tavern, hasOutdoorTables: value }),
+      }),
+    },
+    {
+      kind: 'number',
+      id: 'tavern-tables',
+      label: 'Quantidade de mesas',
+      min: 0,
+      max: 8,
+      step: 1,
+      read: parameters => normalizeTavern({ ...tavernDefaults, ...parameters.tavern }).tables,
+      write: (parameters, value) => ({
+        ...parameters,
+        tavern: normalizeTavern({ ...tavernDefaults, ...parameters.tavern, tables: value }),
+      }),
+    },
+  ],
+};

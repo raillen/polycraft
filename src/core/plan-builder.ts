@@ -86,7 +86,7 @@ function resolveFamilyIdForPlan(parameters: BuildingParameters, explicitFamilyId
   return specialized[0] ?? 'rectangularBuilding';
 }
 
-function resolveFloorWallTexture(parameters: BuildingParameters, floorNumber: number): string {
+export function resolveFloorWallTexture(parameters: BuildingParameters, floorNumber: number): string {
   const arch = getArchitectureOptions(parameters.architecture);
   const perFloor = arch.floorWallTextures[floorNumber];
   if (perFloor) return perFloor;
@@ -483,6 +483,46 @@ function buildRectangularPlan(
     });
   }
 
+  if (familyId === 'tavern' && parameters.tavern) {
+    const tavern = parameters.tavern;
+    if (tavern.hasTimberFraming) {
+      components.push({
+        id: 'component/tavern/timber-framing',
+        componentType: 'tavern:timber-framing',
+        hostSurfaceId: 'volume/main/floor/0/facade/front',
+        anchor: [0, roundNumber(parameters.foundationHeight), roundNumber(halfD)],
+        rigidMount: true,
+        parameters: { variant: tavern.variant, floors: parameters.floors },
+      });
+    }
+    if (tavern.hasLanterns) {
+      components.push({
+        id: 'component/tavern/lanterns',
+        componentType: 'tavern:lanterns',
+        hostSurfaceId: 'volume/main/floor/0/facade/front',
+        anchor: [0, roundNumber(parameters.foundationHeight + parameters.doorHeight), roundNumber(halfD + 0.35)],
+        rigidMount: true,
+        parameters: { count: 2 },
+      });
+    }
+    if (tavern.hasOutdoorTables && tavern.tables > 0) {
+      reservations.push({
+        id: 'reservation/tavern/outdoor-seating',
+        ownerId: 'component/tavern/seating',
+        purpose: 'exterior-seating',
+        bounds: makeBounds([-halfW, 0, halfD + 0.8], [halfW, 2.4, halfD + 3.4]),
+      });
+      components.push({
+        id: 'component/tavern/seating',
+        componentType: 'tavern:outdoor-seating',
+        hostSurfaceId: null,
+        anchor: [0, 0, roundNumber(halfD + 2.1)],
+        rigidMount: true,
+        parameters: { tables: tavern.tables, variant: tavern.variant },
+      });
+    }
+  }
+
   return {
     planVersion: 1,
     familyId,
@@ -792,7 +832,8 @@ function buildHivePlan(parameters: BuildingParameters): BuildingPlan {
     const cx = roundNumber(position.x * hive.hexStretch);
     const cy = roundNumber((position.y + groundOffsetY) * hive.hexSquash);
     const cellId = `cell/${cell.q}/${cell.r}`;
-    const facadeKind = facades.get(key) ?? 'glass';
+    const cellOverride = hive.cellOverrides?.[key];
+    const facadeKind = cellOverride?.facade ?? facades.get(key) ?? 'glass';
     const isEntry = key === entryKey;
 
     const cellBounds = makeBounds(
@@ -825,10 +866,11 @@ function buildHivePlan(parameters: BuildingParameters): BuildingPlan {
     });
 
     const spaceId = `space/${cellId}`;
+    const defaultUsage = isEntry ? 'living' : index % 3 === 1 ? 'bedroom' : index % 3 === 2 ? 'dining' : 'office';
     spaces.push({
       id: spaceId,
       floorId,
-      usage: isEntry ? 'living' : index % 3 === 1 ? 'bedroom' : index % 3 === 2 ? 'dining' : 'office',
+      usage: cellOverride?.room ?? defaultUsage,
       bounds: cellBounds,
       interiorMode,
     });

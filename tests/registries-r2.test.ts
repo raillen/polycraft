@@ -16,7 +16,7 @@ test('R2: registries reject duplicate IDs and resolve families explicitly withou
   assert.throws(() => registry.register({ id: 'alpha', label: 'Duplicate' }));
   assert.throws(() => registry.require('missing'));
 
-  assert.equal(familyDescriptorRegistry.list().length, 6);
+  assert.equal(familyDescriptorRegistry.list().length, 7);
   assert.ok(typologyRegistry.list().length >= 9);
   assert.ok(structuralArchetypeRegistry.list().length >= 5);
   assert.ok(architecturalStyleRegistry.list().length >= 10);
@@ -91,7 +91,7 @@ test('R2: design.apply rejects incompatible archetype/style pairs and planned st
   assert.equal(planned.ok, false);
   assert.equal(planned.errors?.[0]?.code, 'design.style.unavailable');
 
-  const plannedProfile = studio.runCommand('design.apply', { artisticProfileId: 'stylized-hq' });
+  const plannedProfile = studio.runCommand('design.apply', { artisticProfileId: 'hand-painted' });
   assert.equal(plannedProfile.ok, false);
   assert.equal(plannedProfile.errors?.[0]?.code, 'design.profile.unavailable');
 
@@ -103,5 +103,5 @@ test('R2: design.apply rejects incompatible archetype/style pairs and planned st
 
   const families = studio.runCommand('family.describe');
   assert.equal(families.ok, true);
-  assert.equal((families.result as unknown[]).length, 6);
+  assert.equal((families.result as unknown[]).length, 7);
 });

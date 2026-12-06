@@ -4,10 +4,16 @@ import type { BuildingContext } from '../building/parts';
 import { getDoorCenterX } from '../building/placement';
 import { normalizeCafe } from '../model/cafe';
 
-// Mesas externas da cafeteria: ficam nas faixas laterais da frente,
+export interface OutdoorSeatingConfig {
+  outdoorSeating: boolean;
+  umbrellas: boolean;
+  tables: number;
+}
+
+// Mesas externas compartilhadas (cafeteria e taverna): ficam nas faixas laterais da frente,
 // preservando o corredor central de acesso à porta.
-export function buildOutdoorSeating(context: BuildingContext) {
-  const cafe = normalizeCafe(context.parameters.cafe);
+export function buildOutdoorSeating(context: BuildingContext, seatingOverride?: OutdoorSeatingConfig) {
+  const cafe = seatingOverride ?? normalizeCafe(context.parameters.cafe);
   if (!cafe.outdoorSeating || cafe.tables === 0) return;
   const { parameters, materials, addPart, buildingGroup } = context;
   const { width, depth, basePadding, doorWidth, doorPosition } = parameters;

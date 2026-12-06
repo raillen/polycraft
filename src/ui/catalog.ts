@@ -98,6 +98,10 @@ function createPresetButton(preset: PresetName) {
     const icon = document.createElement('i');
     icon.className = 'ph ph-hexagon preset-organic-icon';
     artwork.append(icon);
+  } else if (preset === 'fantasyTavern') {
+    const icon = document.createElement('i');
+    icon.className = 'ph ph-castle-turret preset-organic-icon';
+    artwork.append(icon);
   }
   const selectedIcon = document.createElement('i');
   selectedIcon.className = 'ph-bold ph-check preset-checked';

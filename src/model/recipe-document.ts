@@ -4,10 +4,11 @@ import { isPresetName } from './presets';
 import type { PresetName } from './presets';
 import { renderQualities, shaderModes } from './settings';
 import { isChaletVariant } from './chalet';
-import { hiveDetailSettings, hiveRanges, hiveSideStyleLabels, hiveStairLabels, hiveVariantLabels, hiveVarandaLevelLabels, hiveVarandaStyleLabels, hiveWallMaterialLabels } from './hive';
+import { hiveDetailSettings, hiveFacadeLabels, hiveRanges, hiveSideStyleLabels, hiveStairLabels, hiveVariantLabels, hiveVarandaLevelLabels, hiveVarandaStyleLabels, hiveWallMaterialLabels } from './hive';
 import { capAsymmetryRange, mushroomRanges } from './mushroom-house';
 import { capFinishes } from './mushroom-palettes';
 import { isValidSignText, signPlacements, signStyles } from './signs';
+import { isTavernVariant } from './tavern';
 import type { ShaderSettings, ViewportSettings } from './settings';
 import { customMaterialSlots, isValidImageDataUrl } from './custom-materials';
 import { facadeSides, maximumWindowColumns } from './window-layout';
@@ -88,7 +89,7 @@ const booleanKeys = [
 ] as const;
 
 const colorKeys = ['wall', 'accent', 'roof', 'frame', 'door', 'glass'] as const;
-const optionalKeys = ['seed', 'customMaterials', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe', 'barn', 'hive'] as const;
+const optionalKeys = ['seed', 'customMaterials', 'windowLayout', 'facadeWindowOptions', 'balconySides', 'architecture', 'mushroom', 'chalet', 'cafe', 'barn', 'hive', 'tavern'] as const;
 const legacyAliases = {
   hasArchDetails: 'hasArchitecturalDetails',
   hasAcUnits: 'hasAirConditioningUnits',
@@ -336,6 +337,7 @@ function validateParameters(value: unknown, errors: ValidationMessage[]): Buildi
   validateCafe(value.cafe, errors);
   validateBarn(value.barn, errors);
   validateHive(value.hive, errors);
+  validateTavern(value.tavern, errors);
   return errors.length > 0 ? undefined : value as unknown as BuildingParameters;
 }
 
@@ -496,7 +498,7 @@ function validateHive(value: unknown, errors: ValidationMessage[]) {
     return;
   }
   const allowed = new Set<string>([
-    ...Object.keys(hiveRanges), 'variant', 'wallMaterial', 'hasMullions', 'hasFloors', 'hasConnectors', 'hasGreenRoof', 'hasFurniture', 'hasVarandaPlants', 'hasExternalStair', 'hasMezanino', 'stairType', 'sideStyle', 'varandaLevel', 'varandaStyle', 'detail',
+    ...Object.keys(hiveRanges), 'variant', 'wallMaterial', 'hasMullions', 'hasFloors', 'hasConnectors', 'hasGreenRoof', 'hasFurniture', 'hasVarandaPlants', 'hasExternalStair', 'hasMezanino', 'stairType', 'sideStyle', 'varandaLevel', 'varandaStyle', 'detail', 'cellOverrides',
   ]);
   for (const key of Object.keys(value)) {
     if (!allowed.has(key)) errors.push(message('params.hive.unknown', `params.hive.${key}`, 'Campo da casa-colmeia desconhecido.'));
@@ -532,6 +534,58 @@ function validateHive(value: unknown, errors: ValidationMessage[]) {
       errors.push(message('params.hive.boolean', `params.hive.${key}`, 'Valor booleano esperado.'));
     }
   }
+  if (value.cellOverrides !== undefined) {
+    if (!isRecord(value.cellOverrides)) {
+      errors.push(message('params.hive.cellOverrides', 'params.hive.cellOverrides', 'Overrides por célula devem ser um objeto.'));
+    } else {
+      const facadeChoices = Object.keys(hiveFacadeLabels);
+      const roomChoices = ['living', 'bedroom', 'dining', 'office'];
+      for (const [cellCoord, cellEntry] of Object.entries(value.cellOverrides)) {
+        if (!/^-?\d+,-?\d+$/.test(cellCoord)) {
+          errors.push(message('params.hive.cellKey', `params.hive.cellOverrides.${cellCoord}`, 'Coordenada axial de célula inválida (use q,r).'));
+          continue;
+        }
+        if (!isRecord(cellEntry)) {
+          errors.push(message('params.hive.cellEntry', `params.hive.cellOverrides.${cellCoord}`, 'Override de célula deve ser um objeto.'));
+          continue;
+        }
+        for (const entryKey of Object.keys(cellEntry)) {
+          if (entryKey !== 'facade' && entryKey !== 'room') {
+            errors.push(message('params.hive.cellField', `params.hive.cellOverrides.${cellCoord}.${entryKey}`, 'Campo de override de célula desconhecido.'));
+          }
+        }
+        if (cellEntry.facade !== undefined && !isChoice(cellEntry.facade, facadeChoices)) {
+          errors.push(message('params.hive.cellFacade', `params.hive.cellOverrides.${cellCoord}.facade`, 'Fachada de célula inválida.'));
+        }
+        if (cellEntry.room !== undefined && !isChoice(cellEntry.room, roomChoices)) {
+          errors.push(message('params.hive.cellRoom', `params.hive.cellOverrides.${cellCoord}.room`, 'Cômodo de célula inválido.'));
+        }
+      }
+    }
+  }
+}
+
+function validateTavern(value: unknown, errors: ValidationMessage[]) {
+  if (value === undefined) return;
+  if (!isRecord(value)) {
+    errors.push(message('params.tavern', 'params.tavern', 'Configuração da taverna inválida.'));
+    return;
+  }
+  const allowed = new Set<string>([
+    'variant', 'hasTimberFraming', 'hasHangingSign', 'hasOutdoorTables', 'hasServiceWing', 'hasLanterns', 'tables',
+  ]);
+  for (const key of Object.keys(value)) {
+    if (!allowed.has(key)) errors.push(message('params.tavern.unknown', `params.tavern.${key}`, 'Campo da taverna desconhecido.'));
+  }
+  if (value.variant !== undefined && !isTavernVariant(value.variant)) {
+    errors.push(message('params.tavern.variant', 'params.tavern.variant', 'Variante da taverna inválida.'));
+  }
+  for (const key of ['hasTimberFraming', 'hasHangingSign', 'hasOutdoorTables', 'hasServiceWing', 'hasLanterns'] as const) {
+    if (value[key] !== undefined && typeof value[key] !== 'boolean') {
+      errors.push(message('params.tavern.boolean', `params.tavern.${key}`, 'Valor booleano esperado.'));
+    }
+  }
+  validateNumber(value.tables, 'params.tavern.tables', { minimum: 0, maximum: 8, integer: true }, errors, true);
 }
 
 function validateCafe(value: unknown, errors: ValidationMessage[]) {

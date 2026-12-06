@@ -21,6 +21,7 @@ import { bindMushroomControls } from './mushroom-controls';
 import { bindInspectorAccordions, bindInspectorDrawer } from './panel-interactions';
 import { bindParameterAvailability } from './parameter-availability';
 import { createOptionIcon, optionIcons } from './option-icons';
+import { bindTavernControls } from './tavern-controls';
 import { bindWindowLayout } from './window-layout';
 import type { ShowToast } from './feedback';
 
@@ -104,6 +105,14 @@ export function bindInspector(actions: InspectorActions) {
       return changed;
     },
   });
+  const refreshTavern = bindTavernControls({
+    getParameters: () => actions.getState().parameters,
+    setParameters: parameters => {
+      const changed = actions.setParameters(parameters);
+      refresh();
+      return changed;
+    },
+  });
   const parameterActions: InspectorActions = {
     ...actions,
     setParameters(parameters) {
@@ -137,6 +146,7 @@ export function bindInspector(actions: InspectorActions) {
     refreshCafe();
     refreshBarn();
     refreshHive();
+    refreshTavern();
     refreshAvailability(state.parameters);
     refreshWindows();
     refreshFacadeAccessories();

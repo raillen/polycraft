@@ -38,6 +38,9 @@ export interface ArchitecturalStyleRules {
   readonly hasFloorTrim?: boolean;
   readonly hasLouvers?: boolean;
   readonly hasFlowerBoxes?: boolean;
+  readonly hasSolarPanels?: boolean;
+  readonly hasRoofGarden?: boolean;
+  readonly hasAwning?: boolean;
   readonly architecture?: Partial<ArchitectureOptions>;
   readonly colors?: AssetColors;
 }
@@ -52,6 +55,7 @@ export interface ArchitecturalStyleEntry extends RegistryItem {
 
 export interface ArtisticProfileEntry extends RegistryItem {
   readonly shaderMode?: ShaderMode;
+  readonly colorProfile?: ArchitectureOptions['artisticProfile'];
   readonly shaderDefaults?: Partial<ShaderSettings>;
   readonly description: string;
 }
@@ -189,11 +193,11 @@ export const typologyRegistry = new StrictRegistry<TypologyEntry>([
   {
     id: 'fantasy-tavern',
     label: 'Taverna fantástica (F08)',
-    status: 'planned',
+    status: 'available',
     category: 'fantasy',
-    defaultFamilyId: 'rectangularBuilding',
-    supportedArchetypes: ['rectangular-panel', 'pitched-timber-frame'],
-    description: 'Piloto futuro de composição modular (fase R9).',
+    defaultFamilyId: 'tavern',
+    supportedArchetypes: ['rectangular-panel', 'polygonal-footprint', 'pitched-timber-frame'],
+    description: 'Piloto 4 (F08): composição modular com enxaimel 3D, balanço, lanternas e mesas externas.',
   },
 ]);
 
@@ -202,7 +206,7 @@ export const structuralArchetypeRegistry = new StrictRegistry<StructuralArchetyp
     id: 'rectangular-panel',
     label: 'Volume prismático por painéis',
     status: 'available',
-    supportedFamilies: ['rectangularBuilding', 'cafe'],
+    supportedFamilies: ['rectangularBuilding', 'cafe', 'tavern'],
     surfaceModel: 'planar',
     supportsLtuFootprint: true,
     description: 'Paredes planares ortogonais, lajes por pavimento, anexos e balanços.',
@@ -211,7 +215,7 @@ export const structuralArchetypeRegistry = new StrictRegistry<StructuralArchetyp
     id: 'polygonal-footprint',
     label: 'Planta poligonal unificada (L/T/U)',
     status: 'available',
-    supportedFamilies: ['rectangularBuilding', 'cafe'],
+    supportedFamilies: ['rectangularBuilding', 'cafe', 'tavern'],
     surfaceModel: 'polygonal-shell',
     supportsLtuFootprint: true,
     description: 'Fundação, alas estruturais e telhado sincronizados no mesmo contorno L, T ou U.',
@@ -220,7 +224,7 @@ export const structuralArchetypeRegistry = new StrictRegistry<StructuralArchetyp
     id: 'pitched-timber-frame',
     label: 'Estrutura inclinada em madeira/alvenaria',
     status: 'available',
-    supportedFamilies: ['chalet', 'barn'],
+    supportedFamilies: ['chalet', 'barn', 'tavern'],
     surfaceModel: 'pitched-frame',
     supportsLtuFootprint: false,
     description: 'Cobertura íngreme (duas águas, A-frame ou gambrel) com empena estrutural.',
@@ -500,6 +504,104 @@ export const architecturalStyleRegistry = new StrictRegistry<ArchitecturalStyleE
     },
   },
   {
+    id: 'solarpunk',
+    label: 'Solarpunk',
+    version: 1,
+    status: 'available',
+    familyGroup: 'futurist',
+    compatibleArchetypes: ['rectangular-panel', 'polygonal-footprint', 'hexagonal-cellular'],
+    structuralSummary: 'Terraços verdes, pérgola, brises de sombreamento, painéis solares, jardineiras e madeira clara.',
+    rules: {
+      roofType: 'shed',
+      roofOverhang: 0.65,
+      windowType: 'panoramic',
+      doorType: 'modern',
+      railingType: 'wood',
+      wallTexture: 'wood',
+      hasCornerPillars: false,
+      hasFloorTrim: true,
+      hasLouvers: true,
+      hasFlowerBoxes: true,
+      hasSolarPanels: true,
+      hasRoofGarden: true,
+      hasAwning: false,
+      architecture: {
+        pergola: 'terrace',
+        hasBalconyPlanters: true,
+        hasCornerWindows: true,
+        hasWindowMoldings: false,
+        shutters: 'none',
+      },
+      colors: { wall: '#ede6d3', accent: '#6d9b6b', roof: '#4d6b53', frame: '#6e4f34', door: '#8a5a36', glass: '#7dd3c8' },
+    },
+  },
+  {
+    id: 'atompunk',
+    label: 'Atompunk / Googie',
+    version: 1,
+    status: 'available',
+    familyGroup: 'futurist',
+    compatibleArchetypes: ['rectangular-panel', 'polygonal-footprint'],
+    structuralSummary: 'Beirais amplos Space Age, balanço frontal, marquise, frisos, antenas e esquadrias panorâmicas.',
+    rules: {
+      roofType: 'shed',
+      roofOverhang: 0.85,
+      windowType: 'panoramic',
+      doorType: 'commercial',
+      railingType: 'cable',
+      wallTexture: 'stucco',
+      hasCornerPillars: false,
+      hasFloorTrim: true,
+      hasLouvers: true,
+      hasFlowerBoxes: false,
+      hasSolarPanels: false,
+      hasRoofGarden: false,
+      hasAwning: true,
+      architecture: {
+        cantilever: 'short',
+        hasCornerWindows: true,
+        hasAntennas: true,
+        hasWindowMoldings: false,
+        hasBayWindows: false,
+        shutters: 'none',
+      },
+      colors: { wall: '#f2f5f7', accent: '#38b2ac', roof: '#2d4a5e', frame: '#94a3b8', door: '#0d9488', glass: '#67e8f9' },
+    },
+  },
+  {
+    id: 'art-nouveau',
+    label: 'Art Nouveau',
+    version: 1,
+    status: 'available',
+    familyGroup: 'historical',
+    compatibleArchetypes: ['rectangular-panel', 'polygonal-footprint'],
+    structuralSummary: 'Cobertura chanfrada, vãos arqueados com molduras, bay windows, gradil ornamental, lanternas e floreiras.',
+    rules: {
+      roofType: 'chamferedHip',
+      roofOverhang: 0.45,
+      windowType: 'arch',
+      doorType: 'arch',
+      railingType: 'ornate',
+      wallTexture: 'stucco',
+      hasCornerPillars: true,
+      hasFloorTrim: true,
+      hasLouvers: false,
+      hasFlowerBoxes: true,
+      hasSolarPanels: false,
+      hasRoofGarden: false,
+      hasAwning: false,
+      architecture: {
+        hasWindowMoldings: true,
+        hasBayWindows: true,
+        hasWallLanterns: true,
+        hasBalconyPlanters: true,
+        shutters: 'open',
+        shutterStyle: 'paneled',
+      },
+      colors: { wall: '#f4efe1', accent: '#7c9a82', roof: '#3d5a58', frame: '#3b4d3e', door: '#6b4c35', glass: '#eab308' },
+    },
+  },
+  {
     id: 'japanese',
     label: 'Japonês tradicional',
     version: 1,
@@ -626,15 +728,33 @@ export const artisticProfileRegistry = new StrictRegistry<ArtisticProfileEntry>(
   },
   {
     id: 'stylized-hq',
-    label: 'Stylized HQ (planejado)',
-    status: 'planned',
-    description: 'Perfil estilizado PBR de alta fidelidade (fase R11).',
+    label: 'Stylized HQ',
+    status: 'available',
+    shaderMode: 'realisticLowPoly',
+    colorProfile: 'dramatic',
+    shaderDefaults: { ambientOcclusion: true },
+    description: 'Perfil estilizado PBR de alta fidelidade com acabamento contrastado sem alterar cores salvas.',
   },
   {
     id: 'cartoon-cozy',
-    label: 'Cartoon Cozy (planejado)',
+    label: 'Cartoon Cozy',
+    status: 'available',
+    shaderMode: 'toon',
+    colorProfile: 'warm',
+    shaderDefaults: { celBands: 4, outlineWidth: 0.025, rimPower: 0.35 },
+    description: 'Perfil aconchegante com paleta quente não destrutiva e sombreamento cel suave.',
+  },
+  {
+    id: 'hand-painted',
+    label: 'Hand-painted (planejado)',
     status: 'planned',
-    description: 'Perfil aconchegante com paleta quente e bordas suaves (fase R11).',
+    description: 'Camadas pictóricas manuais dedicadas por slot (planejado).',
+  },
+  {
+    id: 'retro-n64',
+    label: 'Retro PC / N64 (planejado)',
+    status: 'planned',
+    description: 'Orçamento de textura filtrada bilinear retrô com limite próprio por cena (planejado).',
   },
 ]);
 
@@ -699,10 +819,20 @@ export const familyDescriptorRegistry = new StrictRegistry<FamilyDescriptor>([
     defaultStyleId: 'biomimetic',
     description: 'Família celular com prismas hexagonais deitados voltados para +Z.',
   },
+  {
+    id: 'tavern',
+    label: 'Taverna fantástica (F08)',
+    generatorVersion: 1,
+    defaultTypologyId: 'fantasy-tavern',
+    defaultArchetypeId: 'rectangular-panel',
+    supportedArchetypes: ['rectangular-panel', 'polygonal-footprint', 'pitched-timber-frame'],
+    defaultStyleId: 'storybook-vernacular',
+    description: 'Família fantástica modular com enxaimel 3D, balanço, lanternas e mesas externas.',
+  },
 ]);
 
 export function resolveCurrentArchetypeId(familyId: FamilyId, parameters: BuildingParameters): string {
-  if (familyId === 'rectangularBuilding' || familyId === 'cafe') {
+  if (familyId === 'rectangularBuilding' || familyId === 'cafe' || familyId === 'tavern') {
     return resolveHouseShape(parameters) === 'rectangle' ? 'rectangular-panel' : 'polygonal-footprint';
   }
   return familyDescriptorRegistry.require(familyId).defaultArchetypeId;
@@ -767,7 +897,19 @@ export function applyArchitecturalStyleNonDestructively(
 
   type ScalarRuleKey = keyof Pick<
     ArchitecturalStyleRules,
-    'roofType' | 'roofOverhang' | 'windowType' | 'doorType' | 'railingType' | 'wallTexture' | 'hasCornerPillars' | 'hasFloorTrim' | 'hasLouvers' | 'hasFlowerBoxes'
+    | 'roofType'
+    | 'roofOverhang'
+    | 'windowType'
+    | 'doorType'
+    | 'railingType'
+    | 'wallTexture'
+    | 'hasCornerPillars'
+    | 'hasFloorTrim'
+    | 'hasLouvers'
+    | 'hasFlowerBoxes'
+    | 'hasSolarPanels'
+    | 'hasRoofGarden'
+    | 'hasAwning'
   >;
 
   const assignScalarRule = <Key extends ScalarRuleKey>(key: Key) => {
@@ -797,6 +939,9 @@ export function applyArchitecturalStyleNonDestructively(
     'hasFloorTrim',
     'hasLouvers',
     'hasFlowerBoxes',
+    'hasSolarPanels',
+    'hasRoofGarden',
+    'hasAwning',
   ];
 
   for (const key of scalarKeys) {
@@ -859,7 +1004,12 @@ export function applyArchitecturalStyleNonDestructively(
 export function applyArtisticProfile(
   currentShader: ShaderSettings,
   artisticProfileId: string,
-): { ok: true; shader: ShaderSettings; profile: ArtisticProfileEntry } | DesignAxisError {
+): {
+  ok: true;
+  shader: ShaderSettings;
+  profile: ArtisticProfileEntry;
+  colorProfile?: ArchitectureOptions['artisticProfile'];
+} | DesignAxisError {
   const profile = artisticProfileRegistry.get(artisticProfileId);
   if (!profile) {
     return { ok: false, code: 'design.profile.unknown', message: `Perfil artístico desconhecido: ${artisticProfileId}` };
@@ -886,6 +1036,7 @@ export function applyArtisticProfile(
       mode: profile.shaderMode,
     },
     profile,
+    ...(profile.colorProfile ? { colorProfile: profile.colorProfile } : {}),
   };
 }
 

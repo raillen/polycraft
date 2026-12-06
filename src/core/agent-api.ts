@@ -6,9 +6,14 @@ import { isAssetMesh } from '../building/parts';
 import { diagnoseModel } from './export-diagnostics';
 import { validateGeometryGroup } from './validation';
 import { serializeWavefrontObject } from '../export/serialize';
-import { barnSchema, cafeSchema, chaletSchema, hiveSchema, mushroomSchema } from '../families/schemas';
+import { applyTavernVariant, barnSchema, cafeSchema, chaletSchema, hiveSchema, mushroomSchema, tavernSchema } from '../families/schemas';
 import type { FamilySchema } from '../families/schema';
-import { syncParametersForFoundationShape, syncParametersForRoofType } from '../model/architecture';
+import {
+  getArchitectureOptions,
+  setArchitectureOption,
+  syncParametersForFoundationShape,
+  syncParametersForRoofType,
+} from '../model/architecture';
 import type { FoundationShape } from '../model/architecture';
 import { normalizeChalet } from '../model/chalet';
 import {
@@ -24,13 +29,23 @@ import type { PresetName } from '../model/presets';
 import { parseStudioDocument, serializeRecipeDocument } from '../model/recipe-document';
 import { buildRecipeV2FromState, detectSpecializedFamilies, migrateV1ToV2 } from '../model/recipe-migration';
 import { isFamilyId } from '../model/recipe-v2';
-import type { FamilyId } from '../model/recipe-v2';
+import type { FamilyId, InstanceOverride, OverrideScope } from '../model/recipe-v2';
 import { createInitialState } from '../model/studio';
 import type { StudioState } from '../model/studio';
+import { isTavernVariant, normalizeTavern, tavernDefaults } from '../model/tavern';
 import type { BuildingParameters } from '../model/parameters';
 import type { ShaderSettings } from '../model/settings';
 import { componentDescriptorRegistry, validateComponentParameters } from '../components/registry';
 import { randomizeStudioWithLocks, resolveEffectiveSchema } from './effective-schema';
+import {
+  applyInstanceOverridesToParameters,
+  resetInstanceOverrides,
+  resolveEffectiveValues,
+  upsertInstanceOverride,
+  validateInstanceOverride,
+} from './instance-overrides';
+import { buildMaterialFidelityManifest } from './material-manifest';
+import type { ExportTargetFormat } from './material-manifest';
 import { buildBuildingPlan, findSurfaceInPlan } from './plan-builder';
 import {
   applyArchitecturalStyleNonDestructively,
@@ -74,9 +89,13 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'materials.custom.list', description: 'Lista materiais e texturas personalizadas por slot.', input: '{}' },
   { id: 'materials.custom.set', description: 'Define override de material/textura para um slot.', input: '{ slot: string, override: object }' },
   { id: 'materials.custom.clear', description: 'Remove override de um slot específico ou de todos os slots.', input: '{ slot?: string }' },
+  { id: 'materials.manifest', description: 'Gera o manifesto tipado de slots semânticos de material, perfil artístico, desgaste e fidelidade de exportação.', input: '{}' },
   { id: 'chalet.set', description: 'Aplica opções do chalé.', input: '{ options: object }' },
   { id: 'mushroom.set', description: 'Aplica opções orgânicas.', input: '{ options: object }' },
   { id: 'hive.set', description: 'Aplica opções da casa-colmeia.', input: '{ options: object }' },
+  { id: 'hive.cell.set', description: 'Aplica override tipado (fachada/cômodo) a uma célula axial (q, r) da Casa-colmeia.', input: '{ q: number, r: number, facade?: string, room?: string }' },
+  { id: 'hive.cell.inspect', description: 'Inspeciona fachada efetiva, cômodo e overrides de uma célula axial (q, r) da Casa-colmeia.', input: '{ q: number, r: number }' },
+  { id: 'tavern.set', description: 'Aplica opções e variantes construtivas reais da Taverna Fantástica (F08).', input: '{ options: object }' },
   { id: 'seed.apply', description: 'Reproduz uma variação pela seed.', input: '{ seed: number }' },
   { id: 'seed.randomize', description: 'Sorteia uma variação determinística.', input: '{ seed?: number }' },
   { id: 'scene.graph', description: 'Grafo de peças com bounds e triângulos.', input: '{}' },
@@ -88,6 +107,7 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'scene.metrics', description: 'Métricas de geometria e materiais.', input: '{}' },
   { id: 'scene.validate', description: 'Validação geométrica tipada.', input: '{}' },
   { id: 'export.diagnose', description: 'Diagnóstico completo de malha, topologia, UVs e articulações para GLB/OBJ.', input: '{ includeObj?: boolean }' },
+  { id: 'export.fidelity', description: 'Reporta fidelidade e perdas explícitas de exportação (GLB, OBJ, HTML, JSON) para o estado atual.', input: '{ format?: "glb" | "obj" | "html" | "json" }' },
   { id: 'export.recipe', description: 'Serializa a receita JSON.', input: '{}' },
   { id: 'export.obj', description: 'Serializa a malha OBJ.', input: '{}' },
   { id: 'viewport.screenshot', description: 'Captura PNG da viewport (disponível no cliente com WebGL).', input: '{ format?: "png" | "jpeg" }' },
@@ -114,6 +134,10 @@ export const commandSpecs: readonly CommandSpec[] = [
   { id: 'spatial.conflicts', description: 'Analisa conflitos espaciais OBB (SAT) e contatos autorizados na cena atual.', input: '{}' },
   { id: 'spatial.supports', description: 'Constrói e valida o grafo de suporte estrutural da cena atual.', input: '{}' },
   { id: 'spatial.resolve', description: 'Executa resolução transacional de conflitos espaciais respeitando lockedPaths.', input: '{ apply?: boolean, maxIterations?: number }' },
+  { id: 'override.list', description: 'Lista overrides por pavimento/superfície/componente/instância/célula ativos na sessão.', input: '{}' },
+  { id: 'override.set', description: 'Valida e aplica um override tipado respeitando lockedPaths e gerando efeito geométrico/material real.', input: '{ targetPath: string, scope: string, values: Record<string, unknown> }' },
+  { id: 'override.inspect', description: 'Resolve valores efetivos, origem da herança e estado "mixed" para um ou vários targetPaths.', input: '{ targetPaths: string[] }' },
+  { id: 'override.reset', description: 'Remove overrides (todos ou filtrados por targetPath/scope) e restaura o estado base.', input: '{ targetPath?: string, scope?: string }' },
   { id: 'family.control.set', description: 'Aplica um controle declarado no schema da família.', input: '{ family: string, control: string, value: unknown }' },
 ];
 
@@ -123,6 +147,7 @@ const familySchemas: Record<string, FamilySchema> = {
   hiveHouse: hiveSchema,
   cafe: cafeSchema,
   barn: barnSchema,
+  tavern: tavernSchema,
 };
 
 export interface CommandResult {
@@ -140,6 +165,8 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
   let building = generate(state.parameters);
   let lockedPaths: string[] = [];
   let activeArchitecturalStyleId: string | undefined;
+  let instanceOverrides: InstanceOverride[] = [];
+  let baseParametersBeforeOverrides: BuildingParameters = structuredClone(state.parameters);
 
   function resolveActiveFamilyId(parameters: BuildingParameters): FamilyId {
     const specialized = detectSpecializedFamilies(parameters);
@@ -219,6 +246,8 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         }
         commit({ ...state, activePreset: preset, documentName: preset, seed: null, isVariation: false, parameters: copyPreset(preset) });
         activeArchitecturalStyleId = undefined;
+        instanceOverrides = [];
+        baseParametersBeforeOverrides = structuredClone(state.parameters);
         return { ok: true, result: state };
       }
       case 'parameters.set': {
@@ -235,6 +264,9 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         const parsed = parseStudioDocument(serializeRecipeDocument(merged, state.shader));
         if (!parsed.ok) return { ok: false, errors: parsed.errors.map(error => ({ code: error.code, message: error.message })) };
         commit({ ...state, parameters: parsed.data.params });
+        if (instanceOverrides.length === 0) {
+          baseParametersBeforeOverrides = structuredClone(state.parameters);
+        }
         return { ok: true, result: state.parameters };
       }
       case 'architecture.set': {
@@ -320,6 +352,13 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         if (!applied.ok) return applied;
         return { ok: true, result: state.parameters.customMaterials ?? {} };
       }
+      case 'materials.manifest': {
+        const familyId = resolveActiveFamilyId(state.parameters);
+        return {
+          ok: true,
+          result: buildMaterialFidelityManifest(state.parameters, state.shader, { familyId }),
+        };
+      }
       case 'chalet.set': {
         if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'chalet.invalid', message: 'Opções inválidas.' }] };
         return runCommand('parameters.set', { parameters: { chalet: normalizeChalet({ ...state.parameters.chalet, ...data.options }) } });
@@ -332,17 +371,99 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'hive.invalid', message: 'Opções inválidas.' }] };
         return runCommand('parameters.set', { parameters: { hive: normalizeHive({ ...hiveDefaults, ...state.parameters.hive, ...data.options }) } });
       }
+      case 'hive.cell.set': {
+        if (!state.parameters.hive) {
+          return { ok: false, errors: [{ code: 'hive.inactive', message: 'O modelo ativo não é uma Casa-colmeia.' }] };
+        }
+        const q = data.q;
+        const r = data.r;
+        if (typeof q !== 'number' || !Number.isInteger(q) || typeof r !== 'number' || !Number.isInteger(r)) {
+          return { ok: false, errors: [{ code: 'hive.cell.coord.invalid', message: 'Coordenadas q e r devem ser inteiros.' }] };
+        }
+        const cellId = `cell/${q}/${r}`;
+        const plan = buildBuildingPlan(state.parameters, { familyId: 'hiveHouse' });
+        if (!plan.volumes.some((volume) => volume.id === cellId)) {
+          return { ok: false, errors: [{ code: 'hive.cell.notFound', message: `Célula (${q}, ${r}) ausente na grade da Casa-colmeia.` }] };
+        }
+        const values: Record<string, unknown> = {};
+        if (data.facade !== undefined) values.facade = data.facade;
+        if (data.room !== undefined) values.room = data.room;
+        if (Object.keys(values).length === 0) {
+          return { ok: false, errors: [{ code: 'hive.cell.empty', message: 'Informe facade e/ou room para alterar a célula.' }] };
+        }
+        return runCommand('override.set', { targetPath: cellId, scope: 'cell', values });
+      }
+      case 'hive.cell.inspect': {
+        if (!state.parameters.hive) {
+          return { ok: false, errors: [{ code: 'hive.inactive', message: 'O modelo ativo não é uma Casa-colmeia.' }] };
+        }
+        const q = data.q;
+        const r = data.r;
+        if (typeof q !== 'number' || !Number.isInteger(q) || typeof r !== 'number' || !Number.isInteger(r)) {
+          return { ok: false, errors: [{ code: 'hive.cell.coord.invalid', message: 'Coordenadas q e r devem ser inteiros.' }] };
+        }
+        const cellId = `cell/${q}/${r}`;
+        const plan = buildBuildingPlan(state.parameters, { familyId: 'hiveHouse' });
+        const volume = plan.volumes.find((entry) => entry.id === cellId);
+        if (!volume) {
+          return { ok: false, errors: [{ code: 'hive.cell.notFound', message: `Célula (${q}, ${r}) ausente na grade da Casa-colmeia.` }] };
+        }
+        const space = plan.spaces.find((entry) => entry.id === `space/${cellId}`);
+        const coordKey = `${q},${r}`;
+        return {
+          ok: true,
+          result: {
+            cellId,
+            coord: coordKey,
+            isEntry: Boolean(volume.metadata?.isEntry),
+            effectiveFacade: String(volume.metadata?.facadeKind ?? 'glass'),
+            effectiveRoom: space?.usage ?? 'living',
+            override: state.parameters.hive.cellOverrides?.[coordKey] ?? null,
+          },
+        };
+      }
+      case 'tavern.set': {
+        if (!isRecord(data.options)) return { ok: false, errors: [{ code: 'tavern.invalid', message: 'Opções da taverna inválidas.' }] };
+        const options = data.options;
+        let baseParameters = state.parameters;
+        if (options.variant !== undefined) {
+          if (!isTavernVariant(options.variant)) {
+            return { ok: false, errors: [{ code: 'tavern.variant.invalid', message: 'Variante da taverna inválida.' }] };
+          }
+          baseParameters = applyTavernVariant(baseParameters, options.variant);
+        }
+        const nextTavern = normalizeTavern({
+          ...tavernDefaults,
+          ...baseParameters.tavern,
+          ...options,
+        });
+        const nextParameters: BuildingParameters = {
+          ...baseParameters,
+          tavern: nextTavern,
+        };
+        const parsed = parseStudioDocument(serializeRecipeDocument(nextParameters, state.shader));
+        if (!parsed.ok) return { ok: false, errors: parsed.errors.map(error => ({ code: error.code, message: error.message })) };
+        commit({ ...state, parameters: parsed.data.params });
+        if (instanceOverrides.length === 0) {
+          baseParametersBeforeOverrides = structuredClone(state.parameters);
+        }
+        return { ok: true, result: state.parameters };
+      }
       case 'seed.apply': {
         const seed = data.seed;
         if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 1 || seed > 4_294_967_295) {
           return { ok: false, errors: [{ code: 'seed.invalid', message: 'Seed inválida.' }] };
         }
         commit(randomizeStudioWithLocks(state, seed, lockedPaths));
+        instanceOverrides = [];
+        baseParametersBeforeOverrides = structuredClone(state.parameters);
         return { ok: true, result: state };
       }
       case 'seed.randomize': {
         const seed = typeof data.seed === 'number' ? data.seed : Math.floor(Math.random() * 4_294_967_296);
         commit(randomizeStudioWithLocks(state, seed, lockedPaths));
+        instanceOverrides = [];
+        baseParametersBeforeOverrides = structuredClone(state.parameters);
         return { ok: true, result: state };
       }
       case 'scene.graph':
@@ -397,6 +518,25 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         });
         return { ok: true, result: report };
       }
+      case 'export.fidelity': {
+        const familyId = resolveActiveFamilyId(state.parameters);
+        const manifest = buildMaterialFidelityManifest(state.parameters, state.shader, { familyId });
+        if (data.format === undefined) {
+          return { ok: true, result: manifest.exportFidelity };
+        }
+        if (
+          data.format !== 'glb' &&
+          data.format !== 'obj' &&
+          data.format !== 'html' &&
+          data.format !== 'json'
+        ) {
+          return {
+            ok: false,
+            errors: [{ code: 'export.format.invalid', message: 'Formato inválido. Use "glb", "obj", "html" ou "json".' }],
+          };
+        }
+        return { ok: true, result: manifest.exportFidelity[data.format as ExportTargetFormat] };
+      }
       case 'export.recipe':
         return { ok: true, result: serializeRecipeDocument(state.parameters, state.shader, { name: state.documentName, basePreset: state.activePreset, seed: state.seed }) };
       case 'export.obj':
@@ -448,6 +588,7 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
         const migrated = migrateV1ToV2(sourceDocument, {
           ...(preferredFamilyId ? { preferredFamilyId } : {}),
           lockedPaths,
+          overrides: instanceOverrides,
         });
         if (!migrated.ok) {
           return {
@@ -463,6 +604,7 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
           basePreset: state.activePreset,
           seed: state.seed,
           lockedPaths,
+          overrides: instanceOverrides,
           architecturalStyleId: activeArchitecturalStyleId,
         });
         if (!built.ok) {
@@ -545,6 +687,18 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
             return { ok: false, errors: [{ code: profiled.code, message: profiled.message }] };
           }
           nextShader = profiled.shader;
+          if (profiled.colorProfile !== undefined) {
+            const profilePath = 'parameters.architecture.artisticProfile';
+            const isProfileLocked = lockedPaths.some(
+              (locked) => locked === profilePath || profilePath.startsWith(`${locked}.`),
+            );
+            if (isProfileLocked) {
+              preservedLockedFields = [...preservedLockedFields, profilePath];
+            } else {
+              nextParameters = setArchitectureOption(nextParameters, 'artisticProfile', profiled.colorProfile);
+              appliedFields = [...appliedFields, profilePath];
+            }
+          }
         }
 
         const parsed = parseStudioDocument(serializeRecipeDocument(nextParameters, nextShader));
@@ -568,6 +722,7 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
           result: {
             architecturalStyleId: activeArchitecturalStyleId ?? null,
             shaderMode: state.shader.mode,
+            colorProfile: getArchitectureOptions(state.parameters.architecture).artisticProfile,
             appliedFields,
             preservedLockedFields,
             preservedAuthorialOverrides,
@@ -746,6 +901,96 @@ export function createAgentStudio(initialPreset: PresetName = 'modernHouse') {
           if (!applied.ok) return applied;
         }
         return { ok: true, result: outcome };
+      }
+      case 'override.list':
+        return { ok: true, result: [...instanceOverrides] };
+      case 'override.set': {
+        if (typeof data.targetPath !== 'string' || typeof data.scope !== 'string' || !isRecord(data.values)) {
+          return {
+            ok: false,
+            errors: [{ code: 'override.invalid', message: 'Informe targetPath (string), scope (string) e values (objeto).' }],
+          };
+        }
+        const candidate: InstanceOverride = {
+          targetPath: data.targetPath,
+          scope: data.scope as OverrideScope,
+          values: data.values,
+        };
+        const familyId = resolveActiveFamilyId(state.parameters);
+        const plan = buildBuildingPlan(state.parameters, { familyId });
+        const validationDiagnostics = validateInstanceOverride(candidate, plan);
+        if (validationDiagnostics.length > 0) {
+          return {
+            ok: false,
+            errors: validationDiagnostics.map((entry) => ({ code: entry.code, message: entry.message })),
+          };
+        }
+        const nextList = upsertInstanceOverride(instanceOverrides, candidate);
+        const applied = applyInstanceOverridesToParameters(baseParametersBeforeOverrides, nextList, lockedPaths);
+        if (!applied.ok) {
+          return {
+            ok: false,
+            errors: applied.diagnostics.map((entry) => ({ code: entry.code, message: entry.message })),
+          };
+        }
+        const parsed = parseStudioDocument(serializeRecipeDocument(applied.parameters, state.shader));
+        if (!parsed.ok) {
+          return {
+            ok: false,
+            errors: parsed.errors.map((error) => ({ code: error.code, message: error.message })),
+          };
+        }
+        instanceOverrides = nextList;
+        commit({ ...state, parameters: parsed.data.params });
+        return {
+          ok: true,
+          result: {
+            overrides: [...instanceOverrides],
+            appliedCount: applied.appliedOverrides.length,
+            diagnostics: applied.diagnostics,
+          },
+        };
+      }
+      case 'override.inspect': {
+        const rawTargets = Array.isArray(data.targetPaths)
+          ? data.targetPaths
+          : typeof data.targetPath === 'string'
+            ? [data.targetPath]
+            : undefined;
+        if (!rawTargets || !rawTargets.every((entry): entry is string => typeof entry === 'string' && entry.length > 0)) {
+          return {
+            ok: false,
+            errors: [{ code: 'override.inspect.invalid', message: 'Informe targetPaths como lista de caminhos válidos.' }],
+          };
+        }
+        return {
+          ok: true,
+          result: resolveEffectiveValues(state.parameters, instanceOverrides, rawTargets),
+        };
+      }
+      case 'override.reset': {
+        const targetPath = typeof data.targetPath === 'string' ? data.targetPath : undefined;
+        const scope = typeof data.scope === 'string' ? (data.scope as OverrideScope) : undefined;
+        const remaining = resetInstanceOverrides(instanceOverrides, {
+          ...(targetPath ? { targetPath } : {}),
+          ...(scope ? { scope } : {}),
+        });
+        const reapplied = applyInstanceOverridesToParameters(baseParametersBeforeOverrides, remaining, lockedPaths);
+        const parsed = parseStudioDocument(serializeRecipeDocument(reapplied.parameters, state.shader));
+        if (!parsed.ok) {
+          return {
+            ok: false,
+            errors: parsed.errors.map((error) => ({ code: error.code, message: error.message })),
+          };
+        }
+        instanceOverrides = remaining;
+        commit({ ...state, parameters: parsed.data.params });
+        return {
+          ok: true,
+          result: {
+            remainingOverrides: [...instanceOverrides],
+          },
+        };
       }
       case 'family.control.set': {
         const schema = typeof data.family === 'string' ? familySchemas[data.family] : undefined;

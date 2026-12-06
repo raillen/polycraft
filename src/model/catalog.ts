@@ -11,6 +11,7 @@ export const presetCatalog = {
   barn: { name: 'Celeiro', description: 'Cobertura gambrel, portão, feno e silo' },
   mushroomHouse: { name: 'Casa-cogumelo', description: 'Cobertura orgânica e vãos radiais' },
   hiveHouse: { name: 'Casa-colmeia', description: 'Células hexagonais modulares e conectores de face' },
+  fantasyTavern: { name: 'Taverna Fantástica', description: 'Enxaimel 3D, balanço, lanternas e mesas externas' },
 } satisfies Record<PresetName, { name: string; description: string }>;
 
 interface AvailableAssetCategory {
@@ -32,6 +33,7 @@ export const assetCategories: readonly AssetCategory[] = [
   { identifier: 'buildings', name: 'Casas e prédios', status: 'available',
     presets: ['modernHouse', 'cartoonTownhouse', 'urbanBuilding', 'minimalLoft', 'terraceHouse', 'mountainChalet', 'cafeRestaurant', 'barn'] },
   { identifier: 'organic', name: 'Arquitetura orgânica', status: 'available', presets: ['mushroomHouse', 'hiveHouse'] },
+  { identifier: 'fantasy', name: 'Fantasia', status: 'available', presets: ['fantasyTavern'] },
   { identifier: 'props', name: 'Objetos de cena', status: 'planned' },
 ];
 

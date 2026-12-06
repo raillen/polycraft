@@ -18,6 +18,7 @@ export const knownFamilyIds = [
   'cafe',
   'mushroomHouse',
   'hiveHouse',
+  'tavern',
 ] as const;
 
 export type FamilyId = (typeof knownFamilyIds)[number];
@@ -241,6 +242,7 @@ function validateFamilyConsistency(
     chalet: Boolean(parameters.chalet),
     barn: Boolean(parameters.barn),
     cafe: Boolean(parameters.cafe),
+    tavern: Boolean(parameters.tavern),
   };
 
   if (familyId === 'rectangularBuilding') {
